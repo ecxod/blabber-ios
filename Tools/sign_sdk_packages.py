@@ -17,11 +17,19 @@ if not identity:
 root = Path(__file__).resolve().parents[1]
 
 
+def command(*args):
+    result = subprocess.run(args, capture_output=True, text=True)
+    if result.returncode:
+        message = ('SDK signing: ' + result.stderr.strip()).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+        print('::error::' + message)
+        raise SystemExit(result.returncode)
+    return result
+
+
 def sign(bundle):
-    subprocess.run(['codesign', '--force', '--timestamp', '--sign', identity, str(bundle)], check=True)
-    subprocess.run(['codesign', '--verify', '--strict', str(bundle)], check=True)
-    details = subprocess.run(['codesign', '--display', '--verbose=4', str(bundle)],
-                             capture_output=True, text=True, check=True).stderr
+    command('codesign', '--force', '--timestamp', '--sign', identity, str(bundle))
+    command('codesign', '--verify', '--strict', str(bundle))
+    details = command('codesign', '--display', '--verbose=4', str(bundle)).stderr
     if 'TeamIdentifier=' + TEAM not in details or '\nTimestamp=' not in details:
         raise SystemExit('SDK signature lacks our team or secure timestamp: ' + str(bundle))
 
