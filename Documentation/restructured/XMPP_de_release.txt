@@ -1,9 +1,11 @@
 Siskin IM restricted to the xmpp.de deployment.
 
-This release adds the private Siskin-compatible XMPP/APNs gateway, a durable encrypted
-notification queue, deployment files for obsi and protocol/APNs regression checks.
-Notification and VoIP payloads now use CryptoKit to authenticate AES-GCM tags;
-the accompanying Prosody module produces valid authentication tags.
+This release prepares a manually triggered signed iPhone archive on GitHub Actions.
+Private distribution identities and individual app/extension profiles are installed
+from a single repository secret, checked for the correct team, App Group and
+production push entitlements, and removed after the build. The local provisioning
+helper reuses its credentials and never revokes existing certificates or profiles.
+Regression tests cover per-target signing and rejection of unrelated profiles.
 
 - Accept only user accounts on xmpp.de, including the share extension and stored accounts.
 - Connect exclusively to xmpp.de:5223 with direct TLS; ignore custom endpoints and cached redirects.

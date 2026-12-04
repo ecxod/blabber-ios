@@ -1,0 +1,72 @@
+name: Signed iPhone build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-signed
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify deployment and authenticated push payloads
+        run: |
+          swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/policy-tests"
+          "$RUNNER_TEMP/policy-tests"
+          swiftc -swift-version 5 Shared/notifications/PushPayloadCipher.swift Tests/PushPayloadCipherTests.swift -o "$RUNNER_TEMP/cipher-tests"
+          "$RUNNER_TEMP/cipher-tests"
+      - name: Install private distribution identity and profiles
+        env:
+          IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
+        run: python3 Tools/configure_signing.py
+      - name: Download pinned frameworks
+        run: bash update-frameworks.sh
+      - name: Archive app and both extensions
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Siskin.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/siskin-build" \
+            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=B7N29972VM \
+            CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" ONLY_ACTIVE_ARCH=NO \
+            archive 2>&1 | tee "$RUNNER_TEMP/archive.log"
+      - name: Verify signatures and export IPA for App Store Connect
+        run: |
+          set -o pipefail
+          codesign --verify --deep --strict "$RUNNER_TEMP/Siskin.xcarchive/Products/Applications/Siskin.app"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Siskin.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/siskin-signing/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/ipa" 2>&1 | tee "$RUNNER_TEMP/export.log"
+      - name: Save signed iPhone app and debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: Siskin-iPhone-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/ipa/*.ipa
+            ${{ runner.temp }}/Siskin.xcarchive/dSYMs
+          if-no-files-found: error
+          retention-days: 14
+      - name: Save build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-ios-build-logs
+          path: |
+            ${{ runner.temp }}/archive.log
+            ${{ runner.temp }}/export.log
+          if-no-files-found: ignore
+      - name: Remove private signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/siskin-signing/signing.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/siskin-signing" "$HOME/Library/MobileDevice/Provisioning Profiles"

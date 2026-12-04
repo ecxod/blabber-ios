@@ -54,7 +54,9 @@ then create an APNs key or certificate authorized for this app. Private keys,
 signing certificates and provisioning credentials must never be committed.
 The private push gateway and its HTTPS endpoint are deployed on obsi; see
 ``Backend/README.rst`` for service paths, safeguards and integration probes.
-The signed device/TestFlight build and real iPhone delivery test still need setup.
+The signed build workflow is prepared; credentials must be installed as described
+below. A signed device/TestFlight build and real iPhone delivery test are still
+required.
 
 Validation
 ----------
@@ -66,3 +68,43 @@ checks succeed on a push to master. Simulator validation does not test APNs
 delivery. End-to-end notification delivery must be tested with the deployed
 gateway and a correctly signed app on an iPhone. The gateway's Python protocol
 and APNs boundary tests also run on GitHub Actions before release publication.
+
+
+Signed iPhone builds
+-------------------
+
+``.github/workflows/ios-signed.yml`` is started manually from GitHub Actions
+(``Signed iPhone build``). It archives the app and both extensions on macOS,
+verifies the code signatures and exports an App Store Connect IPA and debug
+symbols as an Actions artifact. An App Store IPA is installed through
+TestFlight or App Store distribution; it cannot be sideloaded directly.
+This workflow does not upload to Apple or publish the app.
+
+The repository Actions secret ``IOS_SIGNING_BUNDLE`` contains a compressed,
+base64-encoded JSON bundle with a distribution PKCS#12 identity, its password and
+three App Store provisioning profiles. It does not contain the APNs key or the
+App Store Connect API key. The installer checks the team, each exact app ID,
+profile expiry, the App Group and production push entitlements. Individual
+profiles are assigned only to their corresponding Release app/extension targets;
+the Shared framework has no provisioning profile. Keychain and profile files are
+removed at the end of the ephemeral job. Never place signing credentials in
+repository files, release attachments or build-log artifacts.
+
+Create the credentials locally with ``Tools/provision_apple.py`` using an App
+Store Connect team API key authorized to manage certificates and profiles.
+Dependencies are pinned in ``Tools/signing-requirements.txt``. Pass ``--key``,
+``--key-id``, ``--issuer`` and an ``--output`` directory outside this repository.
+The script creates a distribution certificate and the three App Store profiles,
+checks their identities and entitlements, and writes ``IOS_SIGNING_BUNDLE.txt``.
+Keep the output directory private and backed up: its state and private key let
+subsequent invocations reuse the same certificate and profiles. The script never
+revokes existing credentials. If Apple's certificate quota is exhausted, review
+existing signing identities rather than deleting another project's certificate.
+Enable Communication Notifications in the Developer portal before creating the
+main profile; Apple's public provisioning API cannot enable that capability.
+
+Paste the complete generated bundle into the repository Actions secret with the
+same name. The signed workflow can then run without an Apple account password.
+An App Store Connect app record for ``de.xmpp.siskin`` and a separate authorized
+upload are needed before TestFlight testing. The workflow run number is used as
+the build number; rerunning the same run does not allocate a new build number.
