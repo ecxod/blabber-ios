@@ -296,3 +296,23 @@ Bundle identifiers, App Group, keychain access, database filenames and Swift
 modules keep their existing identifiers to preserve update and data continuity.
 This source change does not rename the App Store Connect record or start an
 iPhone build; those steps are deferred until the next requested device release.
+
+
+Blabber artwork
+---------------
+
+The main and alternate app icons (including the share target), setup logo, About
+header and QR background use the original Blabber graphics from
+``ecxod/blabber/art``, pinned at commit
+``2365679c380a795fddfce46e43859d05fe48bfbd``. The original camera-switch SVG
+also replaces the corresponding call-control icon, including the meeting menu.
+
+``Artwork/Blabber`` preserves the original files, checksums, attribution and
+CC BY-SA 4.0 license. Derived artwork retains that license. The About screen
+credits the source and license and identifies the iOS adaptations.
+``Tools/render_blabber_art.py`` reproduces the asset sizes from those originals
+with ``Tools/artwork-requirements.txt``. Every declared app-icon size is provided
+without alpha; in-app logos retain transparency. The header retains its original
+aspect ratio, and the camera icon uses template rendering for light/dark tint.
+
+This source-only change does not start an iOS build or upload to Apple.

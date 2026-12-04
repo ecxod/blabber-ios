@@ -52,7 +52,7 @@ class AccountQRCodeController: UIViewController {
             
                 DispatchQueue.main.async {
                     if let url = AppDelegate.XmppUri(jid: JID(account), action: nil, dict: dict).toURL()?.absoluteString, let qrCode = QRCode(string: url, scale: 10, foregroundColor: UIColor(named: "qrCodeForeground")!, backgroundColor: UIColor(named: "qrCodeBackground")!) {
-                        if let img = UIImage(named: "tigaseLogo") {
+                        if let img = UIImage(named: "blabberLogo") {
                             let img2 = UIImage(cgImage: qrCode.cgImage);
                             let renderer = UIGraphicsImageRenderer(size: qrCode.size);
                             

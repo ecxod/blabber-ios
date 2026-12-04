@@ -230,7 +230,7 @@ class MeetController: UIViewController, UICollectionViewDataSource, RTCVideoView
                 UIAction(title: NSLocalizedString("Invite…", comment: "button label"), image: UIImage(systemName: "person.fill.badge.plus"), handler: { action in
                     self.inviteToCallClicked(action);
                 }),
-                UIAction(title: NSLocalizedString("Switch camera", comment: "button label"), image: UIImage(systemName: "arrow.triangle.2.circlepath.camera.fill"), handler: { action in
+                UIAction(title: NSLocalizedString("Switch camera", comment: "button label"), image: UIImage(named: "switchCamera"), handler: { action in
                     self.switchCamera();
                 }),
                 UIMenu(title: NSLocalizedString("Switch audio", comment: "button label"), image: UIImage(systemName: "speaker.wave.2"), children: [

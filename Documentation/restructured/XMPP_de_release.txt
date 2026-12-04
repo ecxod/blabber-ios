@@ -1,10 +1,11 @@
-Rename this xmpp.de iOS client to Blabber.
+Use the original Blabber artwork for this xmpp.de iOS client.
 
-The home-screen name, share action, in-app labels, Siri messaging service and
-CallKit name now use Blabber. The push settings text names push.xmpp.de and
-Apple, with updated German, English, Spanish and Polish translations. Upstream
-authorship and license notices are retained.
+- Replace main and alternate app icons in the app and share target, with every
+  declared icon size populated and opaque PNGs suitable for iOS.
+- Replace the setup logo, About header and Tigase QR background with Blabber art.
+- Use Blabber's camera-switch icon for calls and the meeting menu.
+- Preserve original artwork, pinned checksums, attribution and CC BY-SA 4.0
+  license, with a reproducible local renderer and in-app credits.
 
-This source-only release preserves the existing bundle identifiers and shared
-storage, so a later device update can retain accounts, chats and push credentials.
-No iPhone build or Apple upload is started, and App Store Connect is unchanged.
+No iPhone build or Apple upload is started. App identifiers and shared storage
+remain unchanged. This source release contains no installable iPhone binary.

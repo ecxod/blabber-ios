@@ -1,8 +1,10 @@
 Signed Blabber build for App Store Connect and TestFlight.
 
 Blabber is the new display name of this xmpp.de client, including the share
-action, in-app labels, Siri messaging service and CallKit name. Existing accounts
-and shared storage keep their identifiers. Upstream attribution is retained.
+action, in-app labels, Siri messaging service and CallKit name. The original Blabber artwork replaces the main and alternate icons, in-app
+logos, QR background and camera-switch icon. Artwork credits and CC BY-SA 4.0
+licensing are included. Existing accounts and shared storage keep their
+identifiers. Upstream attribution is retained.
 
 This IPA contains de.xmpp.siskin with the share and notification extensions,
 restricted to the xmpp.de deployment and push.xmpp.de. It is built with Xcode 26

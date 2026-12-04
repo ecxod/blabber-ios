@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/ecxod/blabber",
+  "commit": "2365679c380a795fddfce46e43859d05fe48bfbd",
+  "directory": "art",
+  "license": "CC-BY-SA-4.0",
+  "sha256": {
+    "logo_android.png": "bc792d8b3eac2b1a81ad988db0616fdb30cef0dd581bc7a7487d534b8661683e",
+    "logo_android_2.png": "cc69a9d65a333514c9b9e0d8141b472956d293cd3677871da9ffa3bbe6f1e838",
+    "header.png": "782d7ade01e5d17bd5a223fddedacbb91ff768f30ad644baa7a77dccda85fac0",
+    "flip_camera_android-black-24dp.svg": "991e1a64e1d74df4573bcef3a734945b35ebf3c006d8b50dcf4e0cd40a0e2bcc",
+    "LICENSE": "a0bd498de6b7991f563789715e3cf9f9a77860b6bb5b2c2b072fb3bb36361008"
+  }
+}
