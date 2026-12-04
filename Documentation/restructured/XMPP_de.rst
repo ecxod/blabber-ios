@@ -54,9 +54,10 @@ then create an APNs key or certificate authorized for this app. Private keys,
 signing certificates and provisioning credentials must never be committed.
 The private push gateway and its HTTPS endpoint are deployed on obsi; see
 ``Backend/README.rst`` for service paths, safeguards and integration probes.
-The signed build workflow is prepared; credentials must be installed as described
-below. A signed device/TestFlight build and real iPhone delivery test are still
-required.
+The first signed iPhone build completed successfully on 4 December 2026:
+https://github.com/ecxod/siskin-im/actions/runs/47425714444
+It verified signatures and exported the IPA for the main app and both extensions.
+TestFlight upload and a real iPhone notification delivery test are still required.
 
 Validation
 ----------
@@ -108,3 +109,8 @@ same name. The signed workflow can then run without an Apple account password.
 An App Store Connect app record for ``de.xmpp.siskin`` and a separate authorized
 upload are needed before TestFlight testing. The workflow run number is used as
 the build number; rerunning the same run does not allocate a new build number.
+
+The workflows use ``actions/checkout@v7.0.1`` and
+``actions/upload-artifact@v7.0.2``, both with the Node.js 24 runtime. This removes
+the Node.js 20 deprecation annotation from subsequent runs. That annotation on
+the first signed build did not invalidate its code signatures or exported IPA.

@@ -15,7 +15,7 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Verify deployment and authenticated push payloads
         run: |
           swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/policy-tests"
@@ -48,7 +48,7 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/siskin-signing/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/ipa" 2>&1 | tee "$RUNNER_TEMP/export.log"
       - name: Save signed iPhone app and debug symbols
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: Siskin-iPhone-${{ github.run_number }}
           path: |
@@ -58,7 +58,7 @@ jobs:
           retention-days: 14
       - name: Save build logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: signed-ios-build-logs
           path: |
