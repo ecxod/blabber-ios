@@ -55,7 +55,7 @@ open class AccountManager {
     static func getAccounts() -> [BareJID] {
         self.dispatcher.sync {
             guard accounts.isEmpty else {
-                return Array(accounts.keys).sorted(by: { (j1, j2) -> Bool in
+                return Array(accounts.keys).filter { DeploymentPolicy.allowsAccount(localPart: $0.localPart, domain: $0.domain) }.sorted(by: { (j1, j2) -> Bool in
                     j1.stringValue.compare(j2.stringValue) == .orderedAscending;
                 });
             }
@@ -73,7 +73,7 @@ open class AccountManager {
 
             let accounts = results.filter({ $0[kSecAttrAccount as String] != nil}).map { item -> BareJID in
                 return BareJID(item[kSecAttrAccount as String] as! String);
-            }.sorted(by: { (j1, j2) -> Bool in
+            }.filter { DeploymentPolicy.allowsAccount(localPart: $0.localPart, domain: $0.domain) }.sorted(by: { (j1, j2) -> Bool in
                 j1.stringValue.compare(j2.stringValue) == .orderedAscending
             });
             
@@ -87,6 +87,7 @@ open class AccountManager {
     }
 
     static func getAccount(for jid: BareJID) -> Account? {
+        guard DeploymentPolicy.allowsAccount(localPart: jid.localPart, domain: jid.domain) else { return nil }
         return self.dispatcher.sync {
             return self.accounts[jid];
         }
@@ -131,8 +132,12 @@ open class AccountManager {
     }
     
     static func save(account toSave: Account, reconnect: Bool = true) throws {
+        guard DeploymentPolicy.allowsAccount(localPart: toSave.name.localPart, domain: toSave.name.domain) else {
+            throw DeploymentPolicy.Violation.account
+        }
         try self.dispatcher.sync {
             var account = toSave;
+            account.endpoint = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
             var query = AccountManager.getAccountQuery(account.name.stringValue);
             query.removeValue(forKey: String(kSecMatchLimit));
             query.removeValue(forKey: String(kSecReturnAttributes));
@@ -332,7 +337,9 @@ open class AccountManager {
         
         public var pushSettings: SiskinPushNotificationsModule.PushSettings? {
             get {
-                return SiskinPushNotificationsModule.PushSettings(dictionary: data["push"] as? [String: Any]);
+                guard let settings = SiskinPushNotificationsModule.PushSettings(dictionary: data["push"] as? [String: Any]),
+                      DeploymentPolicy.allowsPushService(settings.jid.stringValue) else { return nil }
+                return settings;
             }
             set {
                 data["push"] = newValue?.dictionary();

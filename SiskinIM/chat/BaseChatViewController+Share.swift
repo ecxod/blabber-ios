@@ -78,7 +78,7 @@ extension ChatViewInputBar {
 }
 
 
-extension BaseChatViewController: URLSessionDelegate {
+extension BaseChatViewController: URLSessionTaskDelegate {
         
     func checkIfEnabledOrAsk(completionHandler: @escaping ()->Void) -> Bool {
         guard Settings.sharingViaHttpUpload else {

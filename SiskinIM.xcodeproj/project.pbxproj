@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A10000000000000000000001 /* DeploymentPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* DeploymentPolicy.swift */; };
 		FE00157D2017617B00490340 /* StreamFeaturesCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE00157C2017617B00490340 /* StreamFeaturesCache.swift */; };
 		FE00157F2019090300490340 /* ExperimentalSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE00157E2019090300490340 /* ExperimentalSettingsViewController.swift */; };
 		FE01ADA91E224CF400FA7E65 /* SiskinPushNotificationsModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE01ADA81E224CF400FA7E65 /* SiskinPushNotificationsModule.swift */; };
@@ -332,6 +333,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A10000000000000000000002 /* DeploymentPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeploymentPolicy.swift; sourceTree = "<group>"; };
 		FE00157C2017617B00490340 /* StreamFeaturesCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamFeaturesCache.swift; sourceTree = "<group>"; };
 		FE00157E2019090300490340 /* ExperimentalSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentalSettingsViewController.swift; sourceTree = "<group>"; };
 		FE01ADA81E224CF400FA7E65 /* SiskinPushNotificationsModule.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SiskinPushNotificationsModule.swift; sourceTree = "<group>"; };
@@ -972,6 +974,7 @@
 		FE759FC62370B2A4001E78D9 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				A10000000000000000000002 /* DeploymentPolicy.swift */,
 				FEF0967E26D643A9001C0454 /* ui */,
 				FE759FFF237435A0001E78D9 /* notifications */,
 				FE759FDC23719865001E78D9 /* database */,
@@ -1328,7 +1331,7 @@
 				TargetAttributes = {
 					FE4DDF521F39E0B500A4CE5A = {
 						CreatedOnToolsVersion = 8.3.3;
-						DevelopmentTeam = YBEYW6E35C;
+						DevelopmentTeam = B7N29972VM;
 						LastSwiftMigration = 1020;
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
@@ -1342,18 +1345,18 @@
 					};
 					FE759FA02370ACA4001E78D9 = {
 						CreatedOnToolsVersion = 11.2;
-						DevelopmentTeam = YBEYW6E35C;
+						DevelopmentTeam = B7N29972VM;
 						ProvisioningStyle = Automatic;
 					};
 					FE759FC42370B2A4001E78D9 = {
 						CreatedOnToolsVersion = 11.2;
-						DevelopmentTeam = YBEYW6E35C;
+						DevelopmentTeam = B7N29972VM;
 						LastSwiftMigration = 1120;
 						ProvisioningStyle = Automatic;
 					};
 					FE94E5201CCBA74F00FAE755 = {
 						CreatedOnToolsVersion = 7.3;
-						DevelopmentTeam = YBEYW6E35C;
+						DevelopmentTeam = B7N29972VM;
 						LastSwiftMigration = 1020;
 						SystemCapabilities = {
 							com.apple.ApplicationGroups.iOS = {
@@ -1531,6 +1534,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000001 /* DeploymentPolicy.swift in Sources */,
 				FE75A008237585DC001E78D9 /* NotificationEncryptionKeys.swift in Sources */,
 				FE11D3C72662AB8900CC883F /* SSLProcessor.swift in Sources */,
 				FEF0967C26D6437D001C0454 /* HTTPFileUploadHelper.swift in Sources */,
@@ -1923,7 +1927,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = YBEYW6E35C;
+				DEVELOPMENT_TEAM = B7N29972VM;
 				ENABLE_BITCODE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(SDK_DIR)/usr/include",
@@ -1937,7 +1941,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 7.4.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "org.tigase.messenger.mobile.Tigase-Messenger---Share";
+				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.siskin.Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -1956,7 +1960,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = YBEYW6E35C;
+				DEVELOPMENT_TEAM = B7N29972VM;
 				ENABLE_BITCODE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(SDK_DIR)/usr/include",
@@ -1970,7 +1974,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 7.4.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "org.tigase.messenger.mobile.Tigase-Messenger---Share";
+				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.siskin.Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -1990,7 +1994,7 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = YBEYW6E35C;
+				DEVELOPMENT_TEAM = B7N29972VM;
 				ENABLE_BITCODE = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				HEADER_SEARCH_PATHS = (
@@ -2007,7 +2011,7 @@
 				MARKETING_VERSION = 7.4.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = org.tigase.messenger.mobile.NotificationService;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -2029,7 +2033,7 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = YBEYW6E35C;
+				DEVELOPMENT_TEAM = B7N29972VM;
 				ENABLE_BITCODE = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				HEADER_SEARCH_PATHS = (
@@ -2045,7 +2049,7 @@
 				);
 				MARKETING_VERSION = 7.4.0;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = org.tigase.messenger.mobile.NotificationService;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -2068,7 +2072,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = YBEYW6E35C;
+				DEVELOPMENT_TEAM = B7N29972VM;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
@@ -2088,7 +2092,7 @@
 				);
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = org.tigase.messenger.mobile.Shared;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.Shared;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SKIP_INSTALL = YES;
 				SUPPORTS_MACCATALYST = NO;
@@ -2117,7 +2121,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEFINES_MODULE = YES;
-				DEVELOPMENT_TEAM = YBEYW6E35C;
+				DEVELOPMENT_TEAM = B7N29972VM;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
 				DYLIB_INSTALL_NAME_BASE = "@rpath";
@@ -2136,7 +2140,7 @@
 					"@loader_path/Frameworks",
 				);
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = org.tigase.messenger.mobile.Shared;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.Shared;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SKIP_INSTALL = YES;
 				SUPPORTS_MACCATALYST = NO;
@@ -2278,7 +2282,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = YBEYW6E35C;
+				DEVELOPMENT_TEAM = B7N29972VM;
 				ENABLE_BITCODE = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -2298,7 +2302,7 @@
 				);
 				MARKETING_VERSION = 7.4.0;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = org.tigase.messenger.mobile;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin;
 				PRODUCT_NAME = Siskin;
 				PROVISIONING_PROFILE = "";
 				STRIP_INSTALLED_PRODUCT = NO;
@@ -2318,7 +2322,7 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = NO;
-				DEVELOPMENT_TEAM = YBEYW6E35C;
+				DEVELOPMENT_TEAM = B7N29972VM;
 				ENABLE_BITCODE = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -2338,7 +2342,7 @@
 				);
 				MARKETING_VERSION = 7.4.0;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = org.tigase.messenger.mobile;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin;
 				PRODUCT_NAME = Siskin;
 				PROVISIONING_PROFILE = "";
 				STRIP_INSTALLED_PRODUCT = NO;

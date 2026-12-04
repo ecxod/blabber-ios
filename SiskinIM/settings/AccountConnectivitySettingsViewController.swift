@@ -21,6 +21,7 @@
 
 import Foundation
 import UIKit
+import Shared
 
 class AccountConnectivitySettingsViewController: UITableViewController {
     
@@ -40,12 +41,10 @@ class AccountConnectivitySettingsViewController: UITableViewController {
     }
     
     override func viewWillAppear(_ animated: Bool) {
-        hostField?.text = values?.host;
-        if let port = values?.port {
-            portField?.text = String(port);
-        } else {
-            portField?.text = nil;
-        }
+        hostField?.text = DeploymentPolicy.xmppHost;
+        hostField?.isEnabled = false;
+        portField?.text = String(DeploymentPolicy.xmppPort);
+        portField?.isEnabled = false;
         useDirectTlsSwitch.isOn = values?.useDirectTLS ?? false;
         disableTls13Switch.isOn = values?.disableTLS13 ?? false;
         updateUseDirectTLS();
@@ -54,9 +53,9 @@ class AccountConnectivitySettingsViewController: UITableViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated);
-        values?.host = hostField?.text;
-        values?.port = Int(portField?.text ?? "");
-        values?.useDirectTLS = (values?.host != nil && values?.port != nil) && useDirectTlsSwitch.isOn;
+        values?.host = DeploymentPolicy.xmppHost;
+        values?.port = DeploymentPolicy.xmppPort;
+        values?.useDirectTLS = true;
         values?.disableTLS13 = disableTls13Switch.isOn;
     }
     
@@ -65,13 +64,14 @@ class AccountConnectivitySettingsViewController: UITableViewController {
     }
     
     func updateUseDirectTLS() {
-        self.useDirectTlsSwitch.isEnabled = !((hostField?.text?.isEmpty ?? true) || (portField?.text?.isEmpty ?? true));
+        self.useDirectTlsSwitch.isOn = true;
+        self.useDirectTlsSwitch.isEnabled = false;
     }
     
     class Settings {
-        var host: String?;
-        var port: Int?;
-        var useDirectTLS: Bool = false;
+        var host: String? = DeploymentPolicy.xmppHost;
+        var port: Int? = DeploymentPolicy.xmppPort;
+        var useDirectTLS: Bool = true;
         var disableTLS13: Bool = false;
     }
     

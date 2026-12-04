@@ -40,7 +40,7 @@ open class SiskinPushNotificationsModule: TigasePushNotificationsModule {
             guard let dict = dictionary else {
                 return nil;
             }
-            guard let jid = JID(dict["jid"] as? String), let node = dict["node"] as? String, let deviceId = dict["device"] as? String else {
+            guard let jid = JID(dict["jid"] as? String), DeploymentPolicy.allowsPushService(jid.stringValue), let node = dict["node"] as? String, let deviceId = dict["device"] as? String else {
                 return nil;
             }
             self.init(jid: jid, node: node, deviceId: deviceId, pushkitDeviceId: dict["pushkitDevice"] as? String, encryption: dict["encryption"] as? Bool ?? false, maxSize: dict["maxSize"] as? Int);
@@ -96,14 +96,9 @@ open class SiskinPushNotificationsModule: TigasePushNotificationsModule {
     }
     
     open func registerDeviceAndEnable(deviceId: String, pushkitDeviceId: String?, completionHandler: @escaping (Result<PushSettings,XMPPError>)->Void) {
-        self.findPushComponent { result in
-            switch result {
-            case .success(let jid):
-                self.registerDeviceAndEnable(deviceId: deviceId, pushkitDeviceId: pushkitDeviceId, pushServiceJid: jid, completionHandler: completionHandler);
-            case .failure(_):
-                self.registerDeviceAndEnable(deviceId: deviceId, pushkitDeviceId: pushkitDeviceId, pushServiceJid: self.defaultPushServiceJid, completionHandler: completionHandler);
-            }
-        }
+        // Discovery must never replace our deployment's push service.
+        self.registerDeviceAndEnable(deviceId: deviceId, pushkitDeviceId: pushkitDeviceId,
+                                     pushServiceJid: JID(DeploymentPolicy.pushService), completionHandler: completionHandler);
     }
 
     private func prepareExtensions(for context: Context, componentSupportsEncryption: Bool, maxSize: Int?) -> [PushNotificationsModuleExtension] {
@@ -148,6 +143,10 @@ open class SiskinPushNotificationsModule: TigasePushNotificationsModule {
     }
     
     open func registerDeviceAndEnable(deviceId: String, pushkitDeviceId: String? = nil, pushServiceJid: JID, completionHandler: @escaping (Result<PushSettings,XMPPError>)->Void) {
+        guard DeploymentPolicy.allowsPushService(pushServiceJid.stringValue) else {
+            completionHandler(.failure(.not_allowed));
+            return;
+        }
         self.registerDevice(serviceJid: pushServiceJid, provider: self.providerId, deviceId: deviceId, pushkitDeviceId: pushkitDeviceId, completionHandler: { (result) in
             switch result {
             case .success(let data):
@@ -175,7 +174,10 @@ open class SiskinPushNotificationsModule: TigasePushNotificationsModule {
     }
     
     private func enable(serviceJid: JID, node: String, deviceId: String, pushkitDeviceId: String? = nil, features: [String], maxSize: Int?, publishOptions: JabberDataElement? = nil, completionHandler: @escaping (Result<PushSettings,XMPPError>)->Void) {
-        
+        guard DeploymentPolicy.allowsPushService(serviceJid.stringValue) else {
+            completionHandler(.failure(.not_allowed));
+            return;
+        }
         guard let context = self.context else {
             completionHandler(.failure(.remote_server_timeout));
             return;
@@ -219,7 +221,7 @@ open class SiskinPushNotificationsModule: TigasePushNotificationsModule {
     }
         
     public func unregisterDeviceAndDisable(completionHandler: @escaping (Result<Void,XMPPError>) -> Void) {
-        if let settings = self.pushSettings, let context = self.context {
+        if let settings = self.pushSettings, DeploymentPolicy.allowsPushService(settings.jid.stringValue), let context = self.context {
             var total: Result<Void, XMPPError> = .success(Void());
             let group = DispatchGroup();
             group.enter();
@@ -269,7 +271,7 @@ open class SiskinPushNotificationsModule: TigasePushNotificationsModule {
     }
     
     func findPushComponent(completionHandler: @escaping (Result<JID,XMPPError>)->Void) {
-        self.findPushComponent(requiredFeatures: ["urn:xmpp:push:0", self.providerId], completionHandler: completionHandler);
+        completionHandler(.success(JID(DeploymentPolicy.pushService)));
     }
     
 }

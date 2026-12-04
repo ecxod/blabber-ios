@@ -32,7 +32,7 @@ import Intents
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
     
-    fileprivate let backgroundRefreshTaskIdentifier = "org.tigase.messenger.mobile.refresh";
+    fileprivate let backgroundRefreshTaskIdentifier = "de.xmpp.siskin.refresh";
     
     var window: UIWindow?
     
@@ -508,7 +508,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let tokenString = deviceToken.reduce("", {$0 + String(format: "%02X", $1)});
         
-        logger.debug("registered for remote notifications, got device token: \(deviceToken.map({ String(format: "%02x", $0 )}).joined(), privacy: .public)");
+        logger.debug("registered for remote notifications");
         PushEventHandler.instance.deviceId = tokenString;
     }
     

@@ -22,6 +22,7 @@
 
 import UIKit
 import Martin
+import Shared
 import Combine
 import TigaseLogging
 
@@ -275,8 +276,8 @@ class AvatarManager {
                 let idx = uri.index(uri.firstIndex(of: ",")!, offsetBy: 1);
                 let data = String(uri[idx...]);
                 completionHandler(Data(base64Encoded: data, options: Data.Base64DecodingOptions.ignoreUnknownCharacters));
-            } else if let url = URL(string: uri) {
-                let task = URLSession.shared.dataTask(with: url) { (data, response, err) in
+            } else if let url = URL(string: uri), DeploymentPolicy.allowsHTTP(url) {
+                let task = DeploymentHTTP.session.dataTask(with: url) { (data, response, err) in
                     completionHandler(data);
                 }
                 task.resume();

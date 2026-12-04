@@ -28,7 +28,7 @@ class ExperimentalSettingsViewController: UITableViewController {
     }
     
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return 5;
+        return 4;
     }
     
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -62,13 +62,7 @@ class ExperimentalSettingsViewController: UITableViewController {
                 cell.sink(to: \.showEmoticons, on: Settings);
             })
             return cell;
-        case .usePublicStunServers:
-            let cell = tableView.dequeueReusableCell(withIdentifier: "PublicStunServersTableViewCell", for: indexPath) as! SwitchTableViewCell;
-            cell.bind({ cell in
-                cell.assign(from: Settings.$usePublicStunServers);
-                cell.sink(to: \.usePublicStunServers, on: Settings);
-            })
-            return cell;
+
         }
     }
     
@@ -81,6 +75,5 @@ class ExperimentalSettingsViewController: UITableViewController {
         case enableBookmarksSync = 1
         case enableMarkdown = 2
         case showEmoticons = 3
-        case usePublicStunServers = 4
     }
 }

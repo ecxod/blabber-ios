@@ -186,12 +186,11 @@ class SettingsStore {
     @UserDefaultsSetting(key: "ShowEmoticons", defaultValue: false)
     var showEmoticons: Bool;
     
-    @UserDefaultsSetting(key: "linkPreviews", defaultValue: true)
+    @UserDefaultsSetting(key: "xmppDeLinkPreviews", defaultValue: false)
     var linkPreviews: Bool;
     @UserDefaultsRawSetting(key: "appearance", defaultValue: .auto)
     var appearance: Appearance
-    @UserDefaultsSetting(key: "usePublicStunServers", defaultValue: true)
-    var usePublicStunServers: Bool;
+    // ICE servers are supplied exclusively by xmpp.de; no public fallback exists.
     
     @UserDefaultsRawSetting(key: "imageQuality", defaultValue: .medium)
     var imageQuality: ImageQuality
@@ -201,7 +200,7 @@ class SettingsStore {
     @UserDefaultsSetting(key: "enablePush", defaultValue: nil)
     var enablePush: Bool?;
     
-    public static let sharedDefaults = UserDefaults(suiteName: "group.TigaseMessenger.Share")!;
+    public static let sharedDefaults = UserDefaults(suiteName: "group.de.xmpp.siskin.shared")!;
     
     private var cancellables: Set<AnyCancellable> = [];
     
@@ -239,14 +238,14 @@ class SettingsStore {
                     if let timestamp = (v as? [String: Any])?["timestamp"] as? Date {
                         if timestamp < removeOlder {
                             SettingsStore.sharedDefaults.removeObject(forKey: k);
-                            let localUploadDirUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.siskinim.shared")!.appendingPathComponent("upload", isDirectory: true).appendingPathComponent(hash, isDirectory: false);
+                            let localUploadDirUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.de.xmpp.siskin.shared")!.appendingPathComponent("upload", isDirectory: true).appendingPathComponent(hash, isDirectory: false);
                             if FileManager.default.fileExists(atPath: localUploadDirUrl.path) {
                                 try? FileManager.default.removeItem(at: localUploadDirUrl);
                             }
                         }
                     } else {
                         SettingsStore.sharedDefaults.removeObject(forKey: k);
-                        let localUploadDirUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.siskinim.shared")!.appendingPathComponent("upload", isDirectory: true).appendingPathComponent(hash, isDirectory: false);
+                        let localUploadDirUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.de.xmpp.siskin.shared")!.appendingPathComponent("upload", isDirectory: true).appendingPathComponent(hash, isDirectory: false);
                         if FileManager.default.fileExists(atPath: localUploadDirUrl.path) {
                             try? FileManager.default.removeItem(at: localUploadDirUrl);
                         }

@@ -70,7 +70,9 @@ class MetadataCache {
             return nil;
         }
 
-        return try? NSKeyedUnarchiver.unarchivedObject(ofClass: LPLinkMetadata.self, from: data);
+        guard let metadata = try? NSKeyedUnarchiver.unarchivedObject(ofClass: LPLinkMetadata.self, from: data),
+              metadata.originalURL?.isFileURL == true else { return nil }
+        return metadata;
     }
     
     func removeMetadata(for id: String) {
@@ -92,6 +94,8 @@ class MetadataCache {
     }
     
     func generateMetadata(for url: URL, withId id: String, completionHandler: @escaping (LPLinkMetadata?)->Void) {
+        // Web previews can follow redirects and fetch third-party subresources.
+        guard url.isFileURL else { completionHandler(nil); return }
         dispatcher.async {
             if let queue = self.inProgress[url] {
                 queue.addOperation {

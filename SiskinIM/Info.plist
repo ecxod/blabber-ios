@@ -4,7 +4,7 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>org.tigase.messenger.mobile.refresh</string>
+		<string>de.xmpp.siskin.refresh</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
@@ -30,7 +30,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.tigase.messenger.mobile</string>
+			<string>de.xmpp.siskin</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>xmpp</string>

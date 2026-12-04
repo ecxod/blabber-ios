@@ -1,0 +1,13 @@
+Siskin IM restricted to the xmpp.de deployment.
+
+- Accept only user accounts on xmpp.de, including the share extension and stored accounts.
+- Connect exclusively to xmpp.de:5223 with direct TLS; ignore custom endpoints and cached redirects.
+- Use push.xmpp.de exclusively, reject foreign persisted push registrations and remove third-party discovery/fallback.
+- Remove public STUN servers and accept only ICE service hosts under xmpp.de.
+- Restrict app HTTP transfers to HTTPS on xmpp.de and its subdomains, including redirects.
+- Disable automatic web previews and remove links to Tigase services from the contact screen.
+- Configure Apple team B7N29972VM, bundle ID de.xmpp.siskin and a private shared app group.
+- Add offline policy regression checks and an unsigned iOS Simulator build on GitHub Actions.
+
+This is a source release. It does not contain a signed installable iPhone app.
+The push gateway still needs deployment and APNs credentials from the app owner's Apple Developer account.

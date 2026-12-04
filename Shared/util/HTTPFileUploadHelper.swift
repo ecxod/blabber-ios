@@ -39,6 +39,10 @@ open class HTTPFileUploadHelper {
                 httpUploadModule.requestUploadSlot(componentJid: component.jid, filename: filename, size: size, contentType: mimeType, completionHandler: { result in
                     switch result {
                     case .success(let slot):
+                        guard DeploymentPolicy.allowsHTTP(slot.putUri), DeploymentPolicy.allowsHTTP(slot.getUri) else {
+                            completionHandler(.failure(.unknownError));
+                            return;
+                        }
                         var request = URLRequest(url: slot.putUri);
                         slot.putHeaders.forEach({ (k,v) in
                             request.addValue(v, forHTTPHeaderField: k);
@@ -47,7 +51,7 @@ open class HTTPFileUploadHelper {
                         request.httpBodyStream = inputStream;
                         request.addValue(String(size), forHTTPHeaderField: "Content-Length");
                         request.addValue(mimeType, forHTTPHeaderField: "Content-Type");
-                        let session = URLSession(configuration: URLSessionConfiguration.default, delegate: delegate, delegateQueue: OperationQueue.main);
+                        let session = URLSession(configuration: .ephemeral, delegate: UploadSessionDelegate(forwarding: delegate), delegateQueue: OperationQueue.main);
                         session.dataTask(with: request) { (data, response, error) in
                             let code = (response as? HTTPURLResponse)?.statusCode ?? 500;
                             guard error == nil && (code == 200 || code == 201) else {
@@ -75,5 +79,20 @@ open class HTTPFileUploadHelper {
     public enum UploadResult {
         case success(url: URL, filesize: Int, mimeType: String?)
         case failure(ShareError)
+    }
+}
+
+private final class UploadSessionDelegate: DeploymentSessionDelegate {
+    private weak var forwardingDelegate: URLSessionDelegate?
+
+    init(forwarding delegate: URLSessionDelegate?) {
+        forwardingDelegate = delegate
+        super.init()
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64,
+                    totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
+        (forwardingDelegate as? URLSessionTaskDelegate)?.urlSession?(session, task: task, didSendBodyData: bytesSent,
+            totalBytesSent: totalBytesSent, totalBytesExpectedToSend: totalBytesExpectedToSend)
     }
 }

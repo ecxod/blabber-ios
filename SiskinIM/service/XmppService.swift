@@ -53,7 +53,7 @@ open class XmppService {
     open var fetchTimeShort: TimeInterval = 5;
     open var fetchTimeLong: TimeInterval = 20;
     
-    public static let pushServiceJid = JID("push.tigase.im");
+    public static let pushServiceJid = JID(DeploymentPolicy.pushService);
     
     public static let instance = XmppService();
     
@@ -230,6 +230,8 @@ open class XmppService {
     }
     
     private func connect(client: XMPPClient, for account: AccountManager.Account) {
+        guard DeploymentPolicy.allowsAccount(localPart: account.name.localPart, domain: account.name.domain) else { return }
+        client.connectionConfiguration.useSeeOtherHost = false;
         client.connectionConfiguration.credentials = .password(password: account.password ?? "", authenticationName: nil, cache: nil);
         client.connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self, { options in
             if let serverCertificate = account.serverCertificate, serverCertificate.accepted {
@@ -237,7 +239,7 @@ open class XmppService {
             } else {
                 options.sslCertificateValidation = .default;
             }
-            options.connectionDetails = account.endpoint;
+            options.connectionDetails = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
             if let idx = options.networkProcessorProviders.firstIndex(where: { $0 is SSLProcessorProvider }) {
                 options.networkProcessorProviders.remove(at: idx);
             }
@@ -266,8 +268,9 @@ open class XmppService {
             streamFeaturesModule.enabled = Settings.xmppPipelining;
         }
         
-        let connectorEndpoint: ConnectorEndpoint? = AccountSettings.reconnectionLocation(for: account.name);
-        client.login(lastSeeOtherHost: connectorEndpoint);
+        // Never reuse a cached endpoint from a previous deployment or follow a redirect.
+        AccountSettings.reconnectionLocation(for: account.name, value: nil);
+        client.login();
     }
         
     private class ClientCancellables {

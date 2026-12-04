@@ -26,7 +26,7 @@ class ChatSettingsViewController: UITableViewController {
     let tree: [[SettingsEnum]] = {
             return [
             [SettingsEnum.recentsMessageLinesNo],
-            [SettingsEnum.sendMessageOnReturn, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption, SettingsEnum.linkPreviews],
+            [SettingsEnum.sendMessageOnReturn, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption],
                 [SettingsEnum.media]
                 ];
         }();

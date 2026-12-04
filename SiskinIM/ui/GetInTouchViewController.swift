@@ -20,34 +20,26 @@
 //
 
 import UIKit
-import Martin
 
 class GetInTouchViewController: UITableViewController {
+    override func numberOfSections(in tableView: UITableView) -> Int { return 1 }
 
-    
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { return 2 }
+
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { return "XMPP.de" }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+        cell.textLabel?.text = indexPath.row == 0 ? "xmpp.de" : "GitHub"
+        cell.accessibilityIdentifier = indexPath.row == 0 ? "deployment-website" : "fork-source-code"
+        cell.accessoryType = .disclosureIndicator
+        return cell
+    }
+
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true);
-        
-        switch indexPath.section {
-        case 0:
-            switch indexPath.row {
-            case 1:
-                UIApplication.shared.open(URL(string: "https://github.com/tigase/siskin-im")!)
-            case 2:
-                (UIApplication.shared.delegate as! AppDelegate).open(xmppUri: AppDelegate.XmppUri(jid: JID("tigase@muc.tigase.org"), action: .join, dict: nil), action: .join);
-            default:
-                UIApplication.shared.open(URL(string: "https://siskin.im")!);
-            }
-        default:
-            switch indexPath.row {
-            case 1:
-                UIApplication.shared.open(URL(string: "https://twitter.com/tigase")!);
-            case 2:
-                UIApplication.shared.open(URL(string: "https://fosstodon.org/@tigase")!);
-            default:
-                UIApplication.shared.open(URL(string: "https://tigase.net")!);
-            }
-        }
+        let address = indexPath.row == 0 ? "https://xmpp.de" : "https://github.com/ecxod/siskin-im"
+        UIApplication.shared.open(URL(string: address)!)
     }
     
 }

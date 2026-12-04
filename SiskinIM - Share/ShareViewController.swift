@@ -72,7 +72,7 @@ class ShareViewController: UITableViewController {
     
     var recipients: [RosterItem] = [];
     
-    var sharedDefaults = UserDefaults(suiteName: "group.TigaseMessenger.Share");
+    var sharedDefaults = UserDefaults(suiteName: "group.de.xmpp.siskin.shared");
     var avatarCacheUrl: URL?;
     
     var avatars: [AvatarKey: String] = [:];
@@ -111,7 +111,7 @@ class ShareViewController: UITableViewController {
         }
         
         let database = try! Database(path: dbUrl.path, flags: SQLITE_OPEN_WAL | SQLITE_OPEN_READONLY);
-        let accounts = Set(getActiveAccounts());
+        let accounts = Set(getActiveAccounts().filter { DeploymentPolicy.allowsAccount(localPart: $0.localPart, domain: $0.domain) });
         try! database.select(query: .selectAvatars, params: []).forEach({ c in
             guard let account = c.bareJid(for: "account"), let jid = c.bareJid(for: "jid"), let type = AvatarType(rawValue: c.string(for: "type")!), let hash = c.string(for: "hash") else {
                 return;
@@ -135,7 +135,7 @@ class ShareViewController: UITableViewController {
             return r1.displayName.lowercased() < r2.displayName.lowercased();
         })
         
-        avatarCacheUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.siskinim.shared")!.appendingPathComponent("Library", isDirectory: true).appendingPathComponent("Caches", isDirectory: true).appendingPathComponent("avatars", isDirectory: true);
+        avatarCacheUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.de.xmpp.siskin.shared")!.appendingPathComponent("Library", isDirectory: true).appendingPathComponent("Caches", isDirectory: true).appendingPathComponent("avatars", isDirectory: true);
         for url in try! FileManager.default.contentsOfDirectory(at: FileManager.default.temporaryDirectory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
             try? FileManager.default.removeItem(at: url);
         }
@@ -241,7 +241,8 @@ class ShareViewController: UITableViewController {
         let group = DispatchGroup();
         var errors: [ErrorResult] = [];
         clients = accounts.compactMap({ account -> XMPPClient? in
-            guard let password = getAccountPassword(for: account) else {
+            guard DeploymentPolicy.allowsAccount(localPart: account.localPart, domain: account.domain),
+                  let password = getAccountPassword(for: account) else {
                 return nil;
             }
             let client = self.createXmppClient(for: account);
@@ -401,11 +402,11 @@ class ShareViewController: UITableViewController {
         client.connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self, { options in
             options.networkProcessorProviders.append(SSLProcessorProvider());
             options.connectionTimeout = 15;
-            options.sslCertificateValidation = .customValidator({ _ in
-                return true;
-            })
+            options.connectionDetails = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
+            options.sslCertificateValidation = .default;
         })
         client.connectionConfiguration.userJid = account;
+        client.connectionConfiguration.useSeeOtherHost = false;
 
         _ = client.modulesManager.register(AuthModule());
         _ = client.modulesManager.register(StreamFeaturesModule());

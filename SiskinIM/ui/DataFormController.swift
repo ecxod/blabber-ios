@@ -21,6 +21,7 @@
 
 import UIKit
 import Martin
+import Shared
 
 
 class DataFormController: UITableViewController {
@@ -588,18 +589,16 @@ class DataFormController: UITableViewController {
             if uri.starts(with: "cid:") {
                 self.loadError();
             } else {
-                if let url = URL(string: uri) {
-                DispatchQueue.global().async { [weak self] in
-                    if let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
+                if let url = URL(string: uri), DeploymentPolicy.allowsHTTP(url) {
+                    DeploymentHTTP.session.dataTask(with: url) { [weak self] data, _, _ in
                         DispatchQueue.main.async {
-                            self?.mediaView.image = image;
+                            if let data = data, let image = UIImage(data: data) {
+                                self?.mediaView.image = image;
+                            } else {
+                                self?.loadError();
+                            }
                         }
-                    } else {
-                        DispatchQueue.main.async {
-                            self?.loadError();
-                        }
-                    }
-                }
+                    }.resume();
                 } else {
                     self.loadError();
                 }

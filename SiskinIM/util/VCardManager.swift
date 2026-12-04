@@ -21,6 +21,7 @@
 
 import Foundation
 import Martin
+import Shared
 
 class VCardManager {
     
@@ -78,8 +79,8 @@ class VCardManager {
                     return;
                 }
                 completionHandler(.success(data));
-            } else if let url = URL(string: uri) {
-                let task = URLSession.shared.dataTask(with: url) { (data, response, err) in
+            } else if let url = URL(string: uri), DeploymentPolicy.allowsHTTP(url) {
+                let task = DeploymentHTTP.session.dataTask(with: url) { (data, response, err) in
                     if let error = err {
                         completionHandler(.failure(error));
                     } else {
@@ -87,6 +88,8 @@ class VCardManager {
                     }
                 };
                 task.resume();
+            } else {
+                completionHandler(.failure(DeploymentPolicy.Violation.service));
             }
         } else {
             completionHandler(.failure(XMPPError.item_not_found));

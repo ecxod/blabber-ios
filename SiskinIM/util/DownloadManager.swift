@@ -24,7 +24,7 @@ import MobileCoreServices
 import Martin
 import Shared
 
-class DownloadManager: NSObject {
+class DownloadManager: DeploymentSessionDelegate {
     
     static let instance = DownloadManager();
     
@@ -65,7 +65,7 @@ class DownloadManager: NSObject {
             if let hash = Digest.sha1.digest(toHex: inUrl.data(using: .utf8)!), var params = SettingsStore.sharedDefaults.dictionary(forKey: "upload-\(hash)"), let filename = params["name"] as? String {
                 var jids: [BareJID] = (params["jids"] as? [String])?.map({ BareJID($0) }) ?? [];
 
-                let sharedFileUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.siskinim.shared")!.appendingPathComponent("upload", isDirectory: true).appendingPathComponent(hash, isDirectory: false);
+                let sharedFileUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.de.xmpp.siskin.shared")!.appendingPathComponent("upload", isDirectory: true).appendingPathComponent(hash, isDirectory: false);
 
                 var handled = false;
                 if jids.contains(item.conversation.jid) {
@@ -210,6 +210,10 @@ class DownloadManager: NSObject {
     }
     
     func download(session: URLSession, url: URL, expectedSize: Int64, completionHandler: @escaping (Result<(URL,String), DownloadError>)->Void) {
+        guard DeploymentPolicy.allowsHTTP(url) else {
+            completionHandler(.failure(.networkError(error: DeploymentPolicy.Violation.service)));
+            return;
+        }
         let request = URLRequest(url: url);
         let task = session.downloadTask(with: request);
         inProgress[task] = Item(maxSize: expectedSize, completionHandler: completionHandler);
@@ -226,6 +230,10 @@ class DownloadManager: NSObject {
     }
     
     func retrieveHeaders(session: URLSession, url: URL, completionHandler: @escaping (HeadersResult)->Void) {
+        guard DeploymentPolicy.allowsHTTP(url) else {
+            completionHandler(.failure(statusCode: 403));
+            return;
+        }
         var request = URLRequest(url: url);
         request.httpMethod = "HEAD";
         session.dataTask(with: request) { (data, resp, error) in

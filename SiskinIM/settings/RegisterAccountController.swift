@@ -22,6 +22,7 @@ import Foundation
 
 import UIKit
 import Martin
+import Shared
 import Combine
 
 class RegisterAccountController: DataFormController {
@@ -32,7 +33,7 @@ class RegisterAccountController: DataFormController {
     
     var domainFieldValue: String? = nil;
 
-    let trustedServers = [ "tigase.im", "sure.im", "jabber.today" ];
+    let trustedServers = [DeploymentPolicy.accountDomain];
     
     var task: InBandRegistrationModule.AccountRegistrationTask?;
     
@@ -48,10 +49,11 @@ class RegisterAccountController: DataFormController {
     override func viewDidLoad() {
         super.viewDidLoad();
         passwordSuggestNew = false;
+        domainFieldValue = DeploymentPolicy.accountDomain;
     }
     
     override func viewWillAppear(_ animated: Bool) {
-        if let account = self.account {
+        if let account = self.account, DeploymentPolicy.allowsAccount(localPart: account.localPart, domain: account.domain) {
             self.lockAccount = self.account?.localPart != nil;
             DispatchQueue.main.async {
                 self.updateDomain(account.domain);
@@ -66,14 +68,15 @@ class RegisterAccountController: DataFormController {
     }
     
     func updateDomain(_ newValue: String?) {
-        if newValue != nil && !newValue!.isEmpty && domain != newValue {
+        guard newValue?.lowercased() == DeploymentPolicy.accountDomain else { return }
+        if domain != DeploymentPolicy.accountDomain {
             nextButton.isEnabled = false;
             nextButton.title = NSLocalizedString("Register", comment: "button label");
             let count = self.numberOfSections(in: tableView);
-            self.domain = newValue;
+            self.domain = DeploymentPolicy.accountDomain;
             tableView.deleteSections(IndexSet(0..<count), with: .fade);
             showIndicator();
-            self.retrieveRegistrationForm(domain: newValue!);
+            self.retrieveRegistrationForm(domain: DeploymentPolicy.accountDomain);
         }
     }
     
@@ -135,7 +138,8 @@ class RegisterAccountController: DataFormController {
             switch indexPath.section {
             case 0:
                 let cell = tableView.dequeueReusableCell(withIdentifier: "AccountDomainTableViewCell", for: indexPath) as! AccountDomainTableViewCell;
-                cell.domainField.addTarget(self, action: #selector(domainFieldChanged(domainField:)), for: .editingChanged);
+                cell.domainField.text = DeploymentPolicy.accountDomain;
+                cell.domainField.isEnabled = false;
                 return cell;
             default:
                 let cell = tableView.dequeueReusableCell(withIdentifier: "ServerSelectorTableViewCell", for: indexPath) as! ServerSelectorTableViewCell;
@@ -159,7 +163,7 @@ class RegisterAccountController: DataFormController {
         guard domain != nil else {
             switch section {
             case 0:
-                return NSLocalizedString("If you don't know any XMPP server domain names, then select one of our trusted servers.", comment: "section footer")
+                return DeploymentPolicy.Violation.account.localizedDescription;
             default:
                 return nil;
             }
@@ -203,6 +207,7 @@ class RegisterAccountController: DataFormController {
     }
     
     func retrieveRegistrationForm(domain: String) {
+        guard domain == DeploymentPolicy.accountDomain else { return }
         let onForm = {(form: JabberDataElement, bob: [BobData], task: InBandRegistrationModule.AccountRegistrationTask)->Void in
             DispatchQueue.main.async {
                 self.nextButton.isEnabled = true;
@@ -216,7 +221,12 @@ class RegisterAccountController: DataFormController {
                 self.tableView.insertSections(IndexSet(0..<(form.visibleFieldNames.count + 1)), with: .fade);
             }
         };
-        let client: XMPPClient? = nil;
+        let client = XMPPClient();
+        client.connectionConfiguration.useSeeOtherHost = false;
+        client.connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self) { options in
+            options.connectionDetails = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
+            options.networkProcessorProviders.append(SSLProcessorProvider());
+        }
         self.task = InBandRegistrationModule.AccountRegistrationTask(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, sslCertificateValidator: nil, onCertificateValidationError: self.onCertificateError, completionHandler: { result in
             switch result {
             case .success:

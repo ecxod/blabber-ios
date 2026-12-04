@@ -1,0 +1,57 @@
+name: iOS validation
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test deployment restrictions
+        run: |
+          swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/deployment-policy-tests"
+          "$RUNNER_TEMP/deployment-policy-tests"
+      - name: Validate project and entitlements
+        run: |
+          plutil -lint SiskinIM.xcodeproj/project.pbxproj SiskinIM.entitlements 'SiskinIM - Share/SiskinIM - Share.entitlements' NotificationService/NotificationService.entitlements
+          git diff --check
+      - name: Download pinned frameworks
+        run: bash update-frameworks.sh
+      - name: Build app and extensions for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/siskin-build" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Save build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ${{ runner.temp }}/build.log
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish validated source release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: xmpp-de-${{ github.run_number }}
+        run: |
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" \
+            --title "XMPP.de Siskin — $RELEASE_TAG" \
+            --notes-file Documentation/restructured/XMPP_de_release.txt

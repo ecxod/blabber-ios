@@ -69,6 +69,7 @@ class AddAccountController: UITableViewController, UITextFieldDelegate {
         jidTextField.delegate = self;
         passwordTextField.delegate = self;
 
+        jidTextField.placeholder = "user@\(DeploymentPolicy.accountDomain)";
         jidTextField.keyboardType = .emailAddress;
         if #available(iOS 11.0, *) {
             jidTextField.textContentType = .username;
@@ -106,8 +107,9 @@ class AddAccountController: UITableViewController, UITextFieldDelegate {
     }
 
     func updateSaveButtonState() {
-        let disable = (jidTextField.text?.isEmpty ?? true) || (passwordTextField.text?.isEmpty ?? true);
-        saveButton.isEnabled = !disable;
+        let jid = BareJID(jidTextField.text);
+        let allowed = jid.map { DeploymentPolicy.allowsAccount(localPart: $0.localPart, domain: $0.domain) } ?? false;
+        saveButton.isEnabled = allowed && !(passwordTextField.text?.isEmpty ?? true);
     }
     
     @IBAction func saveClicked(_ sender: UIBarButtonItem) {
@@ -116,7 +118,9 @@ class AddAccountController: UITableViewController, UITextFieldDelegate {
     }
     
     func validateAccount() {
-        guard let jid = BareJID(self.jidTextField.text), let password = self.passwordTextField.text, !password.isEmpty else {
+        guard let jid = BareJID(self.jidTextField.text),
+              DeploymentPolicy.allowsAccount(localPart: jid.localPart, domain: jid.domain),
+              let password = self.passwordTextField.text, !password.isEmpty else {
             return;
         }
         
@@ -272,13 +276,15 @@ class AddAccountController: UITableViewController, UITextFieldDelegate {
         }
         
         public func check(account: BareJID, password: String, connectivitySettings: AccountConnectivitySettingsViewController.Settings, callback: @escaping (Result<Void,ErrorCondition>)->Void) {
+            guard DeploymentPolicy.allowsAccount(localPart: account.localPart, domain: account.domain) else {
+                callback(.failure(.not_allowed));
+                return;
+            }
             self.callback = callback;
             client?.connectionConfiguration.useSeeOtherHost = false;
             client?.connectionConfiguration.userJid = account;
             client?.connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self, { options in
-                if let host = connectivitySettings.host, let port = connectivitySettings.port {
-                    options.connectionDetails = .init(proto: connectivitySettings.useDirectTLS ? .XMPPS : .XMPP, host: host, port: port)
-                }
+                options.connectionDetails = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
                 options.networkProcessorProviders.append(connectivitySettings.disableTLS13 ? SSLProcessorProvider(supportedTlsVersions: TLSVersion.TLSv1_2...TLSVersion.TLSv1_2) : SSLProcessorProvider());
             })
             client?.connectionConfiguration.credentials = .password(password: password, authenticationName: nil, cache: nil);

@@ -23,13 +23,14 @@ import Foundation
 import Network
 import WebRTC
 import Martin
+import Shared
 
 extension ExternalServiceDiscoveryModule.Service {
     
     static let VALID_SERVICE_TYPES = ["stun", "stuns", "turn", "turns"];
     
     func rtcIceServer() -> RTCIceServer? {
-        guard ExternalServiceDiscoveryModule.Service.VALID_SERVICE_TYPES.contains(type) else {
+        guard DeploymentPolicy.allowsServiceHost(host), ExternalServiceDiscoveryModule.Service.VALID_SERVICE_TYPES.contains(type) else {
             return nil;
         }
         guard !type.hasSuffix("s") || transport == .tcp else {

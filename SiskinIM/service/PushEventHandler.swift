@@ -44,7 +44,9 @@ open class PushEventHandler: XmppServiceExtension {
     }
     
     private static func unregisterDevice(from pushServiceJid: BareJID, path: String, account: BareJID, deviceId: String, completionHandler: @escaping (Result<Void,ErrorCondition>)->Void) {
-        guard let url = URL(string: "https://\(pushServiceJid.stringValue)\(path)/unregister-device/\(pushServiceJid.stringValue)") else {
+        guard DeploymentPolicy.allowsPushService(pushServiceJid.stringValue),
+              DeploymentPolicy.allowsAccount(localPart: account.localPart, domain: account.domain),
+              let url = URL(string: "https://\(DeploymentPolicy.pushService)\(path)/unregister-device/\(DeploymentPolicy.pushService)") else {
             completionHandler(.failure(.service_unavailable));
             return;
         }
@@ -57,7 +59,7 @@ open class PushEventHandler: XmppServiceExtension {
         request.addValue("application/json", forHTTPHeaderField: "Content-Type");
         request.httpBody = payload;
         
-        let task = URLSession.shared.dataTask(with: request) { data, response, error in
+        let task = DeploymentHTTP.session.dataTask(with: request) { data, response, error in
             guard error == nil else {
                 completionHandler(.failure(.service_unavailable));
                 return;
