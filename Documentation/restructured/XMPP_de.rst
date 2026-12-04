@@ -65,13 +65,16 @@ notification delivery still requires a successful TestFlight build and device te
 Validation
 ----------
 
-GitHub Actions runs offline regression checks for account domains, push component
-IDs, HTTPS host boundaries, redirects and authenticated push decryption, then builds the app and extensions for
-the iOS Simulator without signing. A source release is published only after those
-checks succeed on a push to master. Simulator validation does not test APNs
-delivery. End-to-end notification delivery must be tested with the deployed
-gateway and a correctly signed app on an iPhone. The gateway's Python protocol
-and APNs boundary tests also run on GitHub Actions before release publication.
+On a master push, GitHub Actions runs the fast Python protocol, signing-profile
+and upload-boundary checks on Linux and publishes a source release after success.
+The Simulator build runs only for pull requests. A tag matching ``ios-build-*``
+starts the single signed iPhone archive, including the Swift deployment-policy
+and push-cipher checks. Pushing master and then an iPhone build tag therefore
+runs only one full app build. Newer runs cancel obsolete runs within their
+respective source-check and signed-build concurrency groups.
+
+Simulator validation does not test APNs delivery. End-to-end notification delivery
+must be tested with the deployed gateway and a correctly signed app on an iPhone.
 
 
 Signed iPhone builds

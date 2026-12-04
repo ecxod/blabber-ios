@@ -1,4 +1,4 @@
-name: iOS validation
+name: Source checks
 
 on:
   push:
@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   validate:
+    name: iOS Simulator (pull requests only)
+    if: github.event_name == 'pull_request'
     runs-on: macos-15-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -81,7 +83,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.backend.result == 'success' && (needs.validate.result == 'success' || needs.validate.result == 'skipped')
     needs: [validate, backend]
     runs-on: ubuntu-latest
     permissions:
