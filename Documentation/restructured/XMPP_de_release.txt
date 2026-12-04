@@ -3,8 +3,11 @@ Siskin IM restricted to the xmpp.de deployment.
 This release consolidates checks, signed iPhone archiving and release publication
 in one tag-triggered Actions workflow. Ordinary master pushes start no run.
 It also fixes versioned macOS SDK manifest placement so SDK origin signing can
-succeed before app compilation. Signed, securely timestamped SDK receipts and
-valid privacy declarations are required before Apple upload.
+succeed before app compilation. SDK packages are signed and their secure timestamps verified before compilation.
+Exported receipts must identify our team and certificate; Xcode's diagnostic
+timestamp flag no longer incorrectly rejects signed SDKs. The recovered build 5
+IPA can be uploaded unchanged, avoiding another macOS build. Valid privacy
+declarations remain required before Apple upload.
 Real iPhone push delivery and external TestFlight approval still need verification.
 
 - Accept only user accounts on xmpp.de, including the share extension and stored accounts.

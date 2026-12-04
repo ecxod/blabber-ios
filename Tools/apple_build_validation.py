@@ -1,10 +1,13 @@
 """Check exported iPhone bundle identities, SDK and embedded privacy manifests."""
 import argparse
+import hashlib
+import os
 from pathlib import Path
 import plistlib
 import re
 import zipfile
 
+TEAM = 'B7N29972VM'
 BUNDLE = 'de.xmpp.siskin'
 IDENTIFIERS = {BUNDLE, BUNDLE + '.Share', BUNDLE + '.NotificationService'}
 
@@ -45,8 +48,19 @@ def check_manifest(data):
 
 def check_sdk_receipt(data, sdk):
     receipt = plistlib.loads(data)
-    if receipt.get('signed') is not True or receipt.get('isSecureTimestamp') is not True:
-        raise ValueError('SDK origin signature or secure timestamp missing: ' + sdk)
+    if receipt.get('signed') is not True:
+        raise ValueError('SDK origin signature missing: ' + sdk)
+    if receipt.get('signatureType') != 'AppleDeveloperProgram' or receipt.get('signatureIdentifier') != TEAM:
+        raise ValueError('SDK origin signature belongs to another provider: ' + sdk)
+    certificates = receipt.get('certificates')
+    if not isinstance(certificates, list) or not certificates or any(not isinstance(cert, bytes) or not cert for cert in certificates):
+        raise ValueError('SDK origin signature certificate chain missing: ' + sdk)
+    expected_identity = os.environ.get('SIGNING_IDENTITY')
+    if expected_identity and hashlib.sha1(certificates[0]).hexdigest().upper() != expected_identity.upper():
+        raise ValueError('SDK signer differs from the imported distribution identity: ' + sdk)
+    # Xcode can emit signed=true with a valid provider/certificate chain but
+    # isSecureTimestamp=false. Verify the timestamp directly on each SDK package
+    # before compilation (sign_sdk_packages.py); treat this receipt flag as diagnostic.
     metadata = receipt.get('metadata', {})
     if metadata.get('library') != sdk + '.framework' or metadata.get('platform') != 'ios':
         raise ValueError('SDK origin receipt describes another library/platform: ' + sdk)

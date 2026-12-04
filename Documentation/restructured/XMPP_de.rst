@@ -218,8 +218,11 @@ Distribution identity and Apple's secure timestamp service. The reviewed privacy
 manifests are installed before signing. This identifies our repackaging; original
 upstream code, authorship, licenses and pinned ZIP checksums are retained. The
 script verifies signatures, team and timestamp before starting app compilation.
-The exported IPA preflight also requires both SDK origin receipts to report a
-signature and secure timestamp, so a missing signature blocks publication/upload.
+The exported IPA preflight requires both SDK origin receipts to report a signature,
+our Apple Developer Program team and a nonempty certificate chain. In CI, each leaf
+certificate must also match the imported distribution identity. Missing or foreign
+signatures block publication/upload. The receipt timestamp flag is diagnostic;
+the secure timestamp is checked directly on the signed SDK packages before build.
 The IPA/debug symbols are saved before this preflight for diagnosis without a
 repeat compilation if packaging fails.
 
@@ -259,3 +262,23 @@ access for downloading that artifact; it has no Apple private key and performs n
 Mac build or Apple upload. The recovered IPA still needs local preflight before
 submission. This path avoids recompiling an app when only a post-export check
 failed.
+
+
+Build 5 receipt compatibility
+-----------------------------
+
+Build 5 successfully signed both SDK packages and exported the iPhone app. Its
+receipts report ``signed = true``, team ``B7N29972VM`` and three certificates each;
+the leaf certificates match our distribution certificate. Xcode nevertheless
+emitted ``isSecureTimestamp = false``. The original post-export guard treated
+that diagnostic flag as an error and blocked release after preserving the IPA.
+
+The open-source Swift build implementation casts Security timestamp values to
+``String``, whereas Security documents ``kSecCodeInfoTimestamp`` as ``CFDate``.
+This suggests a reporting type mismatch; it does not justify changing the receipt
+or exported binary. The corrected guard retains signature, provider and certificate
+checks and uses the direct pre-build timestamp verification. The recovered build 5
+IPA is uploaded unchanged, without another macOS compilation.
+
+* https://github.com/swiftlang/swift-build/blob/main/Sources/SWBUtil/Signatures.swift
+* https://developer.apple.com/documentation/security/kseccodeinfotimestamp

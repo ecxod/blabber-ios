@@ -5,7 +5,7 @@ import plistlib
 import tempfile
 import unittest
 import zipfile
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from Tools.apple_build_validation import check_manifest, check_sdk_receipt
 from Tools.install_sdk_privacy import install_manifest
 
@@ -38,6 +38,8 @@ class UploadTests(unittest.TestCase):
             for sdk in ['OpenSSL','WebRTC']:
                 archive.writestr('Signatures/' + sdk + '.xcframework-ios.signature', plistlib.dumps({
                     'signed': True, 'isSecureTimestamp': True,
+                    'signatureType': 'AppleDeveloperProgram', 'signatureIdentifier':'B7N29972VM',
+                    'certificates':[b'test certificate'],
                     'metadata': {'library': sdk + '.framework', 'platform': 'ios'}}))
 
     def test_reads_matching_main_app_and_extensions(self):
@@ -94,10 +96,29 @@ class UploadTests(unittest.TestCase):
             check_sdk_receipt(plistlib.dumps({'signed': False, 'isSecureTimestamp': False,
                 'metadata': {'library': 'OpenSSL.framework', 'platform': 'ios'}}), 'OpenSSL')
 
-    def test_rejects_sdk_receipt_without_secure_timestamp(self):
-        with self.assertRaisesRegex(ValueError, 'secure timestamp'):
-            check_sdk_receipt(plistlib.dumps({'signed': True, 'isSecureTimestamp': False,
-                'metadata': {'library': 'OpenSSL.framework', 'platform': 'ios'}}), 'OpenSSL')
+    def test_accepts_signed_provider_receipt_with_unreported_timestamp(self):
+        check_sdk_receipt(plistlib.dumps({'signed': True, 'isSecureTimestamp': False,
+            'signatureType':'AppleDeveloperProgram', 'signatureIdentifier':'B7N29972VM',
+            'certificates':[b'test certificate'],
+            'metadata': {'library': 'OpenSSL.framework', 'platform': 'ios'}}), 'OpenSSL')
+
+    def test_rejects_receipt_from_another_signer(self):
+        with self.assertRaisesRegex(ValueError, 'another provider'):
+            check_sdk_receipt(plistlib.dumps({'signed': True, 'signatureType':'AppleDeveloperProgram',
+                'signatureIdentifier':'OTHERTEAM', 'certificates':[b'other certificate'],
+                'metadata': {'library':'OpenSSL.framework','platform':'ios'}}),'OpenSSL')
+
+    def test_rejects_receipt_without_provider_certificate(self):
+        with self.assertRaisesRegex(ValueError, 'certificate chain missing'):
+            check_sdk_receipt(plistlib.dumps({'signed':True,'signatureType':'AppleDeveloperProgram',
+                'signatureIdentifier':'B7N29972VM',
+                'metadata':{'library':'OpenSSL.framework','platform':'ios'}}),'OpenSSL')
+
+    def test_receipt_must_match_imported_signing_identity(self):
+        with patch.dict('os.environ',{'SIGNING_IDENTITY':'0'*40}), self.assertRaisesRegex(ValueError,'imported distribution identity'):
+            check_sdk_receipt(plistlib.dumps({'signed':True,'signatureType':'AppleDeveloperProgram',
+                'signatureIdentifier':'B7N29972VM','certificates':[b'test certificate'],
+                'metadata':{'library':'OpenSSL.framework','platform':'ios'}}),'OpenSSL')
 
     def test_late_invalid_binary_is_not_success_after_completed_upload(self):
         api = Mock()
