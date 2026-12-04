@@ -198,3 +198,42 @@ The artifact step runs whenever export succeeded, including after a later job
 failure. The first Xcode 26 archive (build 2) passed SDK, manifest and signature
 checks but its publication failed due to the unnormalized filename; build 3
 repeats that archive with the corrected packaging order.
+
+
+SDK origin signatures and late Apple validation
+-----------------------------------------------
+
+Apple invalidated build 3 after its initial ``VALID`` processing result and beta
+submission. The rejection email identifies ITMS-91065 for OpenSSL. Its ordinary
+app/framework code signatures were valid, but the exported IPA origin receipts
+``Signatures/OpenSSL.xcframework-ios.signature`` and the corresponding WebRTC
+receipt both explicitly contained ``signed = false`` and
+``isSecureTimestamp = false``. App re-signing does not replace SDK provenance.
+
+``Tools/sign_sdk_packages.py`` now signs each checksum-verified SDK's framework
+slices and then its outer XCFramework package, using this fork's Apple
+Distribution identity and Apple's secure timestamp service. The reviewed privacy
+manifests are installed before signing. This identifies our repackaging; original
+upstream code, authorship, licenses and pinned ZIP checksums are retained. The
+script verifies signatures, team and timestamp before starting app compilation.
+The exported IPA preflight also requires both SDK origin receipts to report a
+signature and secure timestamp, so a missing signature blocks publication/upload.
+The IPA/debug symbols are saved before this preflight for diagnosis without a
+repeat compilation if packaging fails.
+
+Unused optional privacy keys are omitted rather than represented as empty arrays.
+This includes ``NSPrivacyTrackingDomains`` when tracking is disabled, unused data
+collection arrays in the SDKs and the notification extension's unused accessed-API
+array. The validator rejects these forms and mismatched required-reason codes.
+References:
+
+* https://developer.apple.com/documentation/xcode/creating-a-multi-platform-binary-framework-bundle
+* https://developer.apple.com/documentation/xcode/verifying-the-origin-of-your-xcframeworks
+* https://developer.apple.com/documentation/technotes/tn3181-debugging-invalid-privacy-manifest
+* https://developer.apple.com/forums/thread/842856
+
+A complete transfer or an initial ``VALID`` value is not a lasting TestFlight
+approval. The uploader checks the build itself even if Apple removes the
+upload-to-build relationship after rejection, and fails for ``INVALID`` or
+``FAILED``. Public testing additionally requires beta review approval. Future
+April 2027 SDK/deployment warnings in build 3 are not the current rejection.

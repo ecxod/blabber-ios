@@ -82,6 +82,25 @@ class AppleAPI:
         return response.json()['data']
 
 
+def report_build_processing(api, upload, app_id, build_number):
+    relation = upload.get('relationships', {}).get('build', {}).get('data')
+    if relation:
+        build = api.request('GET', '/v1/builds/' + relation['id'])
+        builds = [build]
+    else:
+        # Apple can remove the upload->build relationship after late rejection.
+        builds = api.request('GET', '/v1/builds', params={
+            'filter[app]': app_id, 'filter[version]': build_number, 'limit': '200'})
+    for build in builds:
+        attributes = build['attributes']
+        print('Build processing:', json.dumps({k: attributes.get(k) for k in
+              ['version', 'processingState', 'usesNonExemptEncryption', 'uploadedDate']}))
+        if attributes.get('processingState') in {'INVALID', 'FAILED'}:
+            raise SystemExit('Apple rejected the binary after upload; inspect the ITMS error in the developer email')
+    if builds:
+        print('This processing state is provisional; public TestFlight availability also requires beta review approval')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--ipa', required=True, type=Path)
@@ -156,11 +175,7 @@ def main():
     upload = api.request('GET', '/v1/buildUploads/' + state['upload_id'], params={'include': 'build'})
     print('Upload ID:', state['upload_id'])
     print('Upload state:', json.dumps(upload['attributes']['state']))
-    relation = upload.get('relationships', {}).get('build', {}).get('data')
-    if relation:
-        build_info = api.request('GET', '/v1/builds/' + relation['id'])
-        print('Build processing:', json.dumps({k: build_info['attributes'].get(k) for k in
-              ['version', 'processingState', 'usesNonExemptEncryption', 'uploadedDate']}))
+    report_build_processing(api, upload, args.app_id, build)
     if upload['attributes']['state']['state'] == 'FAILED':
         raise SystemExit(1)
 

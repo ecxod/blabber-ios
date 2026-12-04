@@ -15,12 +15,41 @@ def check_sdk(info):
         raise ValueError('Apple uploads require an iOS 26 or newer SDK; select Xcode 26 explicitly')
 
 
+# Current required-reason API uses in this fork. See Apple's NSPrivacyAccessedAPIType.
+APPROVED_REASONS = {
+    'NSPrivacyAccessedAPICategoryUserDefaults': {'CA92.1', '1C8F.1'},
+    'NSPrivacyAccessedAPICategoryFileTimestamp': {'C617.1', '3B52.1'},
+    'NSPrivacyAccessedAPICategoryDiskSpace': {'85F4.1'},
+    'NSPrivacyAccessedAPICategorySystemBootTime': {'35F9.1'},
+}
+
+
 def check_manifest(data):
     info = plistlib.loads(data)
-    if info.get('NSPrivacyTracking') is not False:
+    if not isinstance(info, dict) or info.get('NSPrivacyTracking') is not False:
         raise ValueError('Unexpected tracking declaration')
-    if not isinstance(info.get('NSPrivacyAccessedAPITypes'), list):
-        raise ValueError('Missing required-reason API declaration')
+    # Apple DTS documents rejection even for an empty domains key with tracking=false.
+    if 'NSPrivacyTrackingDomains' in info:
+        raise ValueError('Remove tracking domains entirely when tracking is disabled')
+    for key in ['NSPrivacyAccessedAPITypes', 'NSPrivacyCollectedDataTypes']:
+        if key in info and (not isinstance(info[key], list) or not info[key]):
+            raise ValueError('Remove unused empty privacy array: ' + key)
+    for entry in info.get('NSPrivacyAccessedAPITypes', []):
+        category = entry.get('NSPrivacyAccessedAPIType')
+        reasons = entry.get('NSPrivacyAccessedAPITypeReasons')
+        if category not in APPROVED_REASONS or not isinstance(reasons, list) or not reasons:
+            raise ValueError('Invalid required-reason API declaration')
+        if any(reason not in APPROVED_REASONS[category] for reason in reasons):
+            raise ValueError('Unexpected reason for API category: ' + category)
+
+
+def check_sdk_receipt(data, sdk):
+    receipt = plistlib.loads(data)
+    if receipt.get('signed') is not True or receipt.get('isSecureTimestamp') is not True:
+        raise ValueError('SDK origin signature or secure timestamp missing: ' + sdk)
+    metadata = receipt.get('metadata', {})
+    if metadata.get('library') != sdk + '.framework' or metadata.get('platform') != 'ios':
+        raise ValueError('SDK origin receipt describes another library/platform: ' + sdk)
 
 
 def ipa_metadata(path, require_upload_ready=True):
@@ -57,6 +86,11 @@ def ipa_metadata(path, require_upload_ready=True):
                 if name not in archive.namelist():
                     raise ValueError('Missing embedded privacy manifest: ' + name)
                 check_manifest(archive.read(name))
+            for sdk in ['OpenSSL', 'WebRTC']:
+                name = 'Signatures/' + sdk + '.xcframework-ios.signature'
+                if name not in archive.namelist():
+                    raise ValueError('Missing SDK origin signature receipt: ' + sdk)
+                check_sdk_receipt(archive.read(name), sdk)
         return apps[BUNDLE]
 
 
@@ -79,5 +113,11 @@ def validate_archive(app):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--app', required=True, type=Path)
-    validate_archive(parser.parse_args().app)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument('--app', type=Path)
+    target.add_argument('--ipa', type=Path)
+    args = parser.parse_args()
+    if args.app:
+        validate_archive(args.app)
+    else:
+        print('IPA SDK, privacy and origin-signature preflight passed:', ipa_metadata(args.ipa))

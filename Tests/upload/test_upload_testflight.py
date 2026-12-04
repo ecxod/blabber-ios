@@ -5,6 +5,8 @@ import plistlib
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import Mock
+from Tools.apple_build_validation import check_manifest, check_sdk_receipt
 
 import httpx
 
@@ -32,6 +34,10 @@ class UploadTests(unittest.TestCase):
                 archive.writestr(path.removesuffix('Info.plist') + 'PrivacyInfo.xcprivacy', (ROOT / 'Privacy/MainApp/PrivacyInfo.xcprivacy').read_bytes())
             for framework in ['OpenSSL','WebRTC','Shared']:
                 archive.writestr('Payload/Siskin.app/Frameworks/' + framework + '.framework/PrivacyInfo.xcprivacy', (ROOT / 'Privacy' / framework / 'PrivacyInfo.xcprivacy').read_bytes())
+            for sdk in ['OpenSSL','WebRTC']:
+                archive.writestr('Signatures/' + sdk + '.xcframework-ios.signature', plistlib.dumps({
+                    'signed': True, 'isSecureTimestamp': True,
+                    'metadata': {'library': sdk + '.framework', 'platform': 'ios'}}))
 
     def test_reads_matching_main_app_and_extensions(self):
         self.ipa()
@@ -63,6 +69,41 @@ class UploadTests(unittest.TestCase):
         replacement.replace(self.path)
         with self.assertRaisesRegex(ValueError, 'Missing embedded privacy manifest'):
             upload.ipa_metadata(self.path)
+
+    def test_privacy_manifest_without_unused_api_array_is_valid(self):
+        check_manifest(plistlib.dumps({'NSPrivacyTracking': False}))
+
+    def test_rejects_tracking_domains_key_even_when_empty(self):
+        with self.assertRaisesRegex(ValueError, 'tracking domains entirely'):
+            check_manifest(plistlib.dumps({'NSPrivacyTracking': False, 'NSPrivacyTrackingDomains': []}))
+
+    def test_rejects_unused_empty_privacy_arrays(self):
+        for key in ['NSPrivacyAccessedAPITypes', 'NSPrivacyCollectedDataTypes']:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'unused empty privacy array'):
+                check_manifest(plistlib.dumps({'NSPrivacyTracking': False, key: []}))
+
+    def test_rejects_reason_for_another_api_category(self):
+        with self.assertRaisesRegex(ValueError, 'Unexpected reason'):
+            check_manifest(plistlib.dumps({'NSPrivacyTracking': False, 'NSPrivacyAccessedAPITypes': [{
+                'NSPrivacyAccessedAPIType': 'NSPrivacyAccessedAPICategoryUserDefaults',
+                'NSPrivacyAccessedAPITypeReasons': ['35F9.1']}]}))
+
+    def test_rejects_unsigned_sdk_receipt_from_build_3(self):
+        with self.assertRaisesRegex(ValueError, 'SDK origin signature'):
+            check_sdk_receipt(plistlib.dumps({'signed': False, 'isSecureTimestamp': False,
+                'metadata': {'library': 'OpenSSL.framework', 'platform': 'ios'}}), 'OpenSSL')
+
+    def test_rejects_sdk_receipt_without_secure_timestamp(self):
+        with self.assertRaisesRegex(ValueError, 'secure timestamp'):
+            check_sdk_receipt(plistlib.dumps({'signed': True, 'isSecureTimestamp': False,
+                'metadata': {'library': 'OpenSSL.framework', 'platform': 'ios'}}), 'OpenSSL')
+
+    def test_late_invalid_binary_is_not_success_after_completed_upload(self):
+        api = Mock()
+        api.request.return_value = [{'id': 'build-3', 'attributes': {'version': '3', 'processingState': 'INVALID'}}]
+        # The real rejected build's upload says COMPLETE and has no build relationship.
+        with self.assertRaisesRegex(SystemExit, 'Apple rejected the binary'):
+            upload.report_build_processing(api, {'attributes': {'state': {'state': 'COMPLETE'}}}, '6843147928', '3')
 
     def test_rejects_another_application(self):
         self.ipa(main='com.example.unrelated')
