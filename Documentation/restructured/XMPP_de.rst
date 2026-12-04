@@ -114,3 +114,35 @@ The workflows use ``actions/checkout@v7.0.1`` and
 ``actions/upload-artifact@v7.0.2``, both with the Node.js 24 runtime. This removes
 the Node.js 20 deprecation annotation from subsequent runs. That annotation on
 the first signed build did not invalidate its code signatures or exported IPA.
+
+
+Local TestFlight upload
+----------------------
+
+The App Store Connect record for this fork is ``6843147928`` (XMPP.de Messenger,
+``de.xmpp.siskin``). After a signed GitHub build, download its Actions artifact
+using the authenticated GitHub browser session. Verify the artifact ZIP against
+its SHA-256 digest from GitHub before extracting the IPA. Build 1's ZIP digest is
+``2bc5ba605ffeb83d8715e2716fb9dd4a0a9ba3ff8431f4bd1b66a7faa4580a0b``.
+
+``Tools/upload_testflight.py`` uploads the IPA directly using Apple's documented
+Build Uploads API. It runs locally on Linux or macOS with the same Python packages
+as the provisioning helper. Pass ``--ipa``, ``--app-id``, ``--key``, ``--key-id``,
+``--issuer`` and a private ``--state-dir`` outside the repository. It validates
+all three bundle identifiers and their matching versions before making Apple
+requests, then checks that the Apple app record has the expected bundle ID.
+
+The App Store Connect private key stays local. Short-lived signed JWTs go only to
+the Apple API; file parts use a separate HTTP client with the storage headers
+provided by Apple, without forwarding the API authorization. Uploads require
+HTTPS, reject redirects and verify that the part ranges cover the complete IPA.
+The commit includes the IPA's MD5 transfer checksum. A SHA-256-named private state
+file records upload IDs so the same command can resume an interrupted transfer.
+Use ``--status`` to read Apple's upload and build-processing states without
+uploading or modifying Apple data.
+
+A successful transfer is followed by Apple's server-side build validation.
+Check that processing succeeds and complete any encryption/compliance questions
+in App Store Connect before adding internal TestFlight testers. The uploader
+does not change export-compliance answers, add testers, submit an App Store
+review or release the app publicly.

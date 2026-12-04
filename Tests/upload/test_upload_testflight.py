@@ -1,0 +1,91 @@
+"""Validate IPA identity and authenticated API versus anonymous storage boundaries."""
+import importlib.util
+from pathlib import Path
+import plistlib
+import tempfile
+import unittest
+import zipfile
+
+import httpx
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('upload_testflight', ROOT / 'Tools/upload_testflight.py')
+upload = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(upload)
+
+
+class UploadTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / 'Siskin.ipa'
+
+    def ipa(self, main='de.xmpp.siskin', extension_build='1'):
+        with zipfile.ZipFile(self.path, 'w') as archive:
+            entries = [('Payload/Siskin.app/Info.plist', main, '1'),
+                       ('Payload/Siskin.app/PlugIns/Share.appex/Info.plist', 'de.xmpp.siskin.Share', extension_build),
+                       ('Payload/Siskin.app/PlugIns/NotificationService.appex/Info.plist', 'de.xmpp.siskin.NotificationService', '1')]
+            for path, identifier, build in entries:
+                archive.writestr(path, plistlib.dumps({'CFBundleIdentifier': identifier,
+                    'CFBundleVersion': build, 'CFBundleShortVersionString': '7.4.0'}))
+
+    def test_reads_matching_main_app_and_extensions(self):
+        self.ipa()
+        self.assertEqual(upload.ipa_metadata(self.path), ('7.4.0', '1'))
+
+    def test_rejects_another_application(self):
+        self.ipa(main='com.example.unrelated')
+        with self.assertRaisesRegex(ValueError, 'registered extensions'):
+            upload.ipa_metadata(self.path)
+
+    def test_rejects_mismatched_extension_version(self):
+        self.ipa(extension_build='2')
+        with self.assertRaisesRegex(ValueError, 'versions differ'):
+            upload.ipa_metadata(self.path)
+
+    def operation(self, offset, length, url='https://storage.example/upload'):
+        return {'method': 'PUT', 'offset': offset, 'length': length, 'url': url,
+                'requestHeaders': [{'name': 'X-Apple-Upload', 'value': 'test'}]}
+
+    def test_sends_exact_parts_without_api_auth_and_without_following_redirects(self):
+        self.path.write_bytes(b'abcdefgh')
+        received = []
+        def handler(request):
+            self.assertNotIn('Authorization', request.headers)
+            self.assertEqual(request.headers['X-Apple-Upload'], 'test')
+            received.append(request.content)
+            return httpx.Response(200)
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            upload.upload_parts(self.path, [self.operation(3, 5), self.operation(0, 3)], client)
+        self.assertEqual(received, [b'abc', b'defgh'])
+
+    def test_rejects_client_containing_api_token(self):
+        self.path.write_bytes(b'ab')
+        with httpx.Client(headers={'Authorization': 'Bearer test'}) as client:
+            with self.assertRaisesRegex(ValueError, 'must not have API authentication'):
+                upload.upload_parts(self.path, [self.operation(0, 2)], client)
+
+    def test_rejects_http_or_incomplete_upload_before_any_transfer(self):
+        self.path.write_bytes(b'ab')
+        def handler(request):
+            self.fail('Invalid operation must not send IPA bytes')
+        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+            with self.assertRaisesRegex(ValueError, 'HTTPS'):
+                upload.upload_parts(self.path, [self.operation(0, 2, 'http://storage.example/upload')], client)
+            with self.assertRaisesRegex(ValueError, 'complete IPA'):
+                upload.upload_parts(self.path, [self.operation(0, 1)], client)
+
+    def test_rejects_storage_redirect(self):
+        self.path.write_bytes(b'ab')
+        received = []
+        def handler(request):
+            received.append(str(request.url))
+            return httpx.Response(307, headers={'Location': 'https://other.example/upload'})
+        with httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True) as client:
+            with self.assertRaisesRegex(SystemExit, 'HTTP 307'):
+                upload.upload_parts(self.path, [self.operation(0, 2)], client)
+        self.assertEqual(received, ['https://storage.example/upload'])
+
+
+if __name__ == '__main__':
+    unittest.main()

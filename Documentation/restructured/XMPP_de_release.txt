@@ -1,10 +1,11 @@
 Siskin IM restricted to the xmpp.de deployment.
 
-This release updates checkout and artifact upload to Node.js 24 actions,
-removing the Node.js 20 deprecation warning on subsequent GitHub builds.
-The first signed iPhone archive has successfully verified signatures and exported
-an IPA with the main app and both extensions. TestFlight upload and an actual
-iPhone push delivery test remain the next deployment steps.
+This release adds a local TestFlight uploader using Apple's Build Uploads API.
+It checks the main app and both extensions, keeps the App Store Connect key local,
+separates API authentication from storage transfers, requires HTTPS without
+redirects and saves private upload state for status checks and retries.
+Regression tests cover IPA identity, versions and upload boundaries.
+The signed iPhone archive is ready; actual iPhone push delivery still needs testing.
 
 - Accept only user accounts on xmpp.de, including the share extension and stored accounts.
 - Connect exclusively to xmpp.de:5223 with direct TLS; ignore custom endpoints and cached redirects.
