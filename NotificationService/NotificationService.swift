@@ -53,9 +53,7 @@ class NotificationService: UNNotificationServiceExtension {
                     if let encryped = bestAttemptContent.userInfo["encrypted"] as? String, let ivStr = bestAttemptContent.userInfo["iv"] as? String {
                         if let key = NotificationEncryptionKeys.key(for: account), let data = Data(base64Encoded: encryped), let iv = Data(base64Encoded: ivStr) {
                             self.debug("got encrypted push with known key");
-                            let cipher = Cipher.AES_GCM();
-                            var decoded = Data();
-                            if cipher.decrypt(iv: iv, key: key, encoded: data, auth: nil, output: &decoded) {
+                            if let decoded = try? PushPayloadCipher.decrypt(iv: iv, key: key, payload: data) {
                                 self.debug("got decrypted data:", String(data: decoded, encoding: .utf8) as Any);
                                 if let payload = try? JSONDecoder().decode(Payload.self, from: decoded) {
                                     self.debug("decoded payload successfully!");

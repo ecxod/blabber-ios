@@ -1,6 +1,16 @@
 docs
 Frameworks
 
+# Local Apple credentials and backend state
+*.p8
+*.p12
+*.mobileprovision
+*.key
+.venv/
+__pycache__/
+Backend/config.json
+*.sqlite3*
+
 #########################
 # **.gitignore** file for Xcode4 / OS X Source projects
 #

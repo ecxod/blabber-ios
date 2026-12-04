@@ -27,6 +27,10 @@ jobs:
         run: |
           plutil -lint SiskinIM.xcodeproj/project.pbxproj SiskinIM.entitlements 'SiskinIM - Share/SiskinIM - Share.entitlements' NotificationService/NotificationService.entitlements
           git diff --check
+      - name: Verify push payload authentication
+        run: |
+          swiftc -swift-version 5 Shared/notifications/PushPayloadCipher.swift Tests/PushPayloadCipherTests.swift -o "$RUNNER_TEMP/push-cipher-tests"
+          "$RUNNER_TEMP/push-cipher-tests"
       - name: Download pinned frameworks
         run: bash update-frameworks.sh
       - name: Build app and extensions for iOS Simulator
@@ -52,9 +56,22 @@ jobs:
           name: ios-build-log
           path: ${{ runner.temp }}/build.log
 
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install gateway dependencies
+        run: python -m pip install -r Backend/requirements.txt
+      - name: Test XMPP registration, encrypted delivery, retries and APNs boundaries
+        working-directory: Backend
+        run: python -m unittest discover -s tests -v
+
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: validate
+    needs: [validate, backend]
     runs-on: ubuntu-latest
     permissions:
       contents: write

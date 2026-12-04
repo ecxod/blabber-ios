@@ -1,0 +1,11 @@
+{
+  "component_secret": "REPLACE_WITH_RANDOM_COMPONENT_SECRET",
+  "component_port": 5347,
+  "http_port": 8765,
+  "database": "/var/lib/xmpp-push/state.sqlite3",
+  "key_file": "/etc/xmpp-push/keys/AuthKey_BJ95STSHV2.p8",
+  "key_id": "BJ95STSHV2",
+  "team_id": "B7N29972VM",
+  "topic": "de.xmpp.siskin",
+  "environment": "production"
+}

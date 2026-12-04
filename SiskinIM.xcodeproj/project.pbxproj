@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A10000000000000000000003 /* PushPayloadCipher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* PushPayloadCipher.swift */; };
 		A10000000000000000000001 /* DeploymentPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* DeploymentPolicy.swift */; };
 		FE00157D2017617B00490340 /* StreamFeaturesCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE00157C2017617B00490340 /* StreamFeaturesCache.swift */; };
 		FE00157F2019090300490340 /* ExperimentalSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE00157E2019090300490340 /* ExperimentalSettingsViewController.swift */; };
@@ -333,6 +334,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A10000000000000000000004 /* PushPayloadCipher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = notifications/PushPayloadCipher.swift; sourceTree = "<group>"; };
 		A10000000000000000000002 /* DeploymentPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeploymentPolicy.swift; sourceTree = "<group>"; };
 		FE00157C2017617B00490340 /* StreamFeaturesCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamFeaturesCache.swift; sourceTree = "<group>"; };
 		FE00157E2019090300490340 /* ExperimentalSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentalSettingsViewController.swift; sourceTree = "<group>"; };
@@ -975,6 +977,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000002 /* DeploymentPolicy.swift */,
+				A10000000000000000000004 /* PushPayloadCipher.swift */,
 				FEF0967E26D643A9001C0454 /* ui */,
 				FE759FFF237435A0001E78D9 /* notifications */,
 				FE759FDC23719865001E78D9 /* database */,
@@ -1535,6 +1538,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000001 /* DeploymentPolicy.swift in Sources */,
+				A10000000000000000000003 /* PushPayloadCipher.swift in Sources */,
 				FE75A008237585DC001E78D9 /* NotificationEncryptionKeys.swift in Sources */,
 				FE11D3C72662AB8900CC883F /* SSLProcessor.swift in Sources */,
 				FEF0967C26D6437D001C0454 /* HTTPFileUploadHelper.swift in Sources */,
