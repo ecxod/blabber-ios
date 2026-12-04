@@ -23,8 +23,11 @@ def render():
     for name, checksum in sources['sha256'].items():
         if hashlib.sha256((ART / name).read_bytes()).hexdigest() != checksum:
             raise ValueError('Original artwork checksum mismatch: ' + name)
+    for name, checksum in sources['adaptations']['sha256'].items():
+        if hashlib.sha256((ART / 'refined' / name).read_bytes()).hexdigest() != checksum:
+            raise ValueError('Refined artwork checksum mismatch: ' + name)
 
-    logo = Image.open(ART / 'logo_android.png').convert('RGBA')
+    logo = Image.open(ART / 'refined/icon.png').convert('RGBA')
     simple = Image.open(ART / 'logo_android_2.png').convert('RGBA')
     orange = logo.getpixel((100, 100))
     for catalog in [ASSETS, ROOT / 'SiskinIM - Share/Assets.xcassets']:
@@ -53,7 +56,7 @@ def render():
     header = ASSETS / 'blabberHeader.imageset'
     write_catalog(header, {'images': [{'idiom': 'universal', 'filename': 'header.png',
                                      'scale': '1x'}], 'info': {'author': 'xcode', 'version': 1}})
-    shutil.copyfile(ART / 'header.png', header / 'header.png')
+    shutil.copyfile(ART / 'refined/header.png', header / 'header.png')
 
     camera = ASSETS / 'switchCamera.imageset'
     entries = []

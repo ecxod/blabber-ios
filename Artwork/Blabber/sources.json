@@ -9,5 +9,14 @@
     "header.png": "782d7ade01e5d17bd5a223fddedacbb91ff768f30ad644baa7a77dccda85fac0",
     "flip_camera_android-black-24dp.svg": "991e1a64e1d74df4573bcef3a734945b35ebf3c006d8b50dcf4e0cd40a0e2bcc",
     "LICENSE": "a0bd498de6b7991f563789715e3cf9f9a77860b6bb5b2c2b072fb3bb36361008"
+  },
+  "adaptations": {
+    "method": "Built-in image_gen.imagegen, followed by deterministic resizing",
+    "license": "CC-BY-SA-4.0",
+    "sha256": {
+      "prompts.json": "0cce74fbf56e239334c5852fa5b81cc3bbe51a579a2097d316ab7645d00e651e",
+      "header.png": "07997360905c98feeed34ca80f26230d85b9f418553de574aed8a7edca73d2fe",
+      "icon.png": "94b9c2d6aaca8e1b1a0d4e30f436dedac4913bdaa545226bde429c060bb1bf7b"
+    }
   }
 }

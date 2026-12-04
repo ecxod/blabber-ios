@@ -1,11 +1,10 @@
-Use the original Blabber artwork for this xmpp.de iOS client.
+Refine the Blabber identity and set the subtitle to XMPP.de Messenger for iOS.
 
-- Replace main and alternate app icons in the app and share target, with every
-  declared icon size populated and opaque PNGs suitable for iOS.
-- Replace the setup logo, About header and Tigase QR background with Blabber art.
-- Use Blabber's camera-switch icon for calls and the meeting menu.
-- Preserve original artwork, pinned checksums, attribution and CC BY-SA 4.0
-  license, with a reproducible local renderer and in-app credits.
+- Remove the .im suffix from the visible wordmark.
+- Refine the main orange chat icon and About banner with built-in Imagegen,
+  retaining the recognizable three-dot motif and a quieter shadow.
+- Add native subtitle text to setup and About; update all setup translations.
+- Preserve source artwork, license, adaptation checksums and exact prompts.
 
-No iPhone build or Apple upload is started. App identifiers and shared storage
-remain unchanged. This source release contains no installable iPhone binary.
+This source-only release starts no iOS build, Apple upload or App Store Connect
+change. The installed device build stays unchanged until a later release.

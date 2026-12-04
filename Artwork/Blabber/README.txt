@@ -7,11 +7,14 @@ License: Creative Commons Attribution-ShareAlike 4.0 International.
 The original license is included in LICENSE; original files are kept unchanged.
 
 Adaptations in this fork, under the same artwork license:
-- logo_android.png: resized for the main and share app icons and in-app logo.
-  App icons are flattened onto the source orange background, removing alpha
+- logo_android.png: reference for refined/icon.png, used for the main and
+  share app icons and in-app logo.
+  App icons are flattened onto the orange background, removing alpha
   so iOS can apply its own icon mask. In-app logos keep transparency.
 - logo_android_2.png: resized onto opaque white for the alternate Simple icon.
-- header.png: used unchanged on the About screen, preserving its aspect ratio.
+- header.png: reference for refined/header.png on the About screen, preserving
+  the refined aspect ratio. Visible text is exactly Blabber, with the subtitle
+  XMPP.de Messenger for iOS; the old .im suffix is removed.
 - flip_camera_android-black-24dp.svg: rasterized at 1x, 2x and 3x for the
   camera-switch template icon; iOS applies the button tint.
 
@@ -21,3 +24,9 @@ Reproduce generated resources from the repository root with:
   python Tools/render_blabber_art.py
 
 See sources.json for the pinned upstream commit and original file checksums.
+
+The refined banner and main icon use built-in image_gen.imagegen to simplify
+the original long shadow and refine the orange chat motif. Original input art
+is preserved, and all adaptations retain CC BY-SA 4.0. Exact prompts are saved
+in refined/prompts.json; original and adaptation hashes are in sources.json.
+The alternate Simple icon and camera-switch SVG retain their original designs.

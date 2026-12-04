@@ -19,9 +19,9 @@
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
                             <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="blabberHeader" translatesAutoresizingMaskIntoConstraints="NO" id="r21-ee-ggd">
-                                <rect key="frame" x="41.4" y="54" width="331.2" height="161.71875"/>
+                                <rect key="frame" x="41.4" y="54" width="331.2" height="165.6"/>
                                 <constraints>
-                                    <constraint firstAttribute="width" secondItem="r21-ee-ggd" secondAttribute="height" multiplier="256:125" id="d7j-hk-geW"/>
+                                    <constraint firstAttribute="width" secondItem="r21-ee-ggd" secondAttribute="height" multiplier="2:1" id="d7j-hk-geW"/>
                                 </constraints>
                             </imageView>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Blabber" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Z7m-aB-9EO">
@@ -33,6 +33,11 @@
                                     <fragment content="#bc-ignore!"/>
                                 </attributedString>
                             </label>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="XMPP.de Messenger for iOS" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="blb-sub-txt">
+                                <rect key="frame" x="109" y="255" width="196" height="18"/>
+                                <fontDescription key="fontDescription" style="UICTFontTextStyleSubhead"/>
+                                <color key="textColor" systemColor="secondaryLabelColor"/>
+                            </label>
                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Version: 5.0" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="lRd-ky-eXs">
                                 <rect key="frame" x="173.5" y="245" width="67" height="14.5"/>
                                 <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
@@ -43,10 +48,11 @@
                                 <rect key="frame" x="0.0" y="275.5" width="414" height="586.5"/>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <string key="text">============================
-Blabber for xmpp.de
+Blabber
+XMPP.de Messenger for iOS
 
-Artwork from the blabber.im project (ecxod/blabber, art directory).
-Resized and adapted for iOS under CC BY-SA 4.0.
+Artwork from the Blabber project (ecxod/blabber, art directory).
+Adapted for iOS with AI-assisted refinements under CC BY-SA 4.0.
 Source: https://github.com/ecxod/blabber/tree/2365679c380a795fddfce46e43859d05fe48bfbd/art
 License: https://creativecommons.org/licenses/by-sa/4.0/
 
@@ -139,7 +145,9 @@ of the date such litigation is filed.
                             <constraint firstItem="oog-jF-q31" firstAttribute="trailing" secondItem="OMw-f8-Hbs" secondAttribute="trailing" id="BcS-2q-ue8"/>
                             <constraint firstItem="r21-ee-ggd" firstAttribute="centerX" secondItem="oog-jF-q31" secondAttribute="centerX" id="Lwf-4A-EDk"/>
                             <constraint firstItem="lRd-ky-eXs" firstAttribute="centerX" secondItem="oog-jF-q31" secondAttribute="centerX" id="NW1-WB-5w7"/>
-                            <constraint firstItem="lRd-ky-eXs" firstAttribute="top" secondItem="Z7m-aB-9EO" secondAttribute="bottom" constant="6" id="SpV-wW-SsU"/>
+                            <constraint firstItem="blb-sub-txt" firstAttribute="top" secondItem="Z7m-aB-9EO" secondAttribute="bottom" constant="6" id="blb-sub-top"/>
+                            <constraint firstItem="blb-sub-txt" firstAttribute="centerX" secondItem="oog-jF-q31" secondAttribute="centerX" id="blb-sub-mid"/>
+                            <constraint firstItem="lRd-ky-eXs" firstAttribute="top" secondItem="blb-sub-txt" secondAttribute="bottom" constant="6" id="SpV-wW-SsU"/>
                             <constraint firstItem="r21-ee-ggd" firstAttribute="top" secondItem="oog-jF-q31" secondAttribute="top" constant="10" id="Y2t-3I-xpX"/>
                             <constraint firstItem="r21-ee-ggd" firstAttribute="width" secondItem="0cP-EO-OEn" secondAttribute="width" multiplier="0.8" id="fpe-aE-YEg"/>
                             <constraint firstItem="OMw-f8-Hbs" firstAttribute="leading" secondItem="oog-jF-q31" secondAttribute="leading" id="gFU-7S-uBv"/>
@@ -298,7 +306,7 @@ of the date such litigation is filed.
         </scene>
     </scenes>
     <resources>
-        <image name="blabberHeader" width="1024" height="500"/>
+        <image name="blabberHeader" width="1774" height="887"/>
         <namedColor name="tintColor">
             <color red="0.33000001311302185" green="0.33000001311302185" blue="0.48800000548362732" alpha="1" colorSpace="custom" customColorSpace="displayP3"/>
         </namedColor>

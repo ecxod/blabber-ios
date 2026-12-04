@@ -411,9 +411,10 @@
                                     <fragment content="#bc-ignore!"/>
                                 </attributedString>
                             </label>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="by Tigase, Inc." textAlignment="right" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="8ba-yZ-XRA">
-                                <rect key="frame" x="154.5" y="486" width="145.5" height="26.5"/>
-                                <fontDescription key="fontDescription" name="HelveticaNeue-MediumItalic" family="Helvetica Neue" pointSize="22"/>
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="XMPP.de Messenger for iOS" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="8ba-yZ-XRA">
+                                <rect key="frame" x="104" y="492" width="206" height="18"/>
+                                <fontDescription key="fontDescription" type="system" weight="medium" pointSize="15"/>
+                                <color key="textColor" systemColor="secondaryLabelColor"/>
                                 <nil key="highlightedColor"/>
                             </label>
                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="WyQ-cb-VAl">
@@ -459,9 +460,9 @@
                             <constraint firstItem="P5D-Hi-rSq" firstAttribute="top" secondItem="wbh-Lo-KNZ" secondAttribute="top" constant="25" id="mB1-ZU-XR7"/>
                             <constraint firstAttribute="trailingMargin" secondItem="ZzM-t7-zvW" secondAttribute="trailing" id="nua-cB-yN0"/>
                             <constraint firstItem="V18-Iv-6Re" firstAttribute="centerX" secondItem="wsj-r3-ZjG" secondAttribute="centerX" id="vnh-VO-ez2"/>
-                            <constraint firstItem="8ba-yZ-XRA" firstAttribute="top" secondItem="V18-Iv-6Re" secondAttribute="bottom" id="wkQ-M7-7xR"/>
+                            <constraint firstItem="8ba-yZ-XRA" firstAttribute="top" secondItem="V18-Iv-6Re" secondAttribute="bottom" constant="6" id="wkQ-M7-7xR"/>
                             <constraint firstItem="ZzM-t7-zvW" firstAttribute="top" secondItem="WyQ-cb-VAl" secondAttribute="bottom" constant="21" id="wl6-3y-91P"/>
-                            <constraint firstItem="8ba-yZ-XRA" firstAttribute="centerX" secondItem="wsj-r3-ZjG" secondAttribute="centerX" constant="20" id="yrc-2O-R5q"/>
+                            <constraint firstItem="8ba-yZ-XRA" firstAttribute="centerX" secondItem="wsj-r3-ZjG" secondAttribute="centerX" id="yrc-2O-R5q"/>
                             <constraint firstItem="P5D-Hi-rSq" firstAttribute="centerX" secondItem="wsj-r3-ZjG" secondAttribute="centerX" id="zbJ-Af-z0k"/>
                         </constraints>
                     </view>

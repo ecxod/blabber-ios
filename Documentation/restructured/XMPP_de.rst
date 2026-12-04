@@ -316,3 +316,20 @@ without alpha; in-app logos retain transparency. The header retains its original
 aspect ratio, and the camera icon uses template rendering for light/dark tint.
 
 This source-only change does not start an iOS build or upload to Apple.
+
+
+Refined Blabber identity
+------------------------
+
+The app name is exactly ``Blabber`` and its subtitle is
+``XMPP.de Messenger for iOS``. The setup and About screens expose that subtitle
+as native text. All four setup localizations use the same subtitle. The About
+banner removes the original ``.im`` suffix.
+
+The main icon and banner use AI-assisted refinements of the original artwork:
+a restrained orange gradient, the three-dot chat bubble and a reduced shadow.
+The alternate Simple icon keeps its original design. Final source images and
+exact built-in Imagegen prompts are saved in ``Artwork/Blabber/refined``; all
+originals remain available and adaptations retain the artwork license. The
+renderer generates the device icon sizes without alpha from the refined source.
+No iOS build or App Store Connect modification is part of this source release.
