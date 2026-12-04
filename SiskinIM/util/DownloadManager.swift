@@ -38,7 +38,7 @@ class DownloadManager: DeploymentSessionDelegate {
     
     private override init() {
         super.init();
-        downloadSession = URLSession(configuration: URLSession.shared.configuration, delegate: self, delegateQueue: nil);
+        downloadSession = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: nil);
     }
     
     func downloadInProgress(for item: ConversationEntry) -> Bool {

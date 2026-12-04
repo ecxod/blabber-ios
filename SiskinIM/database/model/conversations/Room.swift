@@ -302,6 +302,10 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
     }
     
     public func prepareAttachment(url originalURL: URL, completionHandler: @escaping (Result<(URL, Bool, ((URL) -> URL)?), ShareError>) -> Void) {
+        guard originalURL.isFileURL else {
+            completionHandler(.failure(.noAccessError));
+            return;
+        }
         let encryption = self.features.contains(.omemo) ? self.options.encryption ?? Settings.messageEncryption : .none;
         switch encryption {
         case .none:

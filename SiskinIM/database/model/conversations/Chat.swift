@@ -140,6 +140,10 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     }
  
     public func prepareAttachment(url originalURL: URL, completionHandler: @escaping (Result<(URL, Bool, ((URL) -> URL)?), ShareError>) -> Void) {
+        guard originalURL.isFileURL else {
+            completionHandler(.failure(.noAccessError));
+            return;
+        }
         let encryption = self.options.encryption ?? .none;
         switch encryption {
         case .none:

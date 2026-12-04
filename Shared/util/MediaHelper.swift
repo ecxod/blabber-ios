@@ -73,6 +73,10 @@ public struct ShareFileInfo {
 open class MediaHelper {
     
     public static func compressImage(url: URL, fileInfo: ShareFileInfo, quality: ImageQuality, completionHandler: @escaping (Result<(URL,ShareFileInfo),ShareError>)->Void) {
+        guard url.isFileURL else {
+            completionHandler(.failure(.noAccessError));
+            return;
+        }
         guard quality != .original else {
             let tempUrl = FileManager.default.temporaryDirectory.appendingPathComponent(fileInfo.with(filename: UUID().uuidString));
             do {

@@ -21,6 +21,7 @@
 
 import Foundation
 import Martin
+import Shared
 import Combine
 import TigaseLogging
 
