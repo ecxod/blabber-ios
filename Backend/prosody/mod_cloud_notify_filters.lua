@@ -100,4 +100,3 @@ end
 
 module:hook("cloud_notify/registration", handle_register);
 module:hook("cloud_notify/push", handle_push);
-

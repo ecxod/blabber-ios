@@ -7,7 +7,8 @@ struct PushPayloadCipherTests {
         // NIST AES-128-GCM vector: 16 zero bytes, zero key and 12-byte zero IV.
         let key = Data(repeating: 0, count: 16)
         let iv = Data(repeating: 0, count: 12)
-        let hex = "0388dace60b6a392f328c2b971b2fe78ab6e47d42cec13bdf53a67b21257bdddf"
+        let hex = "0388dace60b6a392f328c2b971b2fe78ab6e47d42cec13bdf53a67b21257bddf"
+        precondition(hex.count % 2 == 0, "Invalid test vector encoding")
         let bytes = stride(from: 0, to: hex.count, by: 2).map { offset -> UInt8 in
             let start = hex.index(hex.startIndex, offsetBy: offset)
             return UInt8(hex[start..<hex.index(start, offsetBy: 2)], radix: 16)!

@@ -289,7 +289,7 @@ async def deliver(store, apns, stopping):
                 store.delivered(job)
             elif status in (400, 410):
                 # Do not log account IDs, device tokens, notification content or provider tokens.
-                LOG.warning("APNs rejected a device notification (HTTP %s)", status)
+                LOG.warning("APNs rejected a %s notification (HTTP %s)", job["kind"], status)
                 store.delivered(job)
             else:
                 LOG.warning("APNs unavailable or credentials rejected (HTTP %s); queued for retry", status)
