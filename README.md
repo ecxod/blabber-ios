@@ -30,10 +30,10 @@ policy and builds the app and extensions for the iOS Simulator. Successful pushe
 to master produce a [source release](https://github.com/ecxod/siskin-im/releases).
 These releases do not contain a signed, installable iPhone app.
 
-Device/TestFlight distribution requires signing with our own Apple Developer
-account. The push gateway must also be deployed with APNs credentials authorized
-for our app. The upstream App Store app uses a different app identity and push
-service; it is not this fork.
+The [private push gateway](Backend/README.rst) is deployed on obsi using our own
+APNs credentials. Device/TestFlight distribution still requires signing with our
+Apple Developer account. The upstream App Store app uses a different app identity
+and push service; it is not this fork.
 
 ## Development
 

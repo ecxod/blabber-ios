@@ -52,15 +52,17 @@ data from the upstream app's groups is not migrated automatically.
 Register the identifiers and App Group in the owner's Apple Developer account,
 then create an APNs key or certificate authorized for this app. Private keys,
 signing certificates and provisioning credentials must never be committed.
-The push gateway, its HTTPS endpoint and the signed device/TestFlight build
-still need setup; changing the app's destination does not deploy a gateway.
+The private push gateway and its HTTPS endpoint are deployed on obsi; see
+``Backend/README.rst`` for service paths, safeguards and integration probes.
+The signed device/TestFlight build and real iPhone delivery test still need setup.
 
 Validation
 ----------
 
 GitHub Actions runs offline regression checks for account domains, push component
-IDs, HTTPS host boundaries and redirects, then builds the app and extensions for
+IDs, HTTPS host boundaries, redirects and authenticated push decryption, then builds the app and extensions for
 the iOS Simulator without signing. A source release is published only after those
 checks succeed on a push to master. Simulator validation does not test APNs
 delivery. End-to-end notification delivery must be tested with the deployed
-gateway and a correctly signed app on an iPhone.
+gateway and a correctly signed app on an iPhone. The gateway's Python protocol
+and APNs boundary tests also run on GitHub Actions before release publication.

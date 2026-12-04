@@ -121,6 +121,10 @@ def main():
         shutil.copy2(source / "deploy/logrotate.conf", "/etc/logrotate.d/xmpp-push")
         command("service", "prosody", "reload")
         activated = True
+        # A config reload does not activate newly declared hosts/modules by itself.
+        command("prosodyctl", "shell", "config", "reload")
+        command("prosodyctl", "shell", "host", "activate", "push.xmpp.de")
+        command("prosodyctl", "shell", "module", "load", "xmpp_de_push", "xmpp.de")
         command("service", "apache2", "reload")
         command("update-rc.d", "xmpp-push", "defaults")
         command("service", "xmpp-push", "restart")
