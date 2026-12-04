@@ -58,20 +58,22 @@ The first signed iPhone build completed successfully on 4 December 2026:
 https://github.com/ecxod/siskin-im/actions/runs/47425714444
 It verified signatures and exported the IPA for the main app and both extensions.
 Apple rejected that first IPA with code 90725 because the runner default selected
-Xcode 16.4 / iOS SDK 18.5. Both workflows now explicitly select Xcode 26.3 / SDK
+Xcode 16.4 / iOS SDK 18.5. The consolidated workflow explicitly selects Xcode 26.3 / SDK
 26.2, and reject SDKs older than iOS 26 before building/uploading. Real iPhone
 notification delivery still requires a successful TestFlight build and device test.
 
 Validation
 ----------
 
-On a master push, GitHub Actions runs the fast Python protocol, signing-profile
-and upload-boundary checks on Linux and publishes a source release after success.
-The Simulator build runs only for pull requests. A tag matching ``ios-build-*``
-starts the single signed iPhone archive, including the Swift deployment-policy
-and push-cipher checks. Pushing master and then an iPhone build tag therefore
-runs only one full app build. Newer runs cancel obsolete runs within their
-respective source-check and signed-build concurrency groups.
+There is exactly one workflow file: ``.github/workflows/ios-signed.yml``.
+An ordinary master push starts no Actions run. Pushing an ``ios-build-*`` tag
+starts one workflow containing the Linux protocol/signing/upload checks followed
+by the single signed iPhone archive and release. A ``source-release-*`` tag runs
+only the Linux checks and a source release, without a Mac build. Pull requests
+run the Linux checks and one Simulator build in the same workflow. A manual
+workflow dispatch runs checks and the signed archive. New release runs cancel
+obsolete release runs; pull request concurrency is isolated by PR number.
+
 
 Simulator validation does not test APNs delivery. End-to-end notification delivery
 must be tested with the deployed gateway and a correctly signed app on an iPhone.
@@ -81,7 +83,7 @@ Signed iPhone builds
 -------------------
 
 ``.github/workflows/ios-signed.yml`` starts manually from GitHub Actions
-(``Signed iPhone build``) or when a tag matching ``ios-build-*`` is pushed. It archives the app and both extensions on macOS,
+(``Siskin checks and releases``) or when a tag matching ``ios-build-*`` is pushed. It archives the app and both extensions on macOS,
 verifies the code signatures and exports an App Store Connect IPA and debug
 symbols as an Actions artifact. An App Store IPA is installed through
 TestFlight or App Store distribution; it cannot be sideloaded directly.
@@ -119,7 +121,7 @@ An App Store Connect app record for ``de.xmpp.siskin`` and a separate authorized
 upload are needed before TestFlight testing. The workflow run number is used as
 the build number; rerunning the same run does not allocate a new build number.
 
-The workflows use ``actions/checkout@v7.0.1`` and
+The workflow uses ``actions/checkout@v7.0.1`` and
 ``actions/upload-artifact@v7.0.2``, both with the Node.js 24 runtime. This removes
 the Node.js 20 deprecation annotation from subsequent runs. That annotation on
 the first signed build did not invalidate its code signatures or exported IPA.
@@ -237,3 +239,12 @@ approval. The uploader checks the build itself even if Apple removes the
 upload-to-build relationship after rejection, and fails for ``INVALID`` or
 ``FAILED``. Public testing additionally requires beta review approval. Future
 April 2027 SDK/deployment warnings in build 3 are not the current rejection.
+
+
+The former separate master ``Source checks`` workflow was removed after it still
+created a second Actions run beside the build tag. Historical runs remain in
+GitHub's audit history; subsequent master pushes have no trigger. Versioned macOS
+SDK framework manifests are placed under ``Resources/PrivacyInfo.xcprivacy``
+(normally resolving to ``Versions/Current/Resources``), rather than at the bundle
+root, which would make SDK code signing reject the bundle as unsealed contents.
+Flat iOS framework manifests stay at the framework root.

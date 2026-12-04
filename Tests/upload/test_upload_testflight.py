@@ -7,6 +7,7 @@ import unittest
 import zipfile
 from unittest.mock import Mock
 from Tools.apple_build_validation import check_manifest, check_sdk_receipt
+from Tools.install_sdk_privacy import install_manifest
 
 import httpx
 
@@ -104,6 +105,27 @@ class UploadTests(unittest.TestCase):
         # The real rejected build's upload says COMPLETE and has no build relationship.
         with self.assertRaisesRegex(SystemExit, 'Apple rejected the binary'):
             upload.report_build_processing(api, {'attributes': {'state': {'state': 'COMPLETE'}}}, '6843147928', '3')
+
+    def test_versioned_framework_manifest_keeps_the_root_sealed(self):
+        framework = Path(self.temp.name) / 'OpenSSL.framework'
+        resources = framework / 'Versions/A/Resources'
+        resources.mkdir(parents=True)
+        (framework / 'Versions/Current').symlink_to('A', target_is_directory=True)
+        (framework / 'Resources').symlink_to('Versions/Current/Resources', target_is_directory=True)
+        source = ROOT / 'Privacy/OpenSSL/PrivacyInfo.xcprivacy'
+        destination = install_manifest(source, framework)
+        self.assertEqual(destination.resolve(), resources / 'PrivacyInfo.xcprivacy')
+        self.assertFalse((framework / 'PrivacyInfo.xcprivacy').exists())
+        self.assertEqual(destination.read_bytes(), source.read_bytes())
+
+    def test_existing_upstream_manifest_is_not_overwritten(self):
+        framework = Path(self.temp.name) / 'OpenSSL.framework'
+        framework.mkdir()
+        original = framework / 'PrivacyInfo.xcprivacy'
+        original.write_bytes(b'upstream manifest')
+        with self.assertRaisesRegex(ValueError, 'different manifest'):
+            install_manifest(ROOT / 'Privacy/OpenSSL/PrivacyInfo.xcprivacy', framework)
+        self.assertEqual(original.read_bytes(), b'upstream manifest')
 
     def test_rejects_another_application(self):
         self.ipa(main='com.example.unrelated')

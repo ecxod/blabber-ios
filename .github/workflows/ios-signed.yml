@@ -1,19 +1,91 @@
-name: Signed iPhone build
+name: Siskin checks and releases
 
 on:
   push:
-    tags: ['ios-build-*']
+    tags: ['ios-build-*', 'source-release-*']
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: ios-signed
+  group: siskin-${{ github.event.pull_request.number || 'release' }}
   cancel-in-progress: true
 
 jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Test distribution profile boundaries and per-target signing
+        run: python -m unittest discover -s Tests/signing -v
+      - name: Install gateway dependencies
+        run: python -m pip install -r Backend/requirements.txt
+      - name: Test IPA identity and Apple upload boundaries
+        run: python -m unittest discover -s Tests/upload -v
+      - name: Test XMPP registration, encrypted delivery, retries and APNs boundaries
+        working-directory: Backend
+        run: python -m unittest discover -s tests -v
+
+  simulator:
+    needs: backend
+    name: iOS Simulator (pull requests only)
+    if: github.event_name == 'pull_request'
+    runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Require an Apple-supported upload SDK
+        if: runner.os == 'macOS'
+        run: bash Tools/check_apple_sdk.sh
+      - name: Test deployment restrictions
+        run: |
+          swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/deployment-policy-tests"
+          "$RUNNER_TEMP/deployment-policy-tests"
+      - name: Validate project and entitlements
+        run: |
+          plutil -lint SiskinIM.xcodeproj/project.pbxproj SiskinIM.entitlements 'SiskinIM - Share/SiskinIM - Share.entitlements' NotificationService/NotificationService.entitlements
+          git diff --check
+      - name: Verify push payload authentication
+        run: |
+          swiftc -swift-version 5 Shared/notifications/PushPayloadCipher.swift Tests/PushPayloadCipherTests.swift -o "$RUNNER_TEMP/push-cipher-tests"
+          "$RUNNER_TEMP/push-cipher-tests"
+      - name: Download pinned frameworks
+        run: |
+          bash update-frameworks.sh
+          python3 Tools/install_sdk_privacy.py
+      - name: Build app and extensions for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/siskin-build" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+              python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          errors = [line for line in Path(os.environ['RUNNER_TEMP'], 'build.log').read_text().splitlines() if re.search(r'(?:^|\s)error:', line)]
+          for line in errors[-20:]:
+              print('::error::' + line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PY
+              exit 1
+            }
+      - name: Save build log
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ios-build-log
+          path: ${{ runner.temp }}/build.log
+
   archive:
+    needs: backend
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/ios-build-')
     runs-on: macos-15-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -112,3 +184,17 @@ jobs:
         run: |
           security delete-keychain "$RUNNER_TEMP/siskin-signing/signing.keychain-db" || true
           rm -rf "$RUNNER_TEMP/siskin-signing" "$HOME/Library/MobileDevice/Provisioning Profiles"
+
+  source_release:
+    if: startsWith(github.ref, 'refs/tags/source-release-')
+    needs: backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Publish source-only release after fast checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "XMPP.de Siskin — $GITHUB_REF_NAME" \
+            --notes-file Documentation/restructured/XMPP_de_release.txt
