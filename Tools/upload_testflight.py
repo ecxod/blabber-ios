@@ -10,44 +10,18 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import plistlib
 import time
 from urllib.parse import urlsplit
-import zipfile
 
 import httpx
 import jwt
 
-BUNDLE = 'de.xmpp.siskin'
-IDENTIFIERS = {BUNDLE, BUNDLE + '.Share', BUNDLE + '.NotificationService'}
-
-
-def ipa_metadata(path):
-    """Require the expected main app and both extensions, with matching versions."""
-    with zipfile.ZipFile(path) as archive:
-        mains = [p for p in archive.namelist() if p.startswith('Payload/') and
-                 p.endswith('.app/Info.plist') and len(p.split('/')) == 3]
-        if len(mains) != 1:
-            raise ValueError('Expected exactly one main iPhone application')
-        root = mains[0].removesuffix('Info.plist')
-        infos = [mains[0]] + [p for p in archive.namelist() if p.startswith(root + 'PlugIns/')
-                 and p.endswith('.appex/Info.plist') and len(p.split('/')) == 5]
-        apps = {}
-        for name in infos:
-            if archive.getinfo(name).file_size > 1024 * 1024:
-                raise ValueError('Unexpectedly large application Info.plist')
-            info = plistlib.loads(archive.read(name))
-            identifier = info['CFBundleIdentifier']
-            if identifier in apps:
-                raise ValueError('Duplicate application identifier')
-            apps[identifier] = (str(info['CFBundleShortVersionString']), str(info['CFBundleVersion']))
-        if set(apps) != IDENTIFIERS or BUNDLE not in apps:
-            raise ValueError('IPA must contain de.xmpp.siskin and its two registered extensions')
-        if len(set(apps.values())) != 1:
-            raise ValueError('Main application and extension versions differ')
-        if plistlib.loads(archive.read(mains[0]))['CFBundleIdentifier'] != BUNDLE:
-            raise ValueError('Unexpected main application identifier')
-        return apps[BUNDLE]
+try:
+    from Tools.apple_build_validation import BUNDLE, ipa_metadata
+except ModuleNotFoundError as error:
+    if error.name != 'Tools':
+        raise
+    from apple_build_validation import BUNDLE, ipa_metadata
 
 
 def upload_parts(path, operations, client):
@@ -123,7 +97,7 @@ def main():
     state_dir = args.state_dir.resolve()
     if state_dir == root or root in state_dir.parents:
         parser.error('Upload state must live outside the repository')
-    version, build = ipa_metadata(args.ipa)
+    version, build = ipa_metadata(args.ipa, require_upload_ready=not args.status)
     with args.ipa.open('rb') as f:
         digest = hashlib.file_digest(f, 'sha256').hexdigest()
     state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)

@@ -27,11 +27,42 @@ class UploadTests(unittest.TestCase):
                        ('Payload/Siskin.app/PlugIns/NotificationService.appex/Info.plist', 'de.xmpp.siskin.NotificationService', '1')]
             for path, identifier, build in entries:
                 archive.writestr(path, plistlib.dumps({'CFBundleIdentifier': identifier,
-                    'CFBundleVersion': build, 'CFBundleShortVersionString': '7.4.0'}))
+                    'CFBundleVersion': build, 'CFBundleShortVersionString': '7.4.0', 'DTSDKName':'iphoneos26.2'}))
+            for path, identifier, build in entries:
+                archive.writestr(path.removesuffix('Info.plist') + 'PrivacyInfo.xcprivacy', (ROOT / 'Privacy/MainApp/PrivacyInfo.xcprivacy').read_bytes())
+            for framework in ['OpenSSL','WebRTC','Shared']:
+                archive.writestr('Payload/Siskin.app/Frameworks/' + framework + '.framework/PrivacyInfo.xcprivacy', (ROOT / 'Privacy' / framework / 'PrivacyInfo.xcprivacy').read_bytes())
 
     def test_reads_matching_main_app_and_extensions(self):
         self.ipa()
         self.assertEqual(upload.ipa_metadata(self.path), ('7.4.0', '1'))
+
+    def test_rejects_sdk_18_before_upload(self):
+        self.ipa()
+        replacement = self.path.with_suffix('.new')
+        with zipfile.ZipFile(self.path) as source, zipfile.ZipFile(replacement, 'w') as destination:
+            for item in source.infolist():
+                data = source.read(item)
+                if item.filename == 'Payload/Siskin.app/Info.plist':
+                    info = plistlib.loads(data)
+                    info['DTSDKName'] = 'iphoneos18.5'
+                    data = plistlib.dumps(info)
+                destination.writestr(item, data)
+        replacement.replace(self.path)
+        with self.assertRaisesRegex(ValueError, 'iOS 26'):
+            upload.ipa_metadata(self.path)
+        self.assertEqual(upload.ipa_metadata(self.path, require_upload_ready=False), ('7.4.0','1'))
+
+    def test_rejects_missing_sdk_manifest(self):
+        self.ipa()
+        replacement = self.path.with_suffix('.new')
+        with zipfile.ZipFile(self.path) as source, zipfile.ZipFile(replacement, 'w') as destination:
+            for item in source.infolist():
+                if 'OpenSSL.framework' not in item.filename:
+                    destination.writestr(item, source.read(item))
+        replacement.replace(self.path)
+        with self.assertRaisesRegex(ValueError, 'Missing embedded privacy manifest'):
+            upload.ipa_metadata(self.path)
 
     def test_rejects_another_application(self):
         self.ipa(main='com.example.unrelated')

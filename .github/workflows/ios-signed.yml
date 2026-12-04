@@ -1,10 +1,12 @@
 name: Signed iPhone build
 
 on:
+  push:
+    tags: ['ios-build-*']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-signed
@@ -13,9 +15,14 @@ concurrency:
 jobs:
   archive:
     runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Require an Apple-supported upload SDK
+        if: runner.os == 'macOS'
+        run: bash Tools/check_apple_sdk.sh
       - name: Verify deployment and authenticated push payloads
         run: |
           swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/policy-tests"
@@ -27,7 +34,9 @@ jobs:
           IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
         run: python3 Tools/configure_signing.py
       - name: Download pinned frameworks
-        run: bash update-frameworks.sh
+        run: |
+          bash update-frameworks.sh
+          python3 Tools/install_sdk_privacy.py
       - name: Archive app and both extensions
         run: |
           set -o pipefail
@@ -43,10 +52,22 @@ jobs:
       - name: Verify signatures and export IPA for App Store Connect
         run: |
           set -o pipefail
+          python3 -m Tools.apple_build_validation --app "$RUNNER_TEMP/Siskin.xcarchive/Products/Applications/Siskin.app"
           codesign --verify --deep --strict "$RUNNER_TEMP/Siskin.xcarchive/Products/Applications/Siskin.app"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Siskin.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/siskin-signing/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/ipa" 2>&1 | tee "$RUNNER_TEMP/export.log"
+      - name: Publish tagged iPhone build for local Apple upload
+        if: startsWith(github.ref, 'refs/tags/ios-build-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/ipa"
+          shasum -a 256 Siskin.ipa > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" Siskin.ipa SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "XMPP.de Messenger — iPhone build $GITHUB_RUN_NUMBER" \
+            --notes-file "$GITHUB_WORKSPACE/Documentation/restructured/XMPP_de_iphone_release.txt"
       - name: Save signed iPhone app and debug symbols
         uses: actions/upload-artifact@v7.0.2
         with:
@@ -56,6 +77,9 @@ jobs:
             ${{ runner.temp }}/Siskin.xcarchive/dSYMs
           if-no-files-found: error
           retention-days: 14
+      - name: Annotate archive or export errors
+        if: failure()
+        run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log"
       - name: Save build logs
         if: always()
         uses: actions/upload-artifact@v7.0.2

@@ -265,6 +265,10 @@
 		FEF80DB21CDBBBFE005645A7 /* AccountSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF80DB11CDBBBFE005645A7 /* AccountSettingsViewController.swift */; };
 		FEF8255524BA0AFE00820108 /* MessageTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF8255424BA0AFE00820108 /* MessageTextView.swift */; };
 		FEFB63AD1F31E4EE00EFB3E7 /* MainTabBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFB63AC1F31E4EE00EFB3E7 /* MainTabBarController.swift */; };
+		464D169DA8F24CB7B46E8D43 /* MainApp PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7811E79F3DC641309BE434DE /* MainApp PrivacyInfo.xcprivacy */; };
+		CA0796FDDBD843A2A0C07CAB /* Share PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 28928A556B83442E831E4BD9 /* Share PrivacyInfo.xcprivacy */; };
+		7396BBCA05B3427397194AB0 /* NotificationService PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1C4174923CE42A4A2D3A49D /* NotificationService PrivacyInfo.xcprivacy */; };
+		5332089713EC4869950D38AC /* Shared PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D5FD3D60B9244673953B7BA8 /* Shared PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -637,6 +641,12 @@
 		FEF97CF928770E80008CF411 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = localization/es.lproj/MIX.strings; sourceTree = "<group>"; };
 		FEF97CFA28770E83008CF411 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = localization/es.lproj/MainInterface.strings; sourceTree = "<group>"; };
 		FEFB63AC1F31E4EE00EFB3E7 /* MainTabBarController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MainTabBarController.swift; sourceTree = "<group>"; };
+		7811E79F3DC641309BE434DE /* MainApp PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/MainApp/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		28928A556B83442E831E4BD9 /* Share PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/Share/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		A1C4174923CE42A4A2D3A49D /* NotificationService PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/NotificationService/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		D5FD3D60B9244673953B7BA8 /* Shared PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/Shared/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		A9B93A9DE0B04BB29EEB45FA /* OpenSSL PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/OpenSSL/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		F76D1008619140F3953FF9CF /* WebRTC PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/WebRTC/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1041,6 +1051,7 @@
 		FE94E5181CCBA74F00FAE755 = {
 			isa = PBXGroup;
 			children = (
+				DD50163F542942D791A5977A /* Privacy */,
 				FE0691FC27F4D69F004E341E /* .bartycrouch.toml */,
 				FE1908902584D69400CA049F /* Frameworks */,
 				FE759FA22370ACA4001E78D9 /* NotificationService */,
@@ -1220,6 +1231,19 @@
 				FE3E38892429364D00D3A8E8 /* UIImage.swift */,
 			);
 			path = ui;
+			sourceTree = "<group>";
+		};
+		DD50163F542942D791A5977A /* Privacy */ = {
+			isa = PBXGroup;
+			children = (
+				7811E79F3DC641309BE434DE /* MainApp PrivacyInfo.xcprivacy */,
+				28928A556B83442E831E4BD9 /* Share PrivacyInfo.xcprivacy */,
+				A1C4174923CE42A4A2D3A49D /* NotificationService PrivacyInfo.xcprivacy */,
+				D5FD3D60B9244673953B7BA8 /* Shared PrivacyInfo.xcprivacy */,
+				A9B93A9DE0B04BB29EEB45FA /* OpenSSL PrivacyInfo.xcprivacy */,
+				F76D1008619140F3953FF9CF /* WebRTC PrivacyInfo.xcprivacy */,
+			);
+			name = Privacy;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1412,6 +1436,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA0796FDDBD843A2A0C07CAB /* Share PrivacyInfo.xcprivacy in Resources */,
 				FE258EAA1F3B8BC90042CED9 /* Assets.xcassets in Resources */,
 				FE4DDF591F39E0B500A4CE5A /* MainInterface.storyboard in Resources */,
 			);
@@ -1421,6 +1446,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7396BBCA05B3427397194AB0 /* NotificationService PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1428,6 +1454,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5332089713EC4869950D38AC /* Shared PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1435,6 +1462,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				464D169DA8F24CB7B46E8D43 /* MainApp PrivacyInfo.xcprivacy in Resources */,
 				FEE2D19126866503007AEE74 /* db-schema-13.sql in Resources */,
 				FEE2D18C268664FF007AEE74 /* db-schema-2.sql in Resources */,
 				FEE2D18B268664FF007AEE74 /* db-schema-3.sql in Resources */,

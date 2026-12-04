@@ -1,0 +1,11 @@
+Signed XMPP.de Messenger build for App Store Connect and TestFlight.
+
+This IPA contains de.xmpp.siskin with the share and notification extensions,
+restricted to the xmpp.de deployment and push.xmpp.de. It is built with Xcode 26
+and includes privacy manifests for the app, extensions and embedded frameworks.
+The archive's SDK, identifiers, versions, manifests and code signatures are
+checked before export. SHA256SUMS verifies the exported IPA download.
+
+This App Store distribution IPA is installed through TestFlight or the App Store.
+Creating this GitHub release does not submit an Apple review or publish the app
+in the App Store. The Apple API key and distribution private key are not included.

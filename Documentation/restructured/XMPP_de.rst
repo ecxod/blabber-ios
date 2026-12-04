@@ -57,7 +57,10 @@ The private push gateway and its HTTPS endpoint are deployed on obsi; see
 The first signed iPhone build completed successfully on 4 December 2026:
 https://github.com/ecxod/siskin-im/actions/runs/47425714444
 It verified signatures and exported the IPA for the main app and both extensions.
-TestFlight upload and a real iPhone notification delivery test are still required.
+Apple rejected that first IPA with code 90725 because the runner default selected
+Xcode 16.4 / iOS SDK 18.5. Both workflows now explicitly select Xcode 26.3 / SDK
+26.2, and reject SDKs older than iOS 26 before building/uploading. Real iPhone
+notification delivery still requires a successful TestFlight build and device test.
 
 Validation
 ----------
@@ -74,12 +77,15 @@ and APNs boundary tests also run on GitHub Actions before release publication.
 Signed iPhone builds
 -------------------
 
-``.github/workflows/ios-signed.yml`` is started manually from GitHub Actions
-(``Signed iPhone build``). It archives the app and both extensions on macOS,
+``.github/workflows/ios-signed.yml`` starts manually from GitHub Actions
+(``Signed iPhone build``) or when a tag matching ``ios-build-*`` is pushed. It archives the app and both extensions on macOS,
 verifies the code signatures and exports an App Store Connect IPA and debug
 symbols as an Actions artifact. An App Store IPA is installed through
 TestFlight or App Store distribution; it cannot be sideloaded directly.
-This workflow does not upload to Apple or publish the app.
+For a tag-triggered build, the verified exported IPA and SHA256SUMS are also
+published as GitHub release assets on that tag, allowing local authenticated
+Apple upload without another manual artifact download. The workflow does not
+upload to Apple or submit an App Store release.
 
 The repository Actions secret ``IOS_SIGNING_BUNDLE`` contains a compressed,
 base64-encoded JSON bundle with a distribution PKCS#12 identity, its password and
@@ -121,13 +127,15 @@ Local TestFlight upload
 
 The App Store Connect record for this fork is ``6843147928`` (XMPP.de Messenger,
 ``de.xmpp.siskin``). After a signed GitHub build, download its Actions artifact
-using the authenticated GitHub browser session. Verify the artifact ZIP against
+using the authenticated GitHub browser session, or download a tag build's IPA
+and SHA256SUMS from its GitHub release. Verify the artifact ZIP against
 its SHA-256 digest from GitHub before extracting the IPA. Build 1's ZIP digest is
 ``2bc5ba605ffeb83d8715e2716fb9dd4a0a9ba3ff8431f4bd1b66a7faa4580a0b``.
 
 ``Tools/upload_testflight.py`` uploads the IPA directly using Apple's documented
 Build Uploads API. It runs locally on Linux or macOS with the same Python packages
-as the provisioning helper. Pass ``--ipa``, ``--app-id``, ``--key``, ``--key-id``,
+as the provisioning helper. Run it as ``python -m Tools.upload_testflight`` from
+the repository root (direct script invocation also works). Pass ``--ipa``, ``--app-id``, ``--key``, ``--key-id``,
 ``--issuer`` and a private ``--state-dir`` outside the repository. It validates
 all three bundle identifiers and their matching versions before making Apple
 requests, then checks that the Apple app record has the expected bundle ID.
@@ -146,3 +154,34 @@ Check that processing succeeds and complete any encryption/compliance questions
 in App Store Connect before adding internal TestFlight testers. The uploader
 does not change export-compliance answers, add testers, submit an App Store
 review or release the app publicly.
+
+
+SDK and privacy preflight
+-------------------------
+
+The macOS image includes newer Xcode versions but defaults to Xcode 16.4. The
+explicit ``DEVELOPER_DIR`` and ``Tools/check_apple_sdk.sh`` avoid silently creating
+an IPA that Apple rejects. ``Tools/apple_build_validation.py`` checks the archive
+and exported IPA for SDK >= 26, matching app/extension identities and versions,
+and all six embedded privacy manifests. A status-only query can still inspect an
+old rejected upload without enforcing the newer build requirements.
+
+``Privacy/`` contains manifests for the app, share extension, notification
+extension, Shared framework and the two checksum-pinned binary SDKs. Xcode copies
+the four project manifests as target resources. ``Tools/install_sdk_privacy.py``
+adds the reviewed OpenSSL and WebRTC manifests to their SDK slices after checksum
+verification and before Xcode embeds and signs them; it refuses to replace a
+different upstream manifest without review. The dependency ZIP checksums and
+executable code are unchanged.
+
+Required-reason declarations reflect the code: app/private and App Group user
+defaults, timestamps/metadata for cached and user-selected files, the user-visible
+disk-space chart, and WebRTC's elapsed-time media processing. Binary symbol
+inspection of build 1 found stat/fstat in OpenSSL and stat/mach_absolute_time in
+WebRTC; Shared accesses the App Group user defaults. No tracking is declared.
+The app manifests declare account/profile, roster, message/attachment and push
+routing data used for app functionality by the configured messaging services.
+The crypto/media SDKs have no independent collection service. These declarations
+do not mean chat data stays on-device; the existing deployment and encryption
+boundaries still apply. Review the corresponding App Store privacy-label answers
+before any public App Store submission.

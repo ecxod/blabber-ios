@@ -16,9 +16,14 @@ concurrency:
 jobs:
   validate:
     runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Require an Apple-supported upload SDK
+        if: runner.os == 'macOS'
+        run: bash Tools/check_apple_sdk.sh
       - name: Test deployment restrictions
         run: |
           swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/deployment-policy-tests"
@@ -32,7 +37,9 @@ jobs:
           swiftc -swift-version 5 Shared/notifications/PushPayloadCipher.swift Tests/PushPayloadCipherTests.swift -o "$RUNNER_TEMP/push-cipher-tests"
           "$RUNNER_TEMP/push-cipher-tests"
       - name: Download pinned frameworks
-        run: bash update-frameworks.sh
+        run: |
+          bash update-frameworks.sh
+          python3 Tools/install_sdk_privacy.py
       - name: Build app and extensions for iOS Simulator
         run: |
           set -o pipefail

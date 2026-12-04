@@ -1,11 +1,11 @@
 Siskin IM restricted to the xmpp.de deployment.
 
-This release adds a local TestFlight uploader using Apple's Build Uploads API.
-It checks the main app and both extensions, keeps the App Store Connect key local,
-separates API authentication from storage transfers, requires HTTPS without
-redirects and saves private upload state for status checks and retries.
-Regression tests cover IPA identity, versions and upload boundaries.
-The signed iPhone archive is ready; actual iPhone push delivery still needs testing.
+This release fixes Apple's SDK rejection by explicitly selecting Xcode 26.3
+and requiring an iOS 26 or newer SDK. It adds privacy manifests for all app and
+framework bundles, checks archive/IPA identities, versions and manifests, and
+publishes tag-triggered signed builds with SHA-256 checksums for local Apple upload.
+The local uploader retains the Apple API key outside GitHub and reports Apple's
+server-side processing result. Real iPhone push delivery still needs testing.
 
 - Accept only user accounts on xmpp.de, including the share extension and stored accounts.
 - Connect exclusively to xmpp.de:5223 with direct TLS; ignore custom endpoints and cached redirects.
