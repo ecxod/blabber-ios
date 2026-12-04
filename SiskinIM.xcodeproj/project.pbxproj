@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		50925F44103D469A8E1B8D7B /* BlabberHeaderStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472DE52E7FFC45CDA86C8C19 /* BlabberHeaderStyle.swift */; };
 		A10000000000000000000003 /* PushPayloadCipher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* PushPayloadCipher.swift */; };
 		A10000000000000000000001 /* DeploymentPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* DeploymentPolicy.swift */; };
 		FE00157D2017617B00490340 /* StreamFeaturesCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE00157C2017617B00490340 /* StreamFeaturesCache.swift */; };
@@ -338,6 +339,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		472DE52E7FFC45CDA86C8C19 /* BlabberHeaderStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlabberHeaderStyle.swift; sourceTree = "<group>"; };
 		A10000000000000000000004 /* PushPayloadCipher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = notifications/PushPayloadCipher.swift; sourceTree = "<group>"; };
 		A10000000000000000000002 /* DeploymentPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeploymentPolicy.swift; sourceTree = "<group>"; };
 		FE00157C2017617B00490340 /* StreamFeaturesCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamFeaturesCache.swift; sourceTree = "<group>"; };
@@ -913,6 +915,7 @@
 				FEE097611F1FCE1800B1CEAB /* TablePicketViewController.swift */,
 				FE9E13721F260B33005C0EE5 /* StepperTableViewCell.swift */,
 				FEA308CF1F27A063002EF4C0 /* NavigationControllerWrappingSegue.swift */,
+				472DE52E7FFC45CDA86C8C19 /* BlabberHeaderStyle.swift */,
 				FEFB63AC1F31E4EE00EFB3E7 /* MainTabBarController.swift */,
 				FE3DCCED1FE18334008B6C8B /* CertificateErrorAlert.swift */,
 				FE4071E721E2653700F09B58 /* RoundButton.swift */,
@@ -1778,6 +1781,7 @@
 				FE11D2E026616A4F00CC883F /* DBRosterStore.swift in Sources */,
 				FE507A261CDB7B3B001A015C /* AvatarManager.swift in Sources */,
 				FEA308D01F27A063002EF4C0 /* NavigationControllerWrappingSegue.swift in Sources */,
+				50925F44103D469A8E1B8D7B /* BlabberHeaderStyle.swift in Sources */,
 				FEA7BF5B21E50C5800D9E36C /* JingleManager.swift in Sources */,
 				FE11D35226623D6800CC883F /* ConversationEntryState.swift in Sources */,
 			);

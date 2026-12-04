@@ -333,3 +333,20 @@ exact built-in Imagegen prompts are saved in ``Artwork/Blabber/refined``; all
 originals remain available and adaptations retain the artwork license. The
 renderer generates the device icon sizes without alpha from the refined source.
 No iOS build or App Store Connect modification is part of this source release.
+
+
+Orange list headers
+-------------------
+
+The chat list, roster/search and bookmarks headers use a shared opaque orange
+background with dark, readable text and buttons. Chat list and roster headers
+say ``Chats``; the roster places the label left of the existing All/Available
+selector. Bookmarks displays its localized title (``Lesezeichen`` in German).
+Existing actions and filter bindings remain attached to their controls.
+
+``BlabberHeaderStyle`` configures standard, scroll-edge and compact navigation
+appearances. It also colors the search area, with a light search field and a
+clear selected filter state in either appearance. Header styling is reapplied
+when returning to each screen. Strings include German, English, Spanish and
+Polish versions. Device layout verification is deferred to the next requested
+iOS build; this source release starts no simulator or iPhone build.

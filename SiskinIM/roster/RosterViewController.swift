@@ -36,6 +36,16 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
         searchController.searchBar.scopeButtonTitles = [NSLocalizedString("By name", comment: "search bar scope"), NSLocalizedString("By status", comment: "search bar scope")];
         
         availabilityFilterSelector = UISegmentedControl(items: [NSLocalizedString("All", comment: "filter scope"), NSLocalizedString("Available", comment: "filter scope")]);
+        navigationItem.title = NSLocalizedString("Chats", comment: "main header title");
+        let titleLabel = UILabel();
+        titleLabel.text = navigationItem.title;
+        titleLabel.font = UIFont.preferredFont(forTextStyle: .headline);
+        titleLabel.adjustsFontForContentSizeCategory = true;
+        titleLabel.textColor = BlabberHeaderStyle.foreground;
+        titleLabel.accessibilityTraits = .header;
+        titleLabel.accessibilityIdentifier = "rosterChatsHeaderTitle";
+        titleLabel.sizeToFit();
+        navigationItem.leftBarButtonItem = UIBarButtonItem(customView: titleLabel);
         navigationItem.titleView = availabilityFilterSelector;
         if let selector = availabilityFilterSelector {
             Settings.$rosterAvailableOnly.map({ $0 ? 1 : 0 }).receive(on: DispatchQueue.main).assign(to: \.selectedSegmentIndex, on: selector).store(in: &cancellables);
@@ -45,11 +55,11 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
         Settings.$rosterItemsOrder.map({ $0 == .alphabetical ? 0 : 1 }).receive(on: DispatchQueue.main).assign(to: \.selectedScopeButtonIndex, on: searchController.searchBar).store(in: &cancellables);
         
         setColors();
-        updateNavBarColors();
     }
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
+        setColors();
         animate();
     }
     
@@ -63,37 +73,22 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
     }
     
     private func setColors() {
-        let appearance = UINavigationBarAppearance();
-        appearance.configureWithDefaultBackground();
-        appearance.backgroundColor = UIColor(named: "chatslistSemiBackground");
-        appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark);
-        navigationController?.navigationBar.standardAppearance = appearance;
-        navigationController?.navigationBar.scrollEdgeAppearance = appearance;
-        searchController.searchBar.barStyle = .black;
-        searchController.searchBar.tintColor = UIColor.white;
-        navigationController?.navigationBar.barTintColor = UIColor(named: "chatslistBackground")?.withAlphaComponent(0.2);
-        navigationController?.navigationBar.tintColor = UIColor.white;
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
+        updateNavBarColors();
     }
     
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection);
+        guard isViewLoaded else { return };
         updateNavBarColors();
     }
     
     func updateNavBarColors() {
-        if self.traitCollection.userInterfaceStyle == .dark {
-            availabilityFilterSelector?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor : UIColor.white], for: .selected);
-            availabilityFilterSelector?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor : UIColor.white], for: .normal);
-            searchController.searchBar.setScopeBarButtonTitleTextAttributes([NSAttributedString.Key.foregroundColor : UIColor.white], for: .selected)
-            searchController.searchBar.setScopeBarButtonTitleTextAttributes([NSAttributedString.Key.foregroundColor : UIColor.white], for: .normal);
-        } else {
-            availabilityFilterSelector?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor : UIColor(named: "chatslistBackground")!], for: .selected);
-            availabilityFilterSelector?.setTitleTextAttributes([NSAttributedString.Key.foregroundColor : UIColor.white], for: .normal);
-            searchController.searchBar.setScopeBarButtonTitleTextAttributes([NSAttributedString.Key.foregroundColor : UIColor(named: "chatslistBackground")!], for: .selected)
-            searchController.searchBar.setScopeBarButtonTitleTextAttributes([NSAttributedString.Key.foregroundColor : UIColor.white], for: .normal);
-        }
-        searchController.searchBar.searchTextField.textColor = UIColor.white;
-        searchController.searchBar.searchTextField.backgroundColor = (self.traitCollection.userInterfaceStyle != .dark ? UIColor.black : UIColor.white).withAlphaComponent(0.2);
+        availabilityFilterSelector?.selectedSegmentTintColor = UIColor.white.withAlphaComponent(0.94);
+        availabilityFilterSelector?.backgroundColor = UIColor.black.withAlphaComponent(0.08);
+        availabilityFilterSelector?.setTitleTextAttributes([.foregroundColor: BlabberHeaderStyle.foreground], for: .selected);
+        availabilityFilterSelector?.setTitleTextAttributes([.foregroundColor: BlabberHeaderStyle.foreground], for: .normal);
+        BlabberHeaderStyle.apply(to: searchController.searchBar);
     }
         
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {

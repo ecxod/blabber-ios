@@ -35,11 +35,13 @@ public class BookmarksController: UITableViewController {
     
     public override func viewDidLoad() {
         super.viewDidLoad();
+        navigationItem.title = NSLocalizedString("Bookmarks", comment: "main header title");
         setColors();
     }
     
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
+        setColors();
         clientCancellable = XmppService.instance.$clients.receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] clients in
             guard let that = self else {
                 return;
@@ -179,14 +181,7 @@ public class BookmarksController: UITableViewController {
     }
     
     private func setColors() {
-        let appearance = UINavigationBarAppearance();
-        appearance.configureWithDefaultBackground();
-        appearance.backgroundColor = UIColor(named: "chatslistSemiBackground");
-        appearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark);
-        navigationController?.navigationBar.standardAppearance = appearance;
-        navigationController?.navigationBar.scrollEdgeAppearance = appearance;
-        navigationController?.navigationBar.barTintColor = UIColor(named: "chatslistBackground")?.withAlphaComponent(0.2);
-        navigationController?.navigationBar.tintColor = UIColor.white;
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
     }
     
 }

@@ -1148,3 +1148,12 @@
 
 /* search location pin label */
 "Your location" = "Dein Standort";
+
+/* Main navigation header */
+"Chats" = "Chats";
+
+/* Main navigation header */
+"Bookmarks" = "Lesezeichen";
+
+/* Search field placeholder */
+"Search" = "Suche";

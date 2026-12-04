@@ -1,10 +1,12 @@
-Refine the Blabber identity and set the subtitle to XMPP.de Messenger for iOS.
+Make the Chats, search and bookmarks header bands orange.
 
-- Remove the .im suffix from the visible wordmark.
-- Refine the main orange chat icon and About banner with built-in Imagegen,
-  retaining the recognizable three-dot motif and a quieter shadow.
-- Add native subtitle text to setup and About; update all setup translations.
-- Preserve source artwork, license, adaptation checksums and exact prompts.
+- Show Chats in the chat-list navigation bar.
+- Show Chats left of the existing All/Available search filter.
+- Extend the orange background through the search area; retain a light search
+  field and visible filter selection in light and dark appearance.
+- Show the localized Bookmarks title (Lesezeichen in German).
+- Reuse one header style across standard, scroll-edge and compact navigation
+  states, with dark text and symbols for contrast.
 
-This source-only release starts no iOS build, Apple upload or App Store Connect
-change. The installed device build stays unchanged until a later release.
+This source-only release starts no iOS build or Apple upload. The visual check
+on a device is deferred to the next requested build.
