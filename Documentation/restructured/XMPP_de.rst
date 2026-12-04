@@ -248,3 +248,14 @@ SDK framework manifests are placed under ``Resources/PrivacyInfo.xcprivacy``
 (normally resolving to ``Versions/Current/Resources``), rather than at the bundle
 root, which would make SDK code signing reject the bundle as unsealed contents.
 Flat iOS framework manifests stay at the framework root.
+
+
+A ``source-release-recover-<run-id>`` tag uses the same workflow's Linux-only
+source-release path to retrieve the already saved iPhone artifact from that run.
+It checks the source workflow, app identifiers and build number, then publishes
+the unchanged IPA, checksum and SDK receipt diagnostic summary with the original
+app commit recorded in its release notes. The recovery job has read-only Actions
+access for downloading that artifact; it has no Apple private key and performs no
+Mac build or Apple upload. The recovered IPA still needs local preflight before
+submission. This path avoids recompiling an app when only a post-export check
+failed.
