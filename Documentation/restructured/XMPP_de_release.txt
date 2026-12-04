@@ -1,9 +1,10 @@
 Siskin IM restricted to the xmpp.de deployment.
 
-This release removes duplicate full app builds: master pushes run fast Linux
-checks, pull requests run the Simulator build, and iPhone build tags run the
-single signed archive. Newer runs cancel obsolete runs in the same build group.
-Xcode 26, embedded privacy manifests and local Apple upload remain configured.
+This release fixes the signed IPA export filename and saves the IPA/debug-symbol
+artifact before release publication. Publication failures can then be recovered
+without another full app build. Master continues to run fast Linux checks, while
+only iPhone build tags start a full signed archive (Simulator builds are PR-only).
+Xcode 26 and privacy/signature checks passed in build 2; build 3 corrects packaging.
 Real iPhone push delivery still needs testing.
 
 - Accept only user accounts on xmpp.de, including the share extension and stored accounts.

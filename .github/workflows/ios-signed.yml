@@ -50,6 +50,7 @@ jobs:
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" ONLY_ACTIVE_ARCH=NO \
             archive 2>&1 | tee "$RUNNER_TEMP/archive.log"
       - name: Verify signatures and export IPA for App Store Connect
+        id: export
         run: |
           set -o pipefail
           python3 -m Tools.apple_build_validation --app "$RUNNER_TEMP/Siskin.xcarchive/Products/Applications/Siskin.app"
@@ -57,6 +58,28 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Siskin.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/siskin-signing/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/ipa" 2>&1 | tee "$RUNNER_TEMP/export.log"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          directory = Path(os.environ['RUNNER_TEMP']) / 'ipa'
+          files = list(directory.glob('*.ipa'))
+          if len(files) != 1:
+              raise SystemExit('Expected exactly one exported IPA')
+          destination = directory / 'Siskin.ipa'
+          if files[0] != destination:
+              files[0].rename(destination)
+          print('Exported IPA:', destination.name)
+          PY
+      - name: Save signed iPhone app and debug symbols
+        if: always() && steps.export.outcome == 'success'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Siskin-iPhone-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/ipa/*.ipa
+            ${{ runner.temp }}/Siskin.xcarchive/dSYMs
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish tagged iPhone build for local Apple upload
         if: startsWith(github.ref, 'refs/tags/ios-build-')
         env:
@@ -68,15 +91,6 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "XMPP.de Messenger — iPhone build $GITHUB_RUN_NUMBER" \
             --notes-file "$GITHUB_WORKSPACE/Documentation/restructured/XMPP_de_iphone_release.txt"
-      - name: Save signed iPhone app and debug symbols
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: Siskin-iPhone-${{ github.run_number }}
-          path: |
-            ${{ runner.temp }}/ipa/*.ipa
-            ${{ runner.temp }}/Siskin.xcarchive/dSYMs
-          if-no-files-found: error
-          retention-days: 14
       - name: Annotate archive or export errors
         if: failure()
         run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log"

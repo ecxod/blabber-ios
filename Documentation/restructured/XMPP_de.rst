@@ -188,3 +188,13 @@ The crypto/media SDKs have no independent collection service. These declarations
 do not mean chat data stays on-device; the existing deployment and encryption
 boundaries still apply. Review the corresponding App Store privacy-label answers
 before any public App Store submission.
+
+
+The archive/export job normalizes Xcode's scheme-derived IPA filename
+(``Siskin IM.ipa``) to ``Siskin.ipa`` and uploads the IPA/debug-symbol artifact
+before publishing GitHub release assets. A later release publication failure
+therefore retains the already built IPA for recovery without recompilation.
+The artifact step runs whenever export succeeded, including after a later job
+failure. The first Xcode 26 archive (build 2) passed SDK, manifest and signature
+checks but its publication failed due to the unnormalized filename; build 3
+repeats that archive with the corrected packaging order.
