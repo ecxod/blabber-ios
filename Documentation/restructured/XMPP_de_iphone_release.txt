@@ -1,10 +1,8 @@
-Signed XMPP.de Messenger build for App Store Connect and TestFlight.
+Signed Blabber build for App Store Connect and TestFlight.
 
-This build corrects the missing SDK origin signatures (ITMS-91065), signs the
-checksum-verified OpenSSL/WebRTC repackaging with a secure timestamp, and checks
-the exported SDK receipts. Unused empty privacy fields have been removed.
-Checks, archive and release now share one tag-triggered Actions run; master
-pushes do not trigger another run.
+Blabber is the new display name of this xmpp.de client, including the share
+action, in-app labels, Siri messaging service and CallKit name. Existing accounts
+and shared storage keep their identifiers. Upstream attribution is retained.
 
 This IPA contains de.xmpp.siskin with the share and notification extensions,
 restricted to the xmpp.de deployment and push.xmpp.de. It is built with Xcode 26

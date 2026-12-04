@@ -1,24 +1,10 @@
-Siskin IM restricted to the xmpp.de deployment.
+Rename this xmpp.de iOS client to Blabber.
 
-This release consolidates checks, signed iPhone archiving and release publication
-in one tag-triggered Actions workflow. Ordinary master pushes start no run.
-It also fixes versioned macOS SDK manifest placement so SDK origin signing can
-succeed before app compilation. SDK packages are signed and their secure timestamps verified before compilation.
-Exported receipts must identify our team and certificate; Xcode's diagnostic
-timestamp flag no longer incorrectly rejects signed SDKs. The recovered build 5
-IPA can be uploaded unchanged, avoiding another macOS build. Valid privacy
-declarations remain required before Apple upload.
-Real iPhone push delivery and external TestFlight approval still need verification.
+The home-screen name, share action, in-app labels, Siri messaging service and
+CallKit name now use Blabber. The push settings text names push.xmpp.de and
+Apple, with updated German, English, Spanish and Polish translations. Upstream
+authorship and license notices are retained.
 
-- Accept only user accounts on xmpp.de, including the share extension and stored accounts.
-- Connect exclusively to xmpp.de:5223 with direct TLS; ignore custom endpoints and cached redirects.
-- Use push.xmpp.de exclusively, reject foreign persisted push registrations and remove third-party discovery/fallback.
-- Remove public STUN servers and accept only ICE service hosts under xmpp.de.
-- Restrict app HTTP transfers to HTTPS on xmpp.de and its subdomains, including redirects.
-- Disable automatic web previews and remove links to Tigase services from the contact screen.
-- Configure Apple team B7N29972VM, bundle ID de.xmpp.siskin and a private shared app group.
-- Add offline policy regression checks and an unsigned iOS Simulator build on GitHub Actions.
-
-This is a source release. It does not contain a signed installable iPhone app.
-The gateway requires private APNs credentials supplied outside this repository.
-Actual iPhone notification delivery requires a signed device/TestFlight build.
+This source-only release preserves the existing bundle identifiers and shared
+storage, so a later device update can retain accounts, chats and push credentials.
+No iPhone build or Apple upload is started, and App Store Connect is unchanged.

@@ -282,3 +282,17 @@ IPA is uploaded unchanged, without another macOS compilation.
 
 * https://github.com/swiftlang/swift-build/blob/main/Sources/SWBUtil/Signatures.swift
 * https://developer.apple.com/documentation/security/kseccodeinfotimestamp
+
+
+Blabber display name
+--------------------
+
+The app now displays ``Blabber`` on the home screen and within the app, share
+action, Siri messaging intents and CallKit. The localized push settings text
+identifies ``push.xmpp.de`` and Apple's delivery service. Upstream authorship and
+license notices are retained in the About screen.
+
+Bundle identifiers, App Group, keychain access, database filenames and Swift
+modules keep their existing identifiers to preserve update and data continuity.
+This source change does not rename the App Store Connect record or start an
+iPhone build; those steps are deferred until the next requested device release.

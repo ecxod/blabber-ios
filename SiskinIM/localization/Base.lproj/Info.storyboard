@@ -24,7 +24,7 @@
                                     <constraint firstAttribute="width" secondItem="r21-ee-ggd" secondAttribute="height" multiplier="1:1" id="d7j-hk-geW"/>
                                 </constraints>
                             </imageView>
-                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Siskin IM" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Z7m-aB-9EO">
+                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Blabber" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Z7m-aB-9EO">
                                 <rect key="frame" x="159" y="209" width="96.5" height="30"/>
                                 <fontDescription key="fontDescription" style="UICTFontTextStyleTitle1"/>
                                 <color key="textColor" name="tintColor"/>
@@ -43,7 +43,8 @@
                                 <rect key="frame" x="0.0" y="275.5" width="414" height="586.5"/>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
                                 <string key="text">============================
-Siskin IM by Tigase, Inc.
+Blabber for xmpp.de
+Based on Siskin IM by Tigase, Inc.
 Copyright (C) 2019 "Tigase, Inc." &lt;office@tigase.com&gt;
 
 This program is free software: you can redistribute it and/or modify

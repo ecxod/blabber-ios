@@ -418,7 +418,7 @@
 
 /* alert body
    push notifications option description */
-"If enabled, you will receive notifications of new messages or calls even if SiskinIM is in background. SiskinIM servers will forward those notifications for you from XMPP servers." = "Si está habilitado, recibirás notificaciones de mensajes o llamadas incluso si SiskinIM en segundo plano. Los servidores SiskinIM redirigirán esas notificaciones para ti desde los servidores XMPP.";
+"Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push.xmpp.de and Apple Push Notification service." = "Recibe notificaciones de nuevos mensajes o llamadas mientras Blabber está en segundo plano. Las notificaciones se reenvían a través de push.xmpp.de y el servicio de notificaciones push de Apple.";
 
 /* section footer */
 "If you don't know any XMPP server domain names, then select one of our trusted servers." = "Si no conoces ningún nombre de servidor de dominio XMPP, selecciona uno de los servidores de confianza.";
