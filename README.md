@@ -1,54 +1,57 @@
-<p align="center">
-  <a href="https://siskin.im/">
-    <img
-      alt="SiskinIM"
-      src="https://siskin.im/img/services/colors.jpg"
-      width="600"
-    />
-  </a>
-</p>
+# Siskin IM for XMPP.de
 
-<p align="center">
-  The XMPP client for iOS <img src="https://github.com/tigaseinc/website-assets/blob/master/tigase/images/tigase-logo.png?raw=true" width="25px"/>
-</p>
+An iPhone and iPad XMPP client based on Siskin IM by Tigase, Inc., restricted to
+the XMPP.de infrastructure.
 
-<p align="center">
-  <a href="https://itunes.apple.com/us/app/tigase-messenger/id1153516838">
-    <img src="https://siskin.im/img/appstore-download.svg"/>
-  </a>
-</p>
+## Infrastructure
 
-# What it is
+- Accounts: only `user@xmpp.de`.
+- XMPP connections: direct TLS to `xmpp.de:5223`, including account registration
+  and the share extension.
+- Push: exclusively `push.xmpp.de`, with no third-party discovery or fallback.
+- Uploads, downloads and remote profile images: HTTPS on `xmpp.de` and its
+  subdomains, with the same restriction applied to redirects.
+- Calls: ICE services advertised by our server on `xmpp.de` or its subdomains;
+  no public STUN fallback.
+- Automatic web link previews are disabled.
 
-Siskin IM by Tigase, Inc. is a lightweight and powerful XMPP client for iPhone and iPad.
+Apple APNs remains the delivery service for iOS notifications. XMPP federation
+and WebRTC peer connections are not disabled by these app-side restrictions.
 
-# Features
+See [deployment and Apple configuration](Documentation/restructured/XMPP_de.rst)
+for the network policy, app identifiers and remaining setup. Protocol identifiers,
+copyright notices and library names containing `tigase` do not designate runtime
+connections to Tigase. Upstream libraries are fetched from GitHub during builds.
 
-Siskin IM is easy to use and lightweight XMPP client. It has support for file and image sharing, group chats, end-to-end encryption and many [more](https://siskin.im).
+## Builds and releases
 
-# Support
+[GitHub Actions](https://github.com/ecxod/siskin-im/actions) checks the deployment
+policy and builds the app and extensions for the iOS Simulator. Successful pushes
+to master produce a [source release](https://github.com/ecxod/siskin-im/releases).
+These releases do not contain a signed, installable iPhone app.
 
-When looking for support, please first search existing issues and pull-requests. If you didn't find an answer in the resources above, feel free to submit your question as [new issue on GitHub](https://github.com/tigase/siskin-im/issues/new/choose).
+Device/TestFlight distribution requires signing with our own Apple Developer
+account. The push gateway must also be deployed with APNs credentials authorized
+for our app. The upstream App Store app uses a different app identity and push
+service; it is not this fork.
 
-# Downloads
+## Development
 
-Sikin IM may be downloaded from the [App Store](https://itunes.apple.com/us/app/tigase-messenger/id1153516838).
+On macOS with Xcode installed:
 
-## TestFlight
+```sh
+bash update-frameworks.sh
+swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o /tmp/deployment-policy-tests
+/tmp/deployment-policy-tests
+xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
+  -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO build
+```
 
-**WARNING: Testing version of the Siskin can be unstable and cause data loss, you are using it at your discretion.**
+## Attribution and license
 
-To sign up to TestFlight beta testing please use following link: https://testflight.apple.com/join/zDSl1D3s to join the testing program.
+Siskin IM is developed by Tigase, Inc. This repository contains an independent
+deployment-specific fork. Upstream copyright notices are retained.
 
-# Using software
-
-After installation of Siskin IM it will suggest you to add or register the XMPP account, which you should do.
-After that you can start chatting with your friends using your XMPP account.
-
-# License
-
-<img alt="Tigase Tigase Logo" src="https://github.com/tigase/website-assets/blob/master/tigase/images/tigase-logo.png?raw=true" width="25"/> Official <a href="https://tigase.net/">Tigase</a> repository is available at: https://github.com/tigase/siskin-im/.
-
-Copyright (c) 2004 Tigase, Inc.
-
-Licensed under GPL License Version 3. Other licensing options available upon request.
+Copyright (c) 2004 Tigase, Inc. Licensed under GPL version 3;
+see [COPYING](COPYING).

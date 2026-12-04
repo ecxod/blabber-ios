@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: macos-15
@@ -31,7 +35,16 @@ jobs:
           xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/siskin-build" \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log"
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+              python3 - <<'PY'
+          import os
+          from pathlib import Path
+          errors = [line for line in Path(os.environ['RUNNER_TEMP'], 'build.log').read_text().splitlines() if 'error:' in line]
+          for line in errors[-20:]:
+              print('::error::' + line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PY
+              exit 1
+            }
       - name: Save build log
         if: always()
         uses: actions/upload-artifact@v4
