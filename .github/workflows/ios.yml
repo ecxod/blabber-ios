@@ -37,9 +37,9 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/siskin-build" \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log" || {
               python3 - <<'PY'
-          import os
+          import os, re
           from pathlib import Path
-          errors = [line for line in Path(os.environ['RUNNER_TEMP'], 'build.log').read_text().splitlines() if 'error:' in line]
+          errors = [line for line in Path(os.environ['RUNNER_TEMP'], 'build.log').read_text().splitlines() if re.search(r'(?:^|\s)error:', line)]
           for line in errors[-20:]:
               print('::error::' + line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
           PY

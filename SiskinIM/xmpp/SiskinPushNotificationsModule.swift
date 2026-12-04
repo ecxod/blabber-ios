@@ -144,7 +144,7 @@ open class SiskinPushNotificationsModule: TigasePushNotificationsModule {
     
     open func registerDeviceAndEnable(deviceId: String, pushkitDeviceId: String? = nil, pushServiceJid: JID, completionHandler: @escaping (Result<PushSettings,XMPPError>)->Void) {
         guard DeploymentPolicy.allowsPushService(pushServiceJid.stringValue) else {
-            completionHandler(.failure(.not_allowed));
+            completionHandler(.failure(.not_allowed()));
             return;
         }
         self.registerDevice(serviceJid: pushServiceJid, provider: self.providerId, deviceId: deviceId, pushkitDeviceId: pushkitDeviceId, completionHandler: { (result) in
@@ -175,7 +175,7 @@ open class SiskinPushNotificationsModule: TigasePushNotificationsModule {
     
     private func enable(serviceJid: JID, node: String, deviceId: String, pushkitDeviceId: String? = nil, features: [String], maxSize: Int?, publishOptions: JabberDataElement? = nil, completionHandler: @escaping (Result<PushSettings,XMPPError>)->Void) {
         guard DeploymentPolicy.allowsPushService(serviceJid.stringValue) else {
-            completionHandler(.failure(.not_allowed));
+            completionHandler(.failure(.not_allowed()));
             return;
         }
         guard let context = self.context else {
