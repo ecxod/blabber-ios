@@ -1,6 +1,6 @@
 import UIKit
 
-/// Shared styling for the three main list headers, including the search area.
+/// Shared styling for list, settings and conversation headers, including search.
 enum BlabberHeaderStyle {
     static let background = UIColor(red: 1.0, green: 0.59, blue: 0.22, alpha: 1.0)
     static let foreground = UIColor(red: 0.14, green: 0.15, blue: 0.16, alpha: 1.0)
@@ -41,5 +41,16 @@ enum BlabberHeaderStyle {
             context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
         }
         searchBar.setScopeBarButtonBackgroundImage(selected, for: .selected)
+    }
+
+    static func apply(toTitleView view: UIView?) {
+        guard let view = view else { return }
+        view.tintColor = foreground
+        if let label = view as? UILabel {
+            label.textColor = foreground
+        }
+        for subview in view.subviews {
+            apply(toTitleView: subview)
+        }
     }
 }

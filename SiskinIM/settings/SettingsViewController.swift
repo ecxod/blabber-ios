@@ -37,10 +37,12 @@ class SettingsViewController: UITableViewController {
     override func viewDidLoad() {
         self.appIcon = AppIcon(rawValue: UIApplication.shared.alternateIconName ?? "") ?? .default;
         super.viewDidLoad();
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
     }
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
         tableView.reloadData();
     }
     

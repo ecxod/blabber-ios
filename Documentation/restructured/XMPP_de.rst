@@ -350,3 +350,18 @@ clear selected filter state in either appearance. Header styling is reapplied
 when returning to each screen. Strings include German, English, Spanish and
 Polish versions. Device layout verification is deferred to the next requested
 iOS build; this source release starts no simulator or iPhone build.
+
+
+Settings and conversation headers
+---------------------------------
+
+The settings navigation bar also uses the shared orange header appearance. Its
+pushed settings pages inherit that navigation bar.
+``BaseChatViewController`` applies the same style to individual conversations,
+covering direct chats, group rooms and channels through their shared base class.
+Custom conversation name/status labels use the dark foreground color so they
+remain readable on orange in light and dark appearance. Presence and encryption
+indicators, contact titles, call buttons and menu actions are retained. The style
+is reapplied when entering or returning to these screens.
+
+This remains a source-only change without an iOS build or Apple upload.

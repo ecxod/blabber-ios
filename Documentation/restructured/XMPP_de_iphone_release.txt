@@ -8,6 +8,8 @@ identifiers. Upstream attribution is retained.
 
 The chat list, search and bookmarks use orange header bands, with Chats and
 localized Bookmarks titles. The search header keeps its availability filters.
+Settings and all direct, group and channel conversations share the same orange
+header style, with readable contact/status labels.
 
 This IPA contains de.xmpp.siskin with the share and notification extensions,
 restricted to the xmpp.de deployment and push.xmpp.de. It is built with Xcode 26

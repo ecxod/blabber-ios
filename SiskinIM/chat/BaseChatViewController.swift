@@ -149,6 +149,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
+        setColors();
         
         if self.messageText?.isEmpty ?? true {
             DBChatStore.instance.messageDraft(for: conversation.account, with: conversation.jid, completionHandler: { text in
@@ -190,13 +191,8 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     }
     
     private func setColors() {
-        let appearance = UINavigationBarAppearance();
-        appearance.configureWithDefaultBackground();
-        appearance.backgroundEffect = UIBlurEffect.init(style: .systemMaterial);
-        navigationController?.navigationBar.standardAppearance = appearance;
-        navigationController?.navigationBar.scrollEdgeAppearance = appearance;
-        navigationController?.navigationBar.barTintColor = UIColor.systemBackground;
-        navigationController?.navigationBar.tintColor = UIColor(named: "tintColor");
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
+        BlabberHeaderStyle.apply(toTitleView: navigationItem.titleView);
     }
     
     override func viewDidAppear(_ animated: Bool) {

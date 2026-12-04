@@ -1,12 +1,13 @@
-Make the Chats, search and bookmarks header bands orange.
+Extend the orange header styling to settings and every conversation.
 
-- Show Chats in the chat-list navigation bar.
-- Show Chats left of the existing All/Available search filter.
-- Extend the orange background through the search area; retain a light search
-  field and visible filter selection in light and dark appearance.
-- Show the localized Bookmarks title (Lesezeichen in German).
-- Reuse one header style across standard, scroll-edge and compact navigation
-  states, with dark text and symbols for contrast.
+- Use the shared orange navigation style in settings, including pushed pages
+  sharing its navigation bar.
+- Apply the same style through the conversation base controller for direct
+  chats, group rooms and channels.
+- Keep custom contact/channel names and status labels dark and readable on
+  orange in light and dark appearance, retaining presence/encryption icons.
+- Reapply the style when returning to a conversation or settings.
 
-This source-only release starts no iOS build or Apple upload. The visual check
-on a device is deferred to the next requested build.
+The previously added orange Chats, search and Bookmarks headers remain.
+This source-only release starts no iOS build or Apple upload; device layout
+verification is deferred to the next requested build.
