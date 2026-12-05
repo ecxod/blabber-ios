@@ -77,7 +77,7 @@ final class PEPProfileViewController: UITableViewController, UIImagePickerContro
                         }
                     }
                 case .failure(let error):
-                    self.status = error.condition == .item_not_found
+                    self.status = error.errorCondition == .item_not_found
                         ? NSLocalizedString("No PEP avatar published yet.", comment: "PEP status") : error.localizedDescription
                 }
                 self.refresh()
