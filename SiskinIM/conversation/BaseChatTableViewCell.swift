@@ -315,7 +315,7 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
             self.tintColor = stateView?.tintColor;
         }
         
-        nicknameView?.isHidden = outgoing || (nicknameView?.text?.isEmpty ?? true);
+        nicknameView?.isHidden = !item.sender.isGroupchat || outgoing || (nicknameView?.text?.isEmpty ?? true);
         nicknameView?.textColor = BaseChatTableViewCell.metadataColor;
         self.stateView?.textColor = item.state.isError && item.state.direction == .incoming ? UIColor.red : BaseChatTableViewCell.metadataColor;
         self.timestampView?.textColor = item.state.isError && item.state.direction == .incoming ? UIColor.red : BaseChatTableViewCell.metadataColor;

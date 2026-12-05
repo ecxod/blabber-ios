@@ -1,5 +1,8 @@
 Blabber: clear OpenPGP key management, public-key import and explicit deletion.
 
+Show sender names in incoming group-chat bubbles only. Direct chats and notes
+omit that redundant name; the common cell rule also applies to attachments.
+
 Show whether a fingerprint has a private key on this iPhone or is public-only.
 Import public keys from Settings > Chats > OpenPGP keys and backups or from a
 contact, with an XMPP-address and fingerprint preview. Private-key import already
