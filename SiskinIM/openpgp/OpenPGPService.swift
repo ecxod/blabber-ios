@@ -75,20 +75,34 @@ final class OpenPGPService {
     private func fetchKeys(client: XMPPClient, jid: BareJID, fingerprints: [String], index: Int, results: [OpenPGPCrypto.Response], completion: @escaping (Result<[OpenPGPCrypto.Response], Error>) -> Void) {
         guard index < fingerprints.count else { completion(.success(results)); return };
         let fingerprint = fingerprints[index];
-        items(client: client, jid: jid, node: Self.metadata + ":" + fingerprint) { result in
+        let node = Self.metadata + ":" + fingerprint;
+        let previousSize: Int = results.reduce(0) { total, key in total + (key.publicKey?.count ?? 0) };
+        items(client: client, jid: jid, node: node) { (result: Result<[Element], Error>) in
             self.queue.async {
                 do {
                     let items = try result.get();
-                    guard items.count == 1, let text = items[0].findChild(name: "pubkey", xmlns: Self.namespace)?.findChild(name: "data")?.value,
-                          text.utf8.count < 384 * 1024,
-                          let data = Data(base64Encoded: text.components(separatedBy: .whitespacesAndNewlines).joined()) else { throw OpenPGPCrypto.Failure("Invalid OpenPGP public key data") };
-                    guard data.count <= 256 * 1024, results.reduce(0, { $0 + ($1.publicKey?.count ?? 0) }) + data.count <= 4 * 1024 * 1024 else { throw OpenPGPCrypto.Failure("OpenPGP public keys are too large") };
-                    let inspected = try OpenPGPCrypto.execute(.init(operation: "inspect", account: jid.stringValue, key: data));
-                    guard inspected.fingerprint == fingerprint else { throw OpenPGPCrypto.Failure("The advertised OpenPGP fingerprint does not match the key") };
-                    self.fetchKeys(client: client, jid: jid, fingerprints: fingerprints, index: index + 1, results: results + [inspected], completion: completion);
+                    let inspected = try self.inspectPublicKey(items: items, jid: jid, fingerprint: fingerprint, previousSize: previousSize);
+                    var collected = results;
+                    collected.append(inspected);
+                    self.fetchKeys(client: client, jid: jid, fingerprints: fingerprints, index: index + 1, results: collected, completion: completion);
                 } catch { completion(.failure(error)) };
             };
         };
+    }
+    private func inspectPublicKey(items: [Element], jid: BareJID, fingerprint: String, previousSize: Int) throws -> OpenPGPCrypto.Response {
+        guard items.count == 1, let pubkey = items[0].findChild(name: "pubkey", xmlns: Self.namespace),
+              let text = pubkey.findChild(name: "data")?.value, text.utf8.count < 384 * 1024 else {
+            throw OpenPGPCrypto.Failure("Invalid OpenPGP public key data");
+        };
+        let encoded = text.components(separatedBy: CharacterSet.whitespacesAndNewlines).joined();
+        guard let data = Data(base64Encoded: encoded) else { throw OpenPGPCrypto.Failure("Invalid OpenPGP public key data") };
+        guard data.count <= 256 * 1024, previousSize + data.count <= 4 * 1024 * 1024 else {
+            throw OpenPGPCrypto.Failure("OpenPGP public keys are too large");
+        };
+        let request = OpenPGPCrypto.Request(operation: "inspect", account: jid.stringValue, key: data);
+        let inspected = try OpenPGPCrypto.execute(request);
+        guard inspected.fingerprint == fingerprint else { throw OpenPGPCrypto.Failure("The advertised OpenPGP fingerprint does not match the key") };
+        return inspected;
     }
     private func publish(client: XMPPClient, node: String, payload: Element, id: String, completion: @escaping (Result<Void, Error>) -> Void) {
         let iq = Iq(); iq.type = .set; iq.to = JID(client.userBareJid);
