@@ -124,3 +124,11 @@ assert(handle_push(event) == nil);
 info.groupchat_rules = {}; assert(handle_push(event) == true); -- unrecognized room stays filtered
 stanza.attr.type = "chat"; assert(handle_push(event) == true); -- unknown direct sender still filtered
 print("Push filter checks passed: known rooms, mute, mentions and unknown-sender protection");
+
+local self_message = node("message", { type = "chat"; from = receiver.."/phone"; to = receiver.."/tablet" });
+assert(handle_push({ push_info = {}; original_stanza = self_message }) == true);
+self_message.attr.to = receiver;
+assert(handle_push({ push_info = {}; original_stanza = self_message }) == true);
+self_message.attr.from = sender.."/phone";
+assert(handle_push({ push_info = {}; original_stanza = self_message }) == nil);
+print("Notes push checks passed: self messages suppressed across resources; ordinary direct messages unaffected");

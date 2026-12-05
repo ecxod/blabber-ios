@@ -34,7 +34,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         }
     }
     
-    fileprivate var tapGestureRecognizer: UITapGestureRecognizer?;
+    private var attachmentTapInteraction: AttachmentTapInteraction?;
     
     private var item: ConversationEntry?;
     
@@ -59,12 +59,8 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
     
     override func awakeFromNib() {
         super.awakeFromNib();
-        tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(tapGestureDidFire));
-        tapGestureRecognizer?.cancelsTouchesInView = false;
-        tapGestureRecognizer?.numberOfTapsRequired = 1;
-        tapGestureRecognizer?.delegate = self;
-        customView.addGestureRecognizer(tapGestureRecognizer!);
-        
+        attachmentTapInteraction = AttachmentTapInteraction(on: customView, target: self, action: #selector(tapGestureDidFire));
+
         customView.addInteraction(UIContextMenuInteraction(delegate: self));
         NotificationCenter.default.addObserver(self, selector: #selector(localFileAvailable(_:)), name: DownloadStore.FILE_AVAILABLE, object: nil);
     }
@@ -74,18 +70,6 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         NotificationCenter.default.post(name: ConversationLogController.REFRESH_CELL, object: self);
     }
 
-    override func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard gestureRecognizer === tapGestureRecognizer else {
-            return super.gestureRecognizer(gestureRecognizer, shouldReceive: touch);
-        };
-        var view = touch.view;
-        while let current = view, current !== customView {
-            if current is UIControl { return false };
-            view = current.superview;
-        }
-        return true;
-    }
-        
     func set(item: ConversationEntry, url: String, appendix: ChatAttachmentAppendix) {
         self.item = item;
         super.set(item: item);
@@ -115,7 +99,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         attachmentInfo.set(item: item, url: url, appendix: appendix);
         if appendix.state == .new, DownloadStore.instance.url(for: "\(item.id)") == nil {
             let sizeLimit = Settings.fileDownloadSizeLimit;
-            let knownSender = (DBRosterStore.instance.item(for: item.conversation.account, jid: JID(item.conversation.jid))?.subscription ?? .none).isFrom
+            let knownSender = item.conversation.account == item.conversation.jid || (DBRosterStore.instance.item(for: item.conversation.account, jid: JID(item.conversation.jid))?.subscription ?? .none).isFrom
                 || DBChatStore.instance.conversation(for: item.conversation.account, with: item.conversation.jid) is Room;
             if sizeLimit > 0 && knownSender {
                 _ = DownloadManager.instance.download(item: item, url: url,

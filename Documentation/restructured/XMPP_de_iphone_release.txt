@@ -1,16 +1,24 @@
-Blabber: fix the remaining new-account certificate warning.
+Blabber: reliable audio controls, personal notes and simpler contact settings.
 
-The registration library replaced our configured network connector before login,
-bypassing the preceding TLS fix. Restore the own xmpp.de:5223 network connector
-on every registration attempt/retry and pass an explicit server/hostname validator.
-Keep certificate verification active; valid certificates need no manual exception.
+Fix the reproducible build-19 audio playback crash caused by calling an optional
+UITableViewCell gesture callback that is absent at runtime. A dedicated delegate
+keeps play/pause and waveform touches with their controls. The release checks
+exercise production AAC playback in a small UIKit simulator app.
 
-Regression checks construct the real registration task against the app's exact
-resolved Martin checkout, validate the actual certificate chain and reject invalid
-chains. A live probe retrieves the registration form without account submission.
-The signed archive includes all preceding Blabber interface and push changes.
+Add Chats > + > Notes to myself using the own account JID, retaining normal
+history, encryption and attachments. Suppress self calls, receipts, block actions
+and push notifications. The own push server also filters self messages; a live
+synthetic-account test verifies the xmpp.de round trip and cleans up afterwards.
 
-This release updates the same de.xmpp.siskin app and existing extensions/storage.
-Its display name remains Blabber. It includes the earlier dark-mode header,
-wrapping OMEMO fingerprints, media previews, audio recording and group push fixes.
+Restore the own TLS connector after the registration library resets its options.
+Use explicit server/hostname verification; valid certificates need no manual
+exception. The real registration task and a live form retrieval are checked.
+
+Replace the location arrow with a map pin. Replace the contact header's left
+Chats label with a gear opening contact settings. Remove the Tigase Meet meeting
+UI, event handler and module registration, retaining standard one-to-one Jingle
+voice/video calls and MUC/MIX text groups.
+
+Updates the same de.xmpp.siskin app, extensions and storage. All preceding Blabber
+branding, header contrast, OMEMO, media-preview and group-push changes are included.
 Verify Siskin.ipa against SHA256SUMS. Apple keys remain outside the repository.

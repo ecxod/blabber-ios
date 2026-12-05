@@ -171,6 +171,11 @@ class ChatsListViewController: UITableViewController {
             addMucButton.target = nil;
             addMucButton.primaryAction = nil
             
+            let notes = UIAction(title: NSLocalizedString("Notes to myself", comment: "open self chat"),
+                                 image: BlabberIconStyle.image(systemName: "note.text"), handler: { [weak self] _ in
+                self?.openNotes();
+            });
+
             let newPrivateGC = UIAction(title: NSLocalizedString("New private group chat", comment: "label for chats list new converation action"), image: nil, handler: { action in
                 let navigation = UIStoryboard(name: "MIX", bundle: nil).instantiateViewController(withIdentifier: "ChannelCreateNavigationViewController") as! UINavigationController;
                 (navigation.visibleViewController as? ChannelCreateViewController)?.kind = .adhoc;
@@ -191,20 +196,7 @@ class ChatsListViewController: UITableViewController {
                 self.present(navigation, animated: true, completion: nil);
             })
             
-            let deferedItems = UIDeferredMenuElement({ callback in
-                if CallManager.instance != nil && !MeetEventHandler.instance.supportedAccounts.isEmpty {
-                    callback([
-                        UIAction(title: NSLocalizedString("Create meeting", comment: "label for chats list new converation action"), image: BlabberIconStyle.image(systemName: "person.crop.rectangle"), handler: { action in
-                            let selector = CreateMeetingViewController(style: .plain);
-                            let navController = UINavigationController(rootViewController: selector);
-                            self.present(navController, animated: true, completion: nil);
-                        })
-                    ]);
-                } else {
-                    callback([]);
-                }
-            });
-            addMucButton.menu = UIMenu(title: "", children: [newPrivateGC, newPublicGC, joinGC, deferedItems]);
+            addMucButton.menu = UIMenu(title: "", children: [notes, newPrivateGC, newPublicGC, joinGC]);
         }
     }
     
@@ -460,7 +452,7 @@ class ChatsListViewController: UITableViewController {
         return { suggestedActions -> UIMenu? in
             var actions: [UIMenuElement] = [];
             
-            if let context = chat.context, let blockingModule = chat.context?.module(.blockingCommand), blockingModule.isAvailable {
+            if !chat.isSelfChat, let context = chat.context, let blockingModule = chat.context?.module(.blockingCommand), blockingModule.isAvailable {
                 if blockingModule.blockedJids?.contains(JID(chat.jid)) ?? false {
                     actions.append(UIAction(title: NSLocalizedString("Unblock", comment: "context menu action"), image: BlabberIconStyle.image(systemName: "hand.raised"), handler: { _ in
                         blockingModule.unblock(jids: [JID(chat.jid)], completionHandler: { _ in })
@@ -541,6 +533,10 @@ class ChatsListViewController: UITableViewController {
         guard let item = dataSource!.item(at: indexPath)?.chat else {
             return;
         }
+        openConversation(item);
+    }
+
+    private func openConversation(_ item: Conversation) {
         var identifier: String!;
         var controller: UIViewController? = nil;
         switch item {
@@ -568,10 +564,41 @@ class ChatsListViewController: UITableViewController {
         }
     }
 
+    private func openNotes() {
+        let accounts = AccountManager.getAccounts().filter { XmppService.instance.getClient(for: $0) != nil }
+            .sorted { $0.stringValue < $1.stringValue };
+        if accounts.count == 1, let account = accounts.first {
+            openNotes(for: account);
+            return;
+        };
+        let picker = UIAlertController(title: NSLocalizedString("Notes", comment: "self chat name"),
+            message: accounts.isEmpty ? NSLocalizedString("Add or enable an account to use Notes.", comment: "self chat account missing") : nil,
+            preferredStyle: accounts.isEmpty ? .alert : .actionSheet);
+        for account in accounts {
+            picker.addAction(UIAlertAction(title: account.stringValue, style: .default, handler: { [weak self] _ in self?.openNotes(for: account) }));
+        };
+        picker.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel));
+        picker.popoverPresentationController?.barButtonItem = addMucButton;
+        present(picker, animated: true);
+    }
+
+    private func openNotes(for account: BareJID) {
+        guard let client = XmppService.instance.getClient(for: account) else { return };
+        switch DBChatStore.instance.createChat(for: client, with: account) {
+        case .created(let chat), .found(let chat): openConversation(chat);
+        case .none:
+            let alert = UIAlertController(title: NSLocalizedString("Notes", comment: "self chat name"),
+                message: NSLocalizedString("Notes could not be opened. Please try again.", comment: "self chat failure"), preferredStyle: .alert);
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .default));
+            present(alert, animated: true);
+        };
+    }
+
     @IBAction func addMucButtonClicked(_ sender: UIBarButtonItem) {
         let controller = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet);
         controller.popoverPresentationController?.barButtonItem = sender;
-        
+        controller.addAction(UIAlertAction(title: NSLocalizedString("Notes to myself", comment: "open self chat"), style: .default, handler: { [weak self] _ in self?.openNotes() }));
+
         controller.addAction(UIAlertAction(title: NSLocalizedString("New private group chat", comment: "label for chats list new converation action"), style: .default, handler: { action in
             let navigation = UIStoryboard(name: "MIX", bundle: nil).instantiateViewController(withIdentifier: "ChannelCreateNavigationViewController") as! UINavigationController;
             (navigation.visibleViewController as? ChannelCreateViewController)?.kind = .adhoc;
@@ -590,14 +617,6 @@ class ChatsListViewController: UITableViewController {
             navigation.modalPresentationStyle = .formSheet;
             self.present(navigation, animated: true, completion: nil);
         }));
-        
-        if CallManager.instance != nil && !MeetEventHandler.instance.supportedAccounts.isEmpty {
-            controller.addAction(UIAlertAction(title: NSLocalizedString("Create meeting", comment: "label for chats list new converation action"), style: .default, handler: { action in
-                let selector = CreateMeetingViewController(style: .plain);
-                let navController = UINavigationController(rootViewController: selector);
-                self.present(navController, animated: true, completion: nil);
-            }))
-        }
         
         controller.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
         

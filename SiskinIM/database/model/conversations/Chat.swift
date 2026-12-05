@@ -29,6 +29,12 @@ import Intents
 
 public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conversation {
     
+    public var isSelfChat: Bool { account == jid }
+    @Published private var notesName = NSLocalizedString("Notes", comment: "self chat name");
+    public override var displayName: String { isSelfChat ? notesName : super.displayName }
+    public override var displayNamePublisher: Published<String>.Publisher { isSelfChat ? $notesName : super.displayNamePublisher }
+    public override var notifications: ConversationNotification { isSelfChat ? .none : super.notifications }
+
     public override var defaultMessageType: StanzaType {
         return .chat;
     }
@@ -38,7 +44,7 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     private(set) var remoteChatState: ChatState? = nil;
     
     public var automaticallyFetchPreviews: Bool {
-        return DBRosterStore.instance.item(for: account, jid: JID(jid)) != nil;
+        return isSelfChat || DBRosterStore.instance.item(for: account, jid: JID(jid)) != nil;
     }
     
     private var cancellables: Set<AnyCancellable> = [];
@@ -66,7 +72,7 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     }
     
     func changeChatState(state: ChatState) -> Message? {
-        guard localChatState != state else {
+        guard !isSelfChat, localChatState != state else {
             return nil;
         }
         self.localChatState = state;
@@ -114,19 +120,19 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     
     public override func createMessage(text: String, id: String, type: StanzaType) -> Message {
         let msg = super.createMessage(text: text, id: id, type: type);
-        msg.chatState = .active;
-        msg.isMarkable = true;
-        msg.messageDelivery = .request;
+        msg.chatState = isSelfChat ? nil : .active;
+        msg.isMarkable = !isSelfChat;
+        msg.messageDelivery = isSelfChat ? nil : .request;
         self.localChatState = .active;
         return msg;
     }
     
     public func canSendChatMarker() -> Bool {
-        return true;
+        return !isSelfChat;
     }
     
     public func sendChatMarker(_ marker: Message.ChatMarkers, andDeliveryReceipt receipt: Bool) {
-        guard Settings.confirmMessages && options.confirmMessages else {
+        guard !isSelfChat, Settings.confirmMessages && options.confirmMessages else {
             return;
         }
         
@@ -226,7 +232,7 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
         }
         message.lastMessageCorrectionId = correctedMessageOriginId;
         
-        if #available(iOS 15.0, *) {
+        if #available(iOS 15.0, *), !isSelfChat {
             let sender = INPerson(personHandle: INPersonHandle(value: account.stringValue, type: .unknown), nameComponents: nil, displayName: AccountManager.getAccount(for: self.account)?.nickname, image: AvatarManager.instance.avatar(for: self.account, on: self.account)?.inImage(), contactIdentifier: nil, customIdentifier: account.stringValue, isMe: true, suggestionType: .instantMessageAddress);
             let recipient = INPerson(personHandle: INPersonHandle(value: jid.stringValue, type: .unknown), nameComponents: nil, displayName: self.displayName, image: AvatarManager.instance.avatar(for: self.jid, on: self.account)?.inImage(), contactIdentifier: nil, customIdentifier: jid.stringValue, isMe: false, suggestionType: .instantMessageAddress);
             let intent = INSendMessageIntent(recipients: [recipient], outgoingMessageType: .outgoingMessageText, content: nil, speakableGroupName: nil, conversationIdentifier: "account=\(account.stringValue)|sender=\(jid.stringValue)", serviceName: "Blabber", sender: sender, attachments: nil);

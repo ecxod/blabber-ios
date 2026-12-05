@@ -107,7 +107,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         
         let locationButton = UIButton(type: .custom);
         locationButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4);
-        locationButton.setImage(BlabberIconStyle.image(systemName: "location"), for: .normal);
+        locationButton.setImage(BlabberIconStyle.image(systemName: "mappin.and.ellipse"), for: .normal);
         locationButton.contentMode = .scaleToFill;
         locationButton.tintColor = UIColor(named: "tintColor");
         locationButton.addTarget(self, action: #selector(shareLocation(_:)), for: .touchUpInside);

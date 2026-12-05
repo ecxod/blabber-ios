@@ -25,9 +25,9 @@ import Martin
 class SiskinPushNotificationsModuleProvider: SiskinPushNotificationsModuleProviderProtocol {
     
     func mutedChats(for context: Context) -> [BareJID] {
-        return DBChatStore.instance.chats(for: context).filter({ $0.options.notifications == .none }).map({ $0.jid }).sorted { (j1, j2) -> Bool in
-            return j1.stringValue.compare(j2.stringValue) == .orderedAscending;
-        }
+        var muted = Set(DBChatStore.instance.chats(for: context).filter({ $0.notifications == .none }).map({ $0.jid }));
+        muted.insert(context.userBareJid);
+        return muted.sorted { $0.stringValue < $1.stringValue };
     }
     
     func groupchatFilterRules(for context: Context) -> [TigasePushNotificationsModule.GroupchatFilter.Rule] {

@@ -37,15 +37,10 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
         
         availabilityFilterSelector = UISegmentedControl(items: [NSLocalizedString("All", comment: "filter scope"), NSLocalizedString("Available", comment: "filter scope")]);
         navigationItem.title = NSLocalizedString("Chats", comment: "main header title");
-        let titleLabel = UILabel();
-        titleLabel.text = navigationItem.title;
-        titleLabel.font = UIFont.preferredFont(forTextStyle: .headline);
-        titleLabel.adjustsFontForContentSizeCategory = true;
-        titleLabel.textColor = BlabberHeaderStyle.foreground;
-        titleLabel.accessibilityTraits = .header;
-        titleLabel.accessibilityIdentifier = "rosterChatsHeaderTitle";
-        titleLabel.sizeToFit();
-        navigationItem.leftBarButtonItem = UIBarButtonItem(customView: titleLabel);
+        let settingsButton = UIBarButtonItem(image: BlabberIconStyle.image(systemName: "gear"), style: .plain, target: self, action: #selector(openContactListSettings));
+        settingsButton.accessibilityLabel = NSLocalizedString("Contacts settings", comment: "contact list settings");
+        settingsButton.accessibilityIdentifier = "rosterSettingsButton";
+        navigationItem.leftBarButtonItem = settingsButton;
         navigationItem.titleView = availabilityFilterSelector;
         if let selector = availabilityFilterSelector {
             Settings.$rosterAvailableOnly.map({ $0 ? 1 : 0 }).receive(on: DispatchQueue.main).assign(to: \.selectedSegmentIndex, on: selector).store(in: &cancellables);
@@ -63,6 +58,12 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
         animate();
     }
     
+    @objc private func openContactListSettings() {
+        let controller = UIStoryboard(name: "Settings", bundle: nil).instantiateViewController(withIdentifier: "ContactsSettingsViewController");
+        controller.hidesBottomBarWhenPushed = true;
+        navigationController?.pushViewController(controller, animated: true);
+    }
+
     private func animate() {
         guard let coordinator = self.transitionCoordinator else {
             return;

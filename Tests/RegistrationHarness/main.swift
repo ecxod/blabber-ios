@@ -26,7 +26,7 @@ func task(_ client: XMPPClient, validator: ((SecTrust) -> Bool)?) -> InBandRegis
 
 // Reproduce build 19 with the actual library: task initialization discards the
 // preconfigured network options and switches to the legacy default validator.
-let legacy = CaptureLegacyClient();
+let legacy = CaptureLegacyClient(eventBus: nil);
 legacy.connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self) { options in
     options.connectionDetails = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
     options.networkProcessorProviders.append(NoNetworkTLSProvider());

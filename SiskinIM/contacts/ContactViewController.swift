@@ -99,7 +99,7 @@ class ContactViewController: UITableViewController {
     func reloadData() {
         var sections: [Sections] = [.basic];
         if chat != nil {
-            sections.append(.settings);
+            if chat?.isSelfChat != true { sections.append(.settings) };
             sections.append(.attachments);
             sections.append(.encryption);
         }

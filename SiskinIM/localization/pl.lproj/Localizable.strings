@@ -221,7 +221,6 @@
 "Create bookmark" = "Utwórz zakładkę";
 
 /* label for chats list new converation action */
-"Create meeting" = "Utwórz spotkanie";
 
 /* button label */
 "Create new" = "Stwórz nowe";
@@ -464,7 +463,6 @@
 "It was not possible to contact XMPP server and sign in." = "Nie udało się połączyć i zalogować do serwera XMPP.";
 
 /* alert body */
-"It was not possible to create a meeting. Server returned an error: %@" = "Nie udało się utworzyć spotkania. Serwer zwrócił błąd: %@";
 
 /* alert body */
 "It was not possible to destroy channel %@. Server returned an error: %@" = "Nie udało się zniszczyć kanału %@. Serwer zwrócił błąd: %@";
@@ -473,7 +471,6 @@
 "It was not possible to establish call" = "Nie udało się zrealizować połącznia";
 
 /* alert body */
-"It was not possible to grant selected users access to the meeting. Received an error: %@" = "Nie udało się pozwolić na dostęp do spotkania. Wystąpił błąd: %@";
 
 /* alert body */
 "It was not possible to initiate a call: %@" = "Nie udało się zainicjować połączenia: %@";
@@ -563,10 +560,8 @@
 "Medium" = "Średnia";
 
 /* alert title */
-"Meeting ended" = "Spotkanie zakończone";
 
 /* alert body */
-"Meeting has ended" = "Spotkanie zostało zakończone";
 
 /* muc error reason */
 "Membership is required to access the room" = "Członkowstwo jest wymagane aby dołączyć do pokoju.";
@@ -926,7 +921,6 @@
 "Server is blocked" = "Serwer jest zablokowany";
 
 /* alert body */
-"Server of selected account does not provide support for hosting meetings. Please select a different account." = "Serwer dla wybranego konta nie wspiera hostingu spotkań. Proszę wybrać inne konto.";
 
 /* alert body */
 "Server returned an error: %@" = "Serwer zwrócił błąd: %@";
@@ -1204,3 +1198,15 @@
 
 /* Group identity details */
 "No moderators currently visible" = "Obecnie brak widocznych moderatorów";
+
+/* Self chat notes */
+"Notes" = "Notatki";
+
+/* Self chat notes */
+"Notes to myself" = "Notatki do siebie";
+
+/* Self chat notes */
+"Add or enable an account to use Notes." = "Dodaj lub włącz konto, aby korzystać z notatek.";
+
+/* Self chat notes */
+"Notes could not be opened. Please try again." = "Nie udało się otworzyć notatek. Spróbuj ponownie.";

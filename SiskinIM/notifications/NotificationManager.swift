@@ -238,6 +238,8 @@ extension ConversationEntry {
             return false;
         }
         
+        guard conversation.account != conversation.jid else { return false };
+
         switch payload {
         case .message(let message, _):
             switch conversation.notifications {

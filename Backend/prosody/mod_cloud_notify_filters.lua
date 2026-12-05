@@ -74,6 +74,12 @@ function handle_push(event)
 	local user_name, user_host = jid.split(stanza.attr.to);
 	local sender_jid = jid.bare(stanza.attr.from);
 
+	-- Notes to our own bare JID are synchronized messages, not new incoming alerts.
+	if stanza.attr.type ~= "groupchat" and sender_jid == jid.bare(stanza.attr.to) then
+		event.reason = "Filtering: self message";
+		return true;
+	end
+
 	local known_groupchat = stanza.attr.type == "groupchat"
 		and push_info.groupchat_rules and push_info.groupchat_rules[sender_jid];
 	if push_info.filter_unknown and not known_groupchat then

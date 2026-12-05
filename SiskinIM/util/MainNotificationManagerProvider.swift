@@ -71,6 +71,7 @@ class MainNotificationManagerProvider: NotificationManagerProvider {
     }
     
     func shouldShowNotification(account: BareJID, sender jid: BareJID?, body msg: String?, completionHandler: @escaping (Bool)->Void) {
+        guard jid != account else { completionHandler(false); return };
         guard let sender = jid, let body = msg else {
             completionHandler(true);
             return;

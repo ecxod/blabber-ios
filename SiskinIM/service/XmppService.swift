@@ -63,7 +63,7 @@ open class XmppService {
     fileprivate var fetchClientsWaitingForReconnection: [BareJID] = [];
     fileprivate var fetchStart = NSDate();
         
-    let extensions: [XmppServiceExtension] = [MessageEventHandler.instance, BlockedEventHandler.instance, PresenceRosterEventHandler.instance, AvatarEventHandler.instance, MixEventHandler.instance, MucEventHandler.instance, NewFeaturesDetector.instance, PushEventHandler.instance, MeetEventHandler.instance];
+    let extensions: [XmppServiceExtension] = [MessageEventHandler.instance, BlockedEventHandler.instance, PresenceRosterEventHandler.instance, AvatarEventHandler.instance, MixEventHandler.instance, MucEventHandler.instance, NewFeaturesDetector.instance, PushEventHandler.instance];
 
     @Published
     open private(set) var applicationState: ApplicationState = .suspended;
@@ -486,7 +486,6 @@ open class XmppService {
         jingleModule.register(description: Jingle.RTP.Description.self, features: ["urn:xmpp:jingle:apps:rtp:1", "urn:xmpp:jingle:apps:rtp:audio", "urn:xmpp:jingle:apps:rtp:video"]);
         jingleModule.supportsMessageInitiation = true;
         _ = client.modulesManager.register(ExternalServiceDiscoveryModule());
-        client.modulesManager.register(MeetModule());
         _ = client.modulesManager.register(InBandRegistrationModule());
         // TODO: restore support for caching salted password
 //        ScramMechanism.setSaltedPasswordCache(AccountManager.saltedPasswordCache, sessionObject: client.sessionObject);

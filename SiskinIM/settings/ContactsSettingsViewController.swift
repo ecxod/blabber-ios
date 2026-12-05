@@ -28,6 +28,11 @@ class ContactsSettingsViewController: UITableViewController {
         [SettingsEnum.autoSubscribeOnAcceptedSubscriptionRequest, .blockedContacts],
         ];
     
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated);
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
+    }
+
     override func numberOfSections(in tableView: UITableView) -> Int {
         return tree.count;
     }

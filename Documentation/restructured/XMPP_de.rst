@@ -586,3 +586,39 @@ untrusted/expired certificates through the captured registration validator.
 The live probe retrieves only the registration form through the library's legacy
 flow using that same explicit validator; it never submits a form or creates an
 account. The signed iOS archive reuses the same resolved package checkout.
+
+
+Audio crash, personal notes and simpler navigation
+--------------------------------------------------
+
+Apple's build-19 crash report identifies an unrecognized Objective-C selector in
+``AttachmentChatTableViewCell.gestureRecognizer(_:shouldReceive:)``. Calling the
+optional UITableViewCell superclass callback is unsafe: the SDK declaration does
+not imply a runtime implementation. ``AttachmentTapInteraction`` now owns the
+attachment recognizer as a separate NSObject delegate, without that override or
+super call. Buttons and waveform controls retain their touches; ordinary media
+preview taps remain available. ``Tools/check_attachment_playback.py`` compiles a
+small simulator app using the production view, player and interaction code,
+exercises actual AAC playback/pause/resume and cross-cell coordination, and
+checks delegate ownership and nested-control hit filtering. Only database/file
+lookup is replaced by local fixtures. It does not replace physical-device testing.
+
+Chats > + > Notes to myself opens an ordinary chat addressed to the account's own
+bare JID, asking which account when needed. It retains existing history, file
+transfer and encryption behavior. The title is localized as Notes; typing states,
+receipts, calls, self-block actions and notifications are suppressed for this
+conversation. The private push filter independently rejects own-sender direct
+messages across resource parts while retaining ordinary direct-message delivery.
+The Lua probe covers both cases; ``Backend/tests/live_self_chat_probe.py`` checks
+a real TLS login and own-JID round trip with one disposable account and cleanup.
+
+The composer location control uses a map pin. The contact header's left Chats
+label is replaced by the standard-weight gear and opens the existing contact
+settings (groups, hidden group, automatic authorization and blocked contacts).
+All/Available and Name/Status filters remain directly accessible in the header.
+The settings screen retains the shared orange header style.
+
+The Tigase Meet meeting UI, managers, event handler, module registration and
+storyboard scene are removed. Standard one-to-one Jingle audio/video calls and
+MUC/MIX text groups retain their existing implementation. The upstream Martin
+package remains intact; no Meet module is registered by Blabber.

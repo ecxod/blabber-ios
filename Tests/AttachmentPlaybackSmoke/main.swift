@@ -1,0 +1,98 @@
+import UIKit
+import Foundation
+import Darwin
+
+// Only the app's database/file lookup is replaced. The player view, waveform,
+// media decoder, icon style and gesture interaction are the production sources.
+struct ConversationEntry { let id: Int }
+struct ChatAttachmentAppendix {
+    var filename: String? = "audio.m4a";
+    var filesize: Int? = nil;
+    var mimetype: String? = "audio/mp4";
+}
+final class DownloadStore {
+    static let instance = DownloadStore();
+    func url(for id: String) -> URL? { Bundle.main.url(forResource: "audio", withExtension: "m4a") }
+}
+
+final class SmokeCell: UITableViewCell {
+    let attachment = AttachmentContentView(frame: .zero);
+    var interaction: AttachmentTapInteraction!;
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier);
+        contentView.addSubview(attachment);
+        NSLayoutConstraint.activate([
+            attachment.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            attachment.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            attachment.topAnchor.constraint(equalTo: contentView.topAnchor),
+            attachment.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
+        ]);
+        interaction = AttachmentTapInteraction(on: attachment, target: self, action: #selector(openPreview));
+    }
+    required init?(coder: NSCoder) { return nil }
+    @objc private func openPreview() { SmokeApp.finish("FAIL: Audio button opened document preview") }
+}
+final class SmokeController: UITableViewController {
+    let cells = [SmokeCell(style: .default, reuseIdentifier: nil), SmokeCell(style: .default, reuseIdentifier: nil)];
+    override func viewDidLoad() {
+        super.viewDidLoad();
+        tableView.rowHeight = 130;
+        for (index, cell) in cells.enumerated() {
+            cell.attachment.set(item: ConversationEntry(id: index + 1), url: "https://xmpp.de/synthetic-audio", appendix: ChatAttachmentAppendix());
+        };
+    }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { cells.count }
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell { cells[indexPath.row] }
+}
+
+final class SmokeApp: NSObject, UIApplicationDelegate {
+    var window: UIWindow?;
+    let controller = SmokeController();
+    static func finish(_ message: String) {
+        let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("result.txt");
+        try? message.write(to: file, atomically: true, encoding: .utf8);
+        exit(message.hasPrefix("PASS") ? 0 : 1);
+    }
+    static func check(_ condition: Bool, _ message: String) {
+        if !condition { finish("FAIL: " + message) };
+    }
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        let window = UIWindow(frame: UIScreen.main.bounds);
+        window.rootViewController = controller;
+        self.window = window;
+        window.makeKeyAndVisible();
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.exercisePlayer() };
+        return true;
+    }
+    private func findButton(in view: UIView) -> UIButton? {
+        if let button = view as? UIButton, button.accessibilityIdentifier == "attachmentAudioPlayPause" { return button };
+        for child in view.subviews { if let button = findButton(in: child) { return button } };
+        return nil;
+    }
+    private func exercisePlayer() {
+        let first = controller.cells[0];
+        let second = controller.cells[1];
+        guard let play1 = findButton(in: first), let play2 = findButton(in: second) else { Self.finish("FAIL: Missing production play controls"); return };
+        Self.check((first.interaction.recognizer.delegate as AnyObject?) === first.interaction, "Attachment must use its own delegate");
+        Self.check((first.interaction.recognizer.delegate as AnyObject?) !== first, "Table cell must not be the attachment delegate");
+        let selector = NSSelectorFromString("gestureRecognizer:shouldReceiveTouch:");
+        Self.check(first.interaction.responds(to: selector), "Dedicated callback must exist at runtime");
+        Self.check(!AttachmentTapInteraction.acceptsTouch(on: play1), "Play control must retain its touch");
+        Self.check(!AttachmentTapInteraction.acceptsTouch(on: play1.imageView), "Play icon's nested view must retain its touch");
+        Self.check(AttachmentTapInteraction.acceptsTouch(on: first.attachment), "Media preview must still accept ordinary taps");
+        play1.sendActions(for: .touchUpInside);
+        Self.check(play1.accessibilityLabel == "Pause", "Native audio playback did not start");
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            play1.sendActions(for: .touchUpInside);
+            Self.check(play1.accessibilityLabel == "Listen", "Pause did not update the control");
+            play1.sendActions(for: .touchUpInside);
+            Self.check(play1.accessibilityLabel == "Pause", "Resume failed");
+            play2.sendActions(for: .touchUpInside);
+            Self.check(play2.accessibilityLabel == "Pause", "Second attachment did not start");
+            Self.check(play1.accessibilityLabel == "Listen", "Starting another attachment must pause the first");
+            second.attachment.prepareForReuse();
+            Self.finish("PASS: UIKit delegate exists independently of UITableViewCell; controls retain touches; production AAC player starts, pauses, resumes and coordinates cell reuse");
+        };
+    }
+}
+UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(SmokeApp.self));

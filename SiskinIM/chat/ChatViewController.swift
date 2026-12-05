@@ -70,7 +70,7 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
         
-        if CallManager.isAvailable {
+        if CallManager.isAvailable && !chat.isSelfChat {
             var buttons: [UIBarButtonItem] = [];
             buttons.append(self.smallBarButtinItem(image: BlabberIconStyle.image(systemName: "video.fill")!, action: #selector(self.videoCall)));
             buttons.append(self.smallBarButtinItem(image: BlabberIconStyle.image(systemName: "phone.fill")!, action: #selector(self.audioCall)));

@@ -906,7 +906,7 @@
         <!--Contact settings-->
         <scene sceneID="SeY-ca-Tm6">
             <objects>
-                <tableViewController title="Contacts settings" id="xRS-v5-T5C" userLabel="Contact settings" customClass="ContactsSettingsViewController" customModule="Siskin" customModuleProvider="target" sceneMemberID="viewController">
+                <tableViewController storyboardIdentifier="ContactsSettingsViewController" title="Contacts settings" id="xRS-v5-T5C" userLabel="Contact settings" customClass="ContactsSettingsViewController" customModule="Siskin" customModuleProvider="target" sceneMemberID="viewController">
                     <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="grouped" separatorStyle="default" rowHeight="44" sectionHeaderHeight="18" sectionFooterHeight="18" id="pYh-qv-SxN">
                         <rect key="frame" x="0.0" y="0.0" width="414" height="896"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>

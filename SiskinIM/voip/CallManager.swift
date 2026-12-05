@@ -113,23 +113,6 @@ class CallManager: NSObject, CXProviderDelegate {
                 completionHandler(.failure(XMPPError.conflict("Call already registered!")));
                 return;
             }
-            if let c = call as? Call {
-                if let meet = self.activeCalls.compactMap({ m -> Meet? in
-                    guard m.account == c.account && m.jid == c.jid, let meet = m as? Meet else {
-                        return nil;
-                    }
-                    return meet;
-                }).first {
-                    // we have found a meet for this account-jid pair..
-                    self.dispatcher.sync {
-                        c.ringing();
-                    }
-                    meet.setIncomingCall(c);
-                    completionHandler(.success(Void()));
-                    return;
-                }
-            }
-            
             if #available(iOS 15.0, *) {
                 let sender = INPerson(personHandle: INPersonHandle(value: call.jid.stringValue, type: .unknown), nameComponents: nil, displayName: call.name, image: AvatarManager.instance.avatar(for: call.jid, on: call.account)?.inImage(), contactIdentifier: nil, customIdentifier: call.jid.stringValue, isMe: false, suggestionType: .instantMessageAddress);
                 let intent = INStartCallIntent(callRecordFilter: nil, callRecordToCallBack: nil, audioRoute: .unknown, destinationType: .unknown, contacts: [sender], callCapability: AVCaptureDevice.authorizationStatus(for: .video) == .authorized && call.media.contains(.video) ? .videoCall : .audioCall)

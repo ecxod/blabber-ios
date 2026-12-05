@@ -1,4 +1,4 @@
-# Siskin IM for XMPP.de
+# Blabber — XMPP.de Messenger for iOS
 
 An iPhone and iPad XMPP client based on Siskin IM by Tigase, Inc., restricted to
 the XMPP.de infrastructure.
@@ -25,10 +25,11 @@ connections to Tigase. Upstream libraries are fetched from GitHub during builds.
 
 ## Builds and releases
 
-[GitHub Actions](https://github.com/ecxod/siskin-im/actions) checks the deployment
-policy and builds the app and extensions for the iOS Simulator. Successful pushes
-to master produce a [source release](https://github.com/ecxod/siskin-im/releases).
-These releases do not contain a signed, installable iPhone app.
+[GitHub Actions](https://github.com/ecxod/siskin-im/actions) runs checks and creates
+signed iPhone archives only for `ios-build-*` tags (or an explicit manual run).
+Pushing to master does not start a second build. Pull requests also compile the
+iOS Simulator app. Signed [releases](https://github.com/ecxod/siskin-im/releases)
+include the IPA and its SHA-256 checksum; `source-release-*` tags run source checks.
 
 The [private push gateway](Backend/README.rst) is deployed on obsi using our own
 APNs credentials. Device/TestFlight distribution still requires signing with our

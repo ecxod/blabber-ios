@@ -1,0 +1,82 @@
+"""Run the production attachment player/gesture components in an iOS Simulator.
+
+A small standalone app avoids compiling a second full copy of Blabber. It uses
+synthetic audio, and replaces only database/file lookup with fixture models.
+"""
+import json
+import os
+from pathlib import Path
+import platform
+import plistlib
+import re
+import shutil
+import subprocess
+import time
+
+
+def run(args, **kwargs):
+    return subprocess.run(args, check=True, timeout=180, **kwargs)
+
+
+root = Path(__file__).resolve().parents[1]
+output = Path(os.environ['RUNNER_TEMP']) / 'attachment-playback-smoke'
+app = output / 'AttachmentPlaybackSmoke.app'
+app.mkdir(parents=True, exist_ok=True)
+sdk = subprocess.check_output(['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path'], text=True).strip()
+arch = platform.machine()
+if arch not in {'x86_64', 'arm64'}:
+    raise SystemExit('Unsupported simulator host architecture')
+sources = [
+    'Tests/AttachmentPlaybackSmoke/main.swift',
+    'SiskinIM/conversation/AttachmentTapInteraction.swift',
+    'SiskinIM/conversation/AttachmentContentView.swift',
+    'SiskinIM/conversation/AttachmentMediaKind.swift',
+    'SiskinIM/conversation/AttachmentPreviewLoader.swift',
+    'SiskinIM/chat/VoiceRecordingState.swift',
+    'SiskinIM/ui/BlabberIconStyle.swift',
+]
+run(['xcrun', '--sdk', 'iphonesimulator', 'swiftc', '-swift-version', '5', '-sdk', sdk,
+     '-target', arch + '-apple-ios13.0-simulator', '-module-name', 'AttachmentPlaybackSmoke',
+     *[str(root / name) for name in sources], '-o', str(app / 'AttachmentPlaybackSmoke')])
+bundle = 'de.xmpp.siskin.attachment-smoke'
+(app / 'Info.plist').write_bytes(plistlib.dumps({
+    'CFBundleIdentifier': bundle, 'CFBundleExecutable': 'AttachmentPlaybackSmoke',
+    'CFBundleName': 'AttachmentPlaybackSmoke', 'CFBundleVersion': '1',
+    'CFBundleShortVersionString': '1.0', 'CFBundlePackageType': 'APPL',
+    'MinimumOSVersion': '13.0', 'LSRequiresIPhoneOS': True, 'UIDeviceFamily': [1],
+}))
+shutil.copyfile(root / 'Tests/fixtures/chat-media/quiet-loud.m4a', app / 'audio.m4a')
+run(['codesign', '--force', '--sign', '-', str(app)])
+devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))['devices']
+candidates = [(runtime, d) for runtime, entries in devices.items() for d in entries
+              if 'iOS' in runtime and d.get('isAvailable') and 'iPhone' in d['name']]
+if not candidates:
+    raise SystemExit('No installed iPhone simulator runtime')
+runtime, device = max(candidates, key=lambda pair: tuple(map(int, re.findall(r'\d+', pair[0]))))
+identifier = device['udid']
+started_here = device['state'] != 'Booted'
+try:
+    if started_here:
+        run(['xcrun', 'simctl', 'boot', identifier])
+    run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'])
+    run(['xcrun', 'simctl', 'install', identifier, str(app)])
+    data = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
+    result = data / 'Documents' / 'result.txt'
+    result.unlink(missing_ok=True)
+    run(['xcrun', 'simctl', 'launch', identifier, bundle])
+    for _ in range(60):
+        if result.exists():
+            message = result.read_text()
+            if not message.startswith('PASS:'):
+                raise SystemExit(message)
+            print(message, flush=True)
+            break
+        time.sleep(1)
+    else:
+        subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '1m',
+                        '--predicate', 'process == "AttachmentPlaybackSmoke"'], timeout=30)
+        raise SystemExit('Attachment playback runtime test failed or timed out')
+finally:
+    subprocess.run(['xcrun', 'simctl', 'terminate', identifier, bundle], capture_output=True, timeout=20)
+    if started_here:
+        subprocess.run(['xcrun', 'simctl', 'shutdown', identifier], capture_output=True, timeout=30)
