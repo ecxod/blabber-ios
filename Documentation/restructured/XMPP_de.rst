@@ -484,3 +484,50 @@ actual microphone, speaker and finger interaction still require device testing.
 Build 14 was already running when the recording problem was reported. It is
 retained as an intermediate artifact; the following device build includes this
 fix together with the certificate, group push and interface changes.
+
+
+In-chat media previews
+----------------------
+
+Downloaded/decrypted attachments now use ``AttachmentContentView`` rather than
+Link Presentation's local-file link cards. Photos are downsampled locally through
+ImageIO (including EXIF orientation); videos receive an AVAssetImageGenerator
+standstill frame with preferred rotation, a play overlay and duration. One tap
+opens the original through the native document preview; file sharing/deletion
+remain in the context menu. Existing download/contact/size preferences remain.
+``DownloadStore.FILE_AVAILABLE`` refreshes the matching visible row after an
+outgoing original or downloaded file becomes available; dangling links no longer
+pretend that an absent file exists.
+
+Audio attachments show a 56 point play/pause button beside a 48-bin waveform
+computed from decoded PCM samples through AVAssetReader. Both PCM and AAC are
+tested against a known quiet/loud signal. Playback colors the waveform, displays
+elapsed/total time and can pause/resume. Tapping the waveform also toggles playback.
+Starting a second attachment pauses the first; starting the recorder also pauses
+inline playback so it cannot be recorded into the voice message. Cell reuse, leaving the view,
+completion and audio interruption release playback safely.
+
+Preview generation is cancellable on cell reuse, runs on two background workers,
+uses a 32 MiB/128-entry memory cache and limits photo/video thumbnails to 1024
+pixels. Only local files are accepted; no remote preview service is contacted.
+The macOS regression check decodes synthetic rotated JPEG, H.264 video, WAV and
+AAC fixtures and verifies thumbnails, actual signal shape, cancellation and safe
+failure for corrupt input. Device verification of the full chat UI remains required.
+
+Build 15 passed before this additional media request was complete. The subsequent
+signed archive combines media previews with all preceding requested fixes.
+
+
+Group identity details
+-----------------------
+
+MUC properties now include selectable Group JID, Owner JIDs and the JIDs of
+currently present moderators. Owners are requested through the existing XEP-0045
+affiliation-list API; the list includes offline owners when the server permits it.
+The occupants publisher keeps current moderator roles/JIDs updated. Real JIDs
+are displayed without resource parts. Visible owner identities remain available
+when a complete owner-list request is denied; the UI explicitly labels that list
+as incomplete. Hidden moderator JIDs are marked as hidden by the room, never
+replaced with room/nick addresses or guessed from nicknames. No room privacy or
+membership rules are changed. Text is selectable for copying, with stable
+accessibility identifiers and a footer that adapts to width and list length.

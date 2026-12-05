@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BA12C0DE2026120500000015 /* AttachmentContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000014 /* AttachmentContentView.swift */; };
+		BA12C0DE2026120500000013 /* AttachmentPreviewLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000012 /* AttachmentPreviewLoader.swift */; };
+		BA12C0DE2026120500000011 /* AttachmentMediaKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000010 /* AttachmentMediaKind.swift */; };
 		89EDD33B507443918AF3AA7A /* GroupNotificationPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E71814C372B4B01A5DF7D58 /* GroupNotificationPreference.swift */; };
 		F7C7B126D8094D84AA0D3AC6 /* BlabberIconStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0822A6D5F58B41A2AF0894AE /* BlabberIconStyle.swift */; };
 		50925F44103D469A8E1B8D7B /* BlabberHeaderStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472DE52E7FFC45CDA86C8C19 /* BlabberHeaderStyle.swift */; };
@@ -343,6 +346,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BA12C0DE2026120500000014 /* AttachmentContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentContentView.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120500000012 /* AttachmentPreviewLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentPreviewLoader.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120500000010 /* AttachmentMediaKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentMediaKind.swift; sourceTree = "<group>"; };
 		0E71814C372B4B01A5DF7D58 /* GroupNotificationPreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupNotificationPreference.swift; sourceTree = "<group>"; };
 		0822A6D5F58B41A2AF0894AE /* BlabberIconStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlabberIconStyle.swift; sourceTree = "<group>"; };
 		472DE52E7FFC45CDA86C8C19 /* BlabberHeaderStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlabberHeaderStyle.swift; sourceTree = "<group>"; };
@@ -761,6 +767,9 @@
 				FE507A001CDB7B3B001A015C /* ChatTableViewCell.swift */,
 				FE7D293523BB5E0A001A877D /* LinkPreviewChatTableViewCell.swift */,
 				FECEF29C23B7C36F007EC323 /* AttachmentChatTableViewCell.swift */,
+				BA12C0DE2026120500000014 /* AttachmentContentView.swift */,
+				BA12C0DE2026120500000012 /* AttachmentPreviewLoader.swift */,
+				BA12C0DE2026120500000010 /* AttachmentMediaKind.swift */,
 				FE2332E0242CCDB400008ED4 /* InvitationChatTableViewCell.swift */,
 				FEDE00C8266CEF270019CC1C /* ChatTableViewMarkerCell.swift */,
 				FEA6DCBB271A01770079DBEC /* LocationChatTableViewCell.swift */,
@@ -1680,6 +1689,9 @@
 				BA12C0DE2026120500000004 /* VoiceRecordingState.swift in Sources */,
 				FE9D4DA526C1375300DD295A /* InviteToMeetingViewController.swift in Sources */,
 				FECEF29E23B7C390007EC323 /* AttachmentChatTableViewCell.swift in Sources */,
+				BA12C0DE2026120500000015 /* AttachmentContentView.swift in Sources */,
+				BA12C0DE2026120500000013 /* AttachmentPreviewLoader.swift in Sources */,
+				BA12C0DE2026120500000011 /* AttachmentMediaKind.swift in Sources */,
 				FED353892270C1D000B69C53 /* DBOMEMOStore.swift in Sources */,
 				FE8DD9C5221B153A0090F5AA /* InviteViewController.swift in Sources */,
 				FEB5EC9D1F6AE448007FE0E7 /* BaseChatViewControllerWithDataSourceContextMenuAndToolbar.swift in Sources */,

@@ -53,6 +53,8 @@ jobs:
         run: bash Tools/check_apple_sdk.sh
       - name: Test deployment restrictions
         run: |
+          swiftc -swift-version 5 SiskinIM/conversation/AttachmentMediaKind.swift SiskinIM/conversation/AttachmentPreviewLoader.swift Tests/AttachmentPreviewTests.swift -o "$RUNNER_TEMP/attachment-preview-tests"
+          "$RUNNER_TEMP/attachment-preview-tests"
           swiftc -swift-version 5 SiskinIM/chat/VoiceRecordingState.swift Tests/VoiceRecordingStateTests.swift -o "$RUNNER_TEMP/voice-recording-tests"
           "$RUNNER_TEMP/voice-recording-tests"
           swiftc -swift-version 5 Shared/util/crypto/TLSServerTrust.swift Tests/TLSServerTrustTests.swift -o "$RUNNER_TEMP/tls-server-trust-tests"
@@ -110,6 +112,8 @@ jobs:
         run: |
           swiftc -swift-version 5 Shared/notifications/ConversationNotifications.swift Shared/notifications/GroupNotificationPreference.swift Tests/GroupNotificationPreferenceTests.swift -o "$RUNNER_TEMP/group-notification-tests"
           "$RUNNER_TEMP/group-notification-tests"
+          swiftc -swift-version 5 SiskinIM/conversation/AttachmentMediaKind.swift SiskinIM/conversation/AttachmentPreviewLoader.swift Tests/AttachmentPreviewTests.swift -o "$RUNNER_TEMP/attachment-preview-tests"
+          "$RUNNER_TEMP/attachment-preview-tests"
           swiftc -swift-version 5 SiskinIM/chat/VoiceRecordingState.swift Tests/VoiceRecordingStateTests.swift -o "$RUNNER_TEMP/voice-recording-tests"
           "$RUNNER_TEMP/voice-recording-tests"
           swiftc -swift-version 5 Shared/util/crypto/TLSServerTrust.swift Tests/TLSServerTrustTests.swift -o "$RUNNER_TEMP/tls-server-trust-tests"

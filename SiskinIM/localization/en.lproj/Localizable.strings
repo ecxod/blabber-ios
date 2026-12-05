@@ -1196,3 +1196,33 @@
 
 /* Voice recording controls */
 "The voice message could not be recorded or played. Please try again." = "The voice message could not be recorded or played. Please try again.";
+
+/* Attachment preview accessibility */
+"Photo preview" = "Photo preview";
+
+/* Attachment preview accessibility */
+"Video preview" = "Video preview";
+
+/* Attachment preview accessibility */
+"Audio waveform" = "Audio waveform";
+
+/* Group identity details */
+"Group JID" = "Group JID";
+
+/* Group identity details */
+"Owner JIDs" = "Owner JIDs";
+
+/* Group identity details */
+"Moderator JIDs (present)" = "Moderator JIDs (present)";
+
+/* Group identity details */
+"Not provided by server" = "Not provided by server";
+
+/* Group identity details */
+"The server has not made the complete owner list available." = "The server has not made the complete owner list available.";
+
+/* Group identity details */
+"%@ — JID hidden by room" = "%@ — JID hidden by room";
+
+/* Group identity details */
+"No moderators currently visible" = "No moderators currently visible";

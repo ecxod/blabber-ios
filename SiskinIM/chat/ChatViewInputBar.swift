@@ -327,6 +327,7 @@ class VoiceRecordingView: UIView, AVAudioRecorderDelegate, AVAudioPlayerDelegate
         configure(closeBtn, symbol: "xmark", title: NSLocalizedString("Cancel", comment: "voice message button"));
         configure(sendBtn, symbol: "paperplane.fill", title: NSLocalizedString("Send", comment: "voice message button"));
         NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)), name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance());
+        NotificationCenter.default.addObserver(self, selector: #selector(otherAudioWillBegin(_:)), name: .blabberAudioWillBegin, object: nil);
         updateActionButton();
     }
 
@@ -407,6 +408,7 @@ class VoiceRecordingView: UIView, AVAudioRecorderDelegate, AVAudioPlayerDelegate
     }
 
     private func startRecordingInt() {
+        NotificationCenter.default.post(name: .blabberAudioWillBegin, object: self);
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".m4a");
         fileUrl = url;
         do {
@@ -445,6 +447,7 @@ class VoiceRecordingView: UIView, AVAudioRecorderDelegate, AVAudioPlayerDelegate
 
     func startPlaying() {
         guard let url = fileUrl, session.phase == .stopped else { return };
+        NotificationCenter.default.post(name: .blabberAudioWillBegin, object: self);
         do {
             let audioSession = AVAudioSession.sharedInstance();
             try audioSession.setCategory(.playback, mode: .default);
@@ -475,6 +478,12 @@ class VoiceRecordingView: UIView, AVAudioRecorderDelegate, AVAudioPlayerDelegate
         guard ownsAudioSession else { return };
         ownsAudioSession = false;
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation);
+    }
+
+    @objc private func otherAudioWillBegin(_ notification: Notification) {
+        guard (notification.object as AnyObject?) !== self else { return };
+        stopRecording();
+        stopPlaying();
     }
 
     @objc private func audioInterrupted(_ notification: Notification) {

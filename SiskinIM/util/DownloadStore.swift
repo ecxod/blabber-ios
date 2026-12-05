@@ -26,6 +26,7 @@ import Martin
 class DownloadStore {
     
     static let instance = DownloadStore();
+    static let FILE_AVAILABLE = Notification.Name("BlabberAttachmentFileAvailable");
 
     fileprivate let queue = DispatchQueue(label: "download_store_queue");
 
@@ -87,7 +88,13 @@ class DownloadStore {
             try! FileManager.default.createSymbolicLink(at: fileDir.appendingPathComponent(id), withDestinationURL: fileDir.appendingPathComponent(filename));
         }
         
-        return fileDir.appendingPathComponent(filename);
+        let storedURL = fileDir.appendingPathComponent(filename);
+        if FileManager.default.fileExists(atPath: storedURL.path) {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: DownloadStore.FILE_AVAILABLE, object: id);
+            };
+        };
+        return storedURL;
     }
     
     func url(for id: String) -> URL? {
@@ -99,7 +106,8 @@ class DownloadStore {
         
         let filename = URL(fileURLWithPath: filePath).lastPathComponent;
         
-        return diskCacheUrl.appendingPathComponent(id, isDirectory: true).appendingPathComponent(filename);
+        let url = diskCacheUrl.appendingPathComponent(id, isDirectory: true).appendingPathComponent(filename);
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil;
     }
             
     func deleteFile(for id: String) {

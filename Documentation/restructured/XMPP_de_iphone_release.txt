@@ -35,3 +35,12 @@ Voice messages: large, labeled Cancel / Stop-Listen / Send buttons (minimum
 64 point targets). Fix stopping subsequent recordings, stale permission callbacks,
 preview completion, interrupted sessions and discarded temporary-file cleanup.
 Please test two consecutive recordings, stop, listen, cancel and send on a device.
+
+Chat attachments: inline photo previews, video standstill frames with play overlay,
+and audio play/pause plus a waveform derived from the actual recording. Refresh
+sent-media rows as soon as the local file is stored. Generate previews locally
+with bounded image size/cache; keep existing download and privacy preferences.
+
+Group properties: selectable real group JID, owner JIDs and currently present
+moderator JIDs. Respect room anonymity and server permissions; clearly label
+hidden addresses or unavailable complete lists.

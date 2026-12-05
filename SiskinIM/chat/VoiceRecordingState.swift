@@ -42,3 +42,9 @@ struct VoiceRecordingState {
         phase = .idle;
     }
 }
+
+// Coordinate our inline player and recorder before either activates the shared
+// audio session, so preview audio cannot continue into a new voice recording.
+extension Notification.Name {
+    static let blabberAudioWillBegin = Notification.Name("BlabberAudioWillBegin");
+}

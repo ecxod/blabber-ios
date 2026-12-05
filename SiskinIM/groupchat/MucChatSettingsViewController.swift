@@ -41,6 +41,127 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
     private var canEditVCard: Bool = false;
     
     private var cancellables: Set<AnyCancellable> = [];
+    private let identityFooter = UIView();
+    private let groupJIDText = UITextView();
+    private let ownerJIDsText = UITextView();
+    private let moderatorJIDsText = UITextView();
+    private var ownerJIDs: [String]?;
+    private var ownerRequestFinished = false;
+    private var identityRequest = UUID();
+
+    override func viewDidLoad() {
+        super.viewDidLoad();
+        setupIdentityFooter();
+    }
+
+    private func setupIdentityFooter() {
+        let stack = UIStackView();
+        stack.translatesAutoresizingMaskIntoConstraints = false;
+        stack.axis = .vertical;
+        stack.spacing = 10;
+        identityFooter.addSubview(stack);
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: identityFooter.leadingAnchor, constant: 20),
+            stack.trailingAnchor.constraint(equalTo: identityFooter.trailingAnchor, constant: -20),
+            stack.topAnchor.constraint(equalTo: identityFooter.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(equalTo: identityFooter.bottomAnchor, constant: -20)
+        ]);
+        let fields: [(String, UITextView, String)] = [
+            ("Group JID", groupJIDText, "groupJIDValue"),
+            ("Owner JIDs", ownerJIDsText, "groupOwnerJIDs"),
+            ("Moderator JIDs (present)", moderatorJIDsText, "groupModeratorJIDs")
+        ];
+        for (title, value, identifier) in fields {
+            let heading = UILabel();
+            heading.font = .preferredFont(forTextStyle: .headline);
+            heading.text = NSLocalizedString(title, comment: "group address heading");
+            heading.numberOfLines = 0;
+            stack.addArrangedSubview(heading);
+            value.backgroundColor = .clear;
+            value.isEditable = false;
+            value.isSelectable = true;
+            value.isScrollEnabled = false;
+            value.textContainerInset = .zero;
+            value.textContainer.lineFragmentPadding = 0;
+            value.font = .monospacedSystemFont(ofSize: 14, weight: .regular);
+            value.textColor = .label;
+            value.accessibilityIdentifier = identifier;
+            value.accessibilityLabel = heading.text;
+            stack.addArrangedSubview(value);
+        };
+        identityFooter.frame = CGRect(x: 0, y: 0, width: tableView.bounds.width, height: 1);
+        tableView.tableFooterView = identityFooter;
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews();
+        resizeIdentityFooter();
+    }
+
+    private func resizeIdentityFooter() {
+        guard tableView.bounds.width > 0 else { return };
+        let height = ceil(identityFooter.systemLayoutSizeFitting(
+            CGSize(width: tableView.bounds.width, height: 0),
+            withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel).height);
+        if identityFooter.frame.height != height || identityFooter.frame.width != tableView.bounds.width {
+            identityFooter.frame.size = CGSize(width: tableView.bounds.width, height: height);
+            tableView.tableFooterView = identityFooter;
+        };
+    }
+
+    private func fetchOwnerJIDs() {
+        guard room.state == .joined, let muc = room.context?.module(.muc) else {
+            ownerRequestFinished = true;
+            updateIdentityDetails();
+            return;
+        };
+        let request = UUID();
+        identityRequest = request;
+        ownerRequestFinished = false;
+        updateIdentityDetails();
+        muc.getRoomAffiliations(from: room, with: .owner, completionHandler: { [weak self] result in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.identityRequest == request else { return };
+                self.ownerRequestFinished = true;
+                switch result {
+                case .success(let owners):
+                    self.ownerJIDs = Array(Set(owners.map { $0.jid.bareJid.stringValue })).sorted();
+                case .failure:
+                    self.ownerJIDs = nil;
+                };
+                self.updateIdentityDetails();
+            };
+        });
+    }
+
+    private func updateIdentityDetails() {
+        groupJIDText.text = room.jid.stringValue;
+        let occupants = room.occupants;
+        if let owners = ownerJIDs {
+            ownerJIDsText.text = owners.isEmpty
+                ? NSLocalizedString("Not provided by server", comment: "group addresses unavailable")
+                : owners.joined(separator: "\n");
+        } else {
+            var visibleOwners = Set(occupants.filter { $0.affiliation == .owner }.compactMap { $0.jid?.bareJid.stringValue });
+            if room.affiliation == .owner { visibleOwners.insert(room.account.stringValue) };
+            let status = NSLocalizedString(ownerRequestFinished
+                ? "The server has not made the complete owner list available."
+                : "Loading…", comment: "group owner list status");
+            ownerJIDsText.text = (visibleOwners.sorted() + [status]).joined(separator: "\n");
+        };
+        let moderators = occupants.filter { $0.role == .moderator };
+        let rows = moderators.map { occupant -> String in
+            if let jid = occupant.jid { return jid.bareJid.stringValue };
+            if occupant.nickname == room.nickname { return room.account.stringValue };
+            return String.localizedStringWithFormat(NSLocalizedString("%@ — JID hidden by room", comment: "anonymous group moderator"), occupant.nickname);
+        };
+        moderatorJIDsText.text = rows.isEmpty
+            ? NSLocalizedString("No moderators currently visible", comment: "group moderators unavailable")
+            : Array(Set(rows)).sorted().joined(separator: "\n");
+        view.setNeedsLayout();
+    }
+
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
@@ -63,7 +184,16 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         room.optionsPublisher.map({ $0.encryption?.description ?? NSLocalizedString("Default", comment: "encryption setting value") }).receive(on: DispatchQueue.main).assign(to: \.text, on: encryptionField).store(in: &cancellables);
         room.optionsPublisher.map({ MucChatSettingsViewController.labelFor(conversationNotification: $0.notifications) }).receive(on: DispatchQueue.main).assign(to: \.text, on: notificationsField).store(in: &cancellables);
         refresh();
-        
+        ownerJIDs = nil;
+        fetchOwnerJIDs();
+        room.occupantsPublisher.receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] _ in
+            self?.updateIdentityDetails();
+        }).store(in: &cancellables);
+        room.$affiliation.removeDuplicates().dropFirst().receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] _ in
+            self?.ownerJIDs = nil;
+            self?.fetchOwnerJIDs();
+        }).store(in: &cancellables);
+
         if #available(iOS 14.0, *) {
             if let pepBookmarksModule = room.context?.module(.pepBookmarks) {
                 room.$affiliation.map({ $0 == .admin || $0 == .owner }).combineLatest($canEditVCard, pepBookmarksModule.$currentBookmarks).receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] (value, canEditVCard, bookmarks) in
@@ -125,6 +255,7 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
     }
     
     override func viewDidDisappear(_ animated: Bool) {
+        identityRequest = UUID();
         cancellables.removeAll();
         super.viewDidDisappear(animated);
     }
