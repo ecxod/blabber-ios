@@ -1,39 +1,11 @@
-Blabber: configurable group notifications using our own push service.
+Blabber: fix the remaining new-account certificate warning.
 
-- Settings > Notifications > Groups: All messages, Only mentions (default), Off.
-- Preserve individual group overrides and add Use app setting to inherit again.
-- Keep direct messages on their existing Always default and preserve mutes.
-- Renew push rules when the default or group list changes; include explicit
-  never rules for muted groups.
-- Add group mention reference metadata for filtering with OMEMO.
-- Enable reviewed MUC offline delivery on muc.xmpp.de and fix known-room
-  filtering through push.xmpp.de, with preference/privacy and live crypto tests.
+The registration library replaced our configured network connector before login,
+bypassing the preceding TLS fix. Restore the own xmpp.de:5223 network connector
+on every registration attempt/retry and pass an explicit server/hostname validator.
+Keep certificate verification active; valid certificates need no manual exception.
 
-This signed build also contains the Blabber name, artwork, orange headers,
-right/green and left/gray chat bubbles, consistent icons and larger finger
-targets from the preceding UI archive. Credentials stay outside the repository.
-
-Fix account creation rejecting the valid xmpp.de certificate: verify TLS server
-authentication and hostname with Apple system trust; retain expiration and
-untrusted-chain checks. Correct certificate-buffer and peer-chain ownership.
-
-Voice messages: large, labeled Cancel / Stop-Listen / Send buttons (minimum
-64 point targets). Fix stopping subsequent recordings, stale permission callbacks,
-preview completion, interrupted sessions and discarded temporary-file cleanup.
-Please test two consecutive recordings, stop, listen, cancel and send on a device.
-
-Chat attachments: inline photo previews, video standstill frames with play overlay,
-and audio play/pause plus a waveform derived from the actual recording. Refresh
-sent-media rows as soon as the local file is stored. Generate previews locally
-with bounded image size/cache; keep existing download and privacy preferences.
-
-Group properties: selectable real group JID, owner JIDs and currently present
-moderator JIDs. Respect room anonymity and server permissions; clearly label
-hidden addresses or unavailable complete lists.
-
-OMEMO fingerprints: use one regular San Francisco system font everywhere, allow
-full wrapping and growing rows, and keep each trust switch in its own header
-inside the screen. Identity bytes and trust behavior remain unchanged.
-
-Dark mode: white header/filter/search text with contrasting orange and pill
-backgrounds, including Chats / All / Available and changes of appearance.
+Regression checks construct the real registration task against the app's exact
+resolved Martin checkout, validate the actual certificate chain and reject invalid
+chains. A live probe retrieves the registration form without account submission.
+The signed archive includes all preceding Blabber interface and push changes.

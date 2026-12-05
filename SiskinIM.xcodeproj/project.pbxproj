@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BA12C0DE2026120500000021 /* RegistrationXMPPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000020 /* RegistrationXMPPClient.swift */; };
 		BA12C0DE2026120500000015 /* AttachmentContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000014 /* AttachmentContentView.swift */; };
 		BA12C0DE2026120500000013 /* AttachmentPreviewLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000012 /* AttachmentPreviewLoader.swift */; };
 		BA12C0DE2026120500000011 /* AttachmentMediaKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000010 /* AttachmentMediaKind.swift */; };
@@ -346,6 +347,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BA12C0DE2026120500000020 /* RegistrationXMPPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegistrationXMPPClient.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000014 /* AttachmentContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentContentView.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000012 /* AttachmentPreviewLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentPreviewLoader.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000010 /* AttachmentMediaKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentMediaKind.swift; sourceTree = "<group>"; };
@@ -903,6 +905,7 @@
 				FEF80DB11CDBBBFE005645A7 /* AccountSettingsViewController.swift */,
 				FE80BDAA1D953FC4001914B0 /* SetupViewController.swift */,
 				FE65455F1E9E7B85006A14AC /* RegisterAccountController.swift */,
+				BA12C0DE2026120500000020 /* RegistrationXMPPClient.swift */,
 				FE6545611E9E7FDE006A14AC /* AccountDomainTableViewCell.swift */,
 				FE6545631E9E8B67006A14AC /* ServerSelectorTableViewCell.swift */,
 				FE9E136C1F25F5F7005C0EE5 /* ChatSettingsViewController.swift */,
@@ -1730,6 +1733,7 @@
 				FE4071E421E2605900F09B58 /* VideoCallController.swift in Sources */,
 				FE9E13731F260B33005C0EE5 /* StepperTableViewCell.swift in Sources */,
 				FE6545601E9E7B85006A14AC /* RegisterAccountController.swift in Sources */,
+				BA12C0DE2026120500000021 /* RegistrationXMPPClient.swift in Sources */,
 				FE507A181CDB7B3B001A015C /* ChatViewController.swift in Sources */,
 				FEFB63AD1F31E4EE00EFB3E7 /* MainTabBarController.swift in Sources */,
 				FE11D35B26623D6D00CC883F /* AccountConversations.swift in Sources */,

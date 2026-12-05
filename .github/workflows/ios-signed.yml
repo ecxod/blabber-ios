@@ -130,6 +130,10 @@ jobs:
         run: |
           bash update-frameworks.sh
           python3 Tools/install_sdk_privacy.py
+      - name: Test real registration task configuration and live TLS form retrieval
+        run: |
+          set -o pipefail
+          bash Tools/check_registration.sh 2>&1 | tee "$RUNNER_TEMP/registration.log"
       - name: Sign checksum-verified SDK packages with origin timestamps
         run: python3 Tools/sign_sdk_packages.py
       - name: Archive app and both extensions
@@ -140,6 +144,8 @@ jobs:
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Siskin.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/siskin-build" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages" \
+            -disableAutomaticPackageResolution \
             CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=B7N29972VM \
             CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" ONLY_ACTIVE_ARCH=NO \
@@ -190,7 +196,7 @@ jobs:
             --notes-file "$GITHUB_WORKSPACE/Documentation/restructured/XMPP_de_iphone_release.txt"
       - name: Annotate archive or export errors
         if: failure()
-        run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log"
+        run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log" "$RUNNER_TEMP/registration.log"
       - name: Save build logs
         if: always()
         uses: actions/upload-artifact@v7.0.2
@@ -199,6 +205,7 @@ jobs:
           path: |
             ${{ runner.temp }}/archive.log
             ${{ runner.temp }}/export.log
+            ${{ runner.temp }}/registration.log
           if-no-files-found: ignore
       - name: Remove private signing material
         if: always()

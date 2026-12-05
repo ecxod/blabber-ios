@@ -558,3 +558,31 @@ orange and charcoal text retain their colors. Selected pills and search fields
 also receive dynamic backgrounds, avoiding white text on a white field. Search
 scope images are regenerated for the current appearance, and the contacts view
 reapplies the full header style when its appearance changes.
+
+
+Registration-task connector regression (build 19 follow-up)
+----------------------------------------------------------
+
+The first TLS fix corrected the app's OpenSSL processor, but did not exercise
+``InBandRegistrationModule.AccountRegistrationTask``. That task unconditionally
+rewrites the configured ``SocketConnectorNetwork.Options`` into legacy
+``SocketConnector.Options`` immediately before login. This discards the fixed
+endpoint and OpenSSL provider and reaches the library's separate legacy
+``SecPolicyCreateSSL(false, ...)`` implementation. Hence new-account creation
+still warned for the valid xmpp.de server certificate in build 19.
+
+``RegistrationXMPPClient`` reapplies the network connector, xmpp.de:5223 direct
+TLS, one app TLS provider and disabled redirects at every login/retry. The task
+also receives the explicit shared server/hostname validator. A user-selected
+certificate pin retains its previous explicit semantics; there is no automatic
+trust bypass or new CA anchor. Valid registration requires no trust exception.
+
+``Tools/check_registration.sh`` resolves the application's Swift packages, then
+compiles the same adapter, deployment policy and trust helper against that exact
+Martin checkout in a temporary macOS harness. It constructs the actual library
+registration task to reproduce the lost options, verifies the fixed endpoint and
+validator after initialization/retry, and evaluates the real xmpp.de fixture plus
+untrusted/expired certificates through the captured registration validator.
+The live probe retrieves only the registration form through the library's legacy
+flow using that same explicit validator; it never submits a form or creates an
+account. The signed iOS archive reuses the same resolved package checkout.

@@ -1,53 +1,16 @@
-Blabber — refreshed interface for XMPP.de on iOS.
+Blabber: fix the remaining new-account certificate warning.
 
-Group notifications are configurable under Settings > Notifications > Groups:
-All messages, Only mentions (default) or Off. Individual group choices are
-preserved; Use app setting restores inheritance. Direct messages keep their
-Always default. Muted groups receive an explicit blocking rule. Group mentions
-carry reference metadata for encrypted-message filtering. The own MUC/account
-server and push.xmpp.de provide the tested group delivery path to APNs.
+The registration library replaced our configured network connector before login,
+bypassing the preceding TLS fix. Restore the own xmpp.de:5223 network connector
+on every registration attempt/retry and pass an explicit server/hostname validator.
+Keep certificate verification active; valid certificates need no manual exception.
 
-This build combines the Blabber name and XMPP.de Messenger for iOS subtitle,
-refined orange branding and orange navigation headers throughout the app.
-Outgoing messages have green bubbles on the right; incoming messages use gray
-bubbles on the left, with adaptive light/dark colors, readable metadata and
-multiline sizing. Attachments, locations, invitations and message status remain.
+Regression checks construct the real registration task against the app's exact
+resolved Martin checkout, validate the actual certificate chain and reject invalid
+chains. A live probe retrieves the registration form without account submission.
+The signed archive includes all preceding Blabber interface and push changes.
 
-The input field is taller, bottom actions have 48 point finger targets and
-app-owned action icons use consistent semibold SF Symbols. Call, camera-switch
-and audio-playback controls also have larger targets. Choosing location no
-longer also sends the current text draft.
-
-This IPA updates de.xmpp.siskin with the existing share and notification
-extensions. Existing accounts, chats and push credentials keep their shared
-storage and identifiers. The app remains restricted to xmpp.de and push.xmpp.de.
-
-SDK origin signatures, privacy manifests, app identifiers and code signatures
-are checked before publication. Verify the download with SHA256SUMS. The private
-Apple keys are not included. Installing this distribution IPA uses TestFlight
-or the App Store; creating the GitHub release does not publish an App Store app.
-
-Fix account creation rejecting the valid xmpp.de certificate: verify TLS server
-authentication and hostname with Apple system trust; retain expiration and
-untrusted-chain checks. Correct certificate-buffer and peer-chain ownership.
-
-Voice messages: large, labeled Cancel / Stop-Listen / Send buttons (minimum
-64 point targets). Fix stopping subsequent recordings, stale permission callbacks,
-preview completion, interrupted sessions and discarded temporary-file cleanup.
-Please test two consecutive recordings, stop, listen, cancel and send on a device.
-
-Chat attachments: inline photo previews, video standstill frames with play overlay,
-and audio play/pause plus a waveform derived from the actual recording. Refresh
-sent-media rows as soon as the local file is stored. Generate previews locally
-with bounded image size/cache; keep existing download and privacy preferences.
-
-Group properties: selectable real group JID, owner JIDs and currently present
-moderator JIDs. Respect room anonymity and server permissions; clearly label
-hidden addresses or unavailable complete lists.
-
-OMEMO fingerprints: use one regular San Francisco system font everywhere, allow
-full wrapping and growing rows, and keep each trust switch in its own header
-inside the screen. Identity bytes and trust behavior remain unchanged.
-
-Dark mode: white header/filter/search text with contrasting orange and pill
-backgrounds, including Chats / All / Available and changes of appearance.
+This release updates the same de.xmpp.siskin app and existing extensions/storage.
+Its display name remains Blabber. It includes the earlier dark-mode header,
+wrapping OMEMO fingerprints, media previews, audio recording and group push fixes.
+Verify Siskin.ipa against SHA256SUMS. Apple keys remain outside the repository.

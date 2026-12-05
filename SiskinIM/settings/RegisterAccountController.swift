@@ -221,13 +221,8 @@ class RegisterAccountController: DataFormController {
                 self.tableView.insertSections(IndexSet(0..<(form.visibleFieldNames.count + 1)), with: .fade);
             }
         };
-        let client = XMPPClient();
-        client.connectionConfiguration.useSeeOtherHost = false;
-        client.connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self) { options in
-            options.connectionDetails = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
-            options.networkProcessorProviders.append(SSLProcessorProvider());
-        }
-        self.task = InBandRegistrationModule.AccountRegistrationTask(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, sslCertificateValidator: nil, onCertificateValidationError: self.onCertificateError, completionHandler: { result in
+        let client = RegistrationXMPPClient(tlsProvider: SSLProcessorProvider());
+        self.task = InBandRegistrationModule.AccountRegistrationTask(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, sslCertificateValidator: RegistrationXMPPClient.validateServerCertificate, onCertificateValidationError: self.onCertificateError, completionHandler: { result in
             switch result {
             case .success:
                 let certData: SslCertificateInfo? = self.task?.getAcceptedCertificate();
