@@ -129,7 +129,7 @@ final class OpenPGPService {
                 case .failure(let error):
                     guard let xmpp = error as? XMPPError, xmpp.errorCondition == .item_not_found else { completion(.failure(error)); return };
                 };
-                let own = self.store.keys(account: account, jid: account).filter { self.store.fingerprints(account: account).contains($0.fingerprint) && $0.canEncrypt };
+                let own = self.store.localPublicKeys(account: account);
                 self.publishOwnKeys(client: client, keys: own, index: 0) { result in
                     do {
                         try result.get();

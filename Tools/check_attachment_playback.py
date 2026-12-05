@@ -29,6 +29,9 @@ if arch not in {'x86_64', 'arm64'}:
     raise SystemExit('Unsupported simulator host architecture')
 sources = [
     'Tests/AttachmentPlaybackSmoke/main.swift',
+    'Tests/AttachmentPlaybackSmoke/OpenPGPChecks.swift',
+    'SiskinIM/openpgp/OpenPGPCrypto.swift',
+    'SiskinIM/openpgp/OpenPGPKeyStore.swift',
     'SiskinIM/conversation/AttachmentTapInteraction.swift',
     'SiskinIM/conversation/AttachmentContentView.swift',
     'SiskinIM/conversation/AttachmentMediaKind.swift',
@@ -38,16 +41,26 @@ sources = [
 ]
 run(['xcrun', '--sdk', 'iphonesimulator', 'swiftc', '-swift-version', '5', '-sdk', sdk,
      '-target', arch + '-apple-ios13.0-simulator', '-module-name', 'AttachmentPlaybackSmoke',
-     *[str(root / name) for name in sources], '-o', str(app / 'AttachmentPlaybackSmoke')])
+     '-I', str(Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/headers'),
+     *[str(root / name) for name in sources],
+     str(Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/simulator.a'),
+     '-framework', 'CoreFoundation', '-framework', 'Security', '-lresolv', '-o', str(app / 'AttachmentPlaybackSmoke')])
 bundle = 'de.xmpp.siskin.attachment-smoke'
 (app / 'Info.plist').write_bytes(plistlib.dumps({
     'CFBundleIdentifier': bundle, 'CFBundleExecutable': 'AttachmentPlaybackSmoke',
     'CFBundleName': 'AttachmentPlaybackSmoke', 'CFBundleVersion': '1',
     'CFBundleShortVersionString': '1.0', 'CFBundlePackageType': 'APPL',
+    'OpenPGPKeychainAccessGroup': 'B7N29972VM.de.xmpp.siskin.openpgp',
     'MinimumOSVersion': '13.0', 'LSRequiresIPhoneOS': True, 'UIDeviceFamily': [1],
 }))
 shutil.copyfile(root / 'Tests/fixtures/chat-media/quiet-loud.m4a', app / 'audio.m4a')
-run(['codesign', '--force', '--sign', '-', str(app)])
+entitlements = output / 'smoke.entitlements'
+entitlements.write_bytes(plistlib.dumps({
+    'application-identifier': 'B7N29972VM.' + bundle,
+    'com.apple.developer.team-identifier': 'B7N29972VM',
+    'keychain-access-groups': ['B7N29972VM.de.xmpp.siskin.openpgp'],
+}))
+run(['codesign', '--force', '--sign', '-', '--entitlements', str(entitlements), str(app)])
 devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))['devices']
 candidates = [(runtime, d) for runtime, entries in devices.items() for d in entries
               if 'iOS' in runtime and d.get('isAvailable') and 'iPhone' in d['name']]

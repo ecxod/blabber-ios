@@ -1,7 +1,6 @@
 import Foundation
 import Security
 import CryptoKit
-import Martin
 
 /// Secret material stays in device-only Keychain entries. Public keys/trust are
 /// local application data; retired secret keys are retained for archive recovery.
@@ -64,6 +63,14 @@ final class OpenPGPKeyStore {
     }
     func keys(account: String, jid: String) -> [PublicKey] {
         return locked { state.publicKeys.filter { $0.account == account && $0.jid == jid } };
+    }
+    func localPublicKeys(account: String) -> [PublicKey] {
+        return locked {
+            let local = Set(state.accounts[account]?.fingerprints ?? []);
+            let versions = state.publicKeys.filter { $0.account == account && $0.jid == account && local.contains($0.fingerprint) };
+            return Dictionary(grouping: versions, by: { $0.fingerprint }).values.compactMap { $0.last }
+                .filter { $0.canEncrypt }.sorted { $0.fingerprint < $1.fingerprint };
+        };
     }
     func trustedPublicKeys(account: String) -> [OpenPGPCrypto.Key] {
         return locked { state.publicKeys.filter { $0.account == account && $0.trusted }.map { .init(jid: $0.jid, data: $0.data) } };

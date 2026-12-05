@@ -89,7 +89,9 @@ jobs:
           go-version: '1.27.4'
           cache-dependency-path: Native/OpenPGP/go.sum
       - name: Build pinned OpenPGP library from source
-        run: bash Tools/build_openpgp.sh
+        run: |
+          set -o pipefail
+          bash Tools/build_openpgp.sh 2>&1 | tee "$RUNNER_TEMP/openpgp-native.log"
       - name: Download pinned frameworks
         run: |
           bash update-frameworks.sh
@@ -154,7 +156,9 @@ jobs:
           go-version: '1.27.4'
           cache-dependency-path: Native/OpenPGP/go.sum
       - name: Build pinned OpenPGP library from source
-        run: bash Tools/build_openpgp.sh
+        run: |
+          set -o pipefail
+          bash Tools/build_openpgp.sh 2>&1 | tee "$RUNNER_TEMP/openpgp-native.log"
       - name: Download pinned frameworks
         run: |
           bash update-frameworks.sh
@@ -163,7 +167,7 @@ jobs:
         run: |
           set -o pipefail
           bash Tools/check_registration.sh 2>&1 | tee "$RUNNER_TEMP/registration.log"
-      - name: Verify attachment controls and native audio playback in UIKit
+      - name: Verify native OpenPGP Keychain and attachment playback in UIKit
         timeout-minutes: 10
         run: |
           set -o pipefail
@@ -230,7 +234,7 @@ jobs:
             --notes-file "$GITHUB_WORKSPACE/Documentation/restructured/XMPP_de_iphone_release.txt"
       - name: Annotate archive or export errors
         if: failure()
-        run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log" "$RUNNER_TEMP/registration.log" "$RUNNER_TEMP/attachment-playback.log"
+        run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log" "$RUNNER_TEMP/registration.log" "$RUNNER_TEMP/attachment-playback.log" "$RUNNER_TEMP/openpgp-native.log"
       - name: Save build logs
         if: always()
         uses: actions/upload-artifact@v7.0.2
@@ -241,6 +245,7 @@ jobs:
             ${{ runner.temp }}/export.log
             ${{ runner.temp }}/registration.log
             ${{ runner.temp }}/attachment-playback.log
+            ${{ runner.temp }}/openpgp-native.log
           if-no-files-found: ignore
       - name: Remove private signing material
         if: always()

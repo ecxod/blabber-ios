@@ -1,19 +1,23 @@
-Blabber: private group encryption choice and a group image at creation.
+Blabber: OpenPGP / OX encryption and durable key backups.
 
-Choose Private and encrypted (OMEMO, default) or Private and unencrypted when
-creating a private group. Both remain invitation-only. Save the choice explicitly
-for that room so it does not depend on the global default. Verify server-confirmed
-private room settings before opening or bookmarking the new group. A failed
-configuration does not open a plaintext room or change an existing room.
+Add OpenPGP (OX, XEP-0373/0374) as an explicit option for direct chats, notes and
+private non-anonymous groups. Generate or import keys in Settings > Chats >
+OpenPGP keys and backups. Compare and verify contact fingerprints before sending.
+Public keys are exchanged through your XMPP account; private keys stay in the
+main app's isolated device-only Keychain. No Proton or Tigase service is used.
 
-Choose/crop a group image from Photos or the camera, preview it, or remove it
-before creation. Publish a bounded PNG to the room vCard and update the local
-avatar cache after confirmation. A publication error offers retry or an explicit
-choice to continue without an image. The form explains that room name/image are
-server metadata while OMEMO encrypts messages and attachments.
+Export the active private key in standard protected OpenPGP format, or back up
+all private-key versions and verified contact keys in an encrypted backup. Keep
+that backup and its password safely: reading old messages still requires the
+corresponding keys and retained message history. OX has no Forward Secrecy.
 
-Regression checks cover actual room configuration forms and both protection
-choices against the app's resolved Martin library. A live disposable-account
-probe covers room privacy, member JIDs, outsider rejection and avatar retrieval.
-All preceding Blabber fixes and settings are included. App IDs/storage are kept.
+OX differs from older XEP-0027 PGP used by Blabber Android 3.1.5. Both endpoints
+must support OX. Existing OMEMO support remains available. Encrypted attachment
+URLs are wrapped in OX; the share extension directs encrypted shares to the app.
+
+Include the private-group encryption choice, image picker and all previous
+Blabber fixes. Native checks exercise the Swift/C/Go bridge, Keychain, tamper
+rejection, old-key retention, backup restore and real UIKit audio playback.
+Please test first-contact verification, imports/backups, group membership and
+media with your own test accounts. Report problems through TestFlight feedback.
 Verify Siskin.ipa against SHA256SUMS. Signing keys remain outside the repository.
