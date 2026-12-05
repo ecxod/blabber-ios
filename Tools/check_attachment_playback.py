@@ -61,7 +61,10 @@ entitlements.write_bytes(plistlib.dumps({
     'com.apple.developer.team-identifier': 'B7N29972VM',
     'keychain-access-groups': ['B7N29972VM.de.xmpp.siskin.openpgp'],
 }))
-run(['codesign', '--force', '--sign', '-', '--entitlements', str(entitlements), str(app)])
+identity = os.environ.get('SIGNING_IDENTITY')
+if not identity:
+    raise SystemExit('Native Keychain smoke test requires the installed Apple signing identity')
+run(['codesign', '--force', '--sign', identity, '--timestamp=none', '--entitlements', str(entitlements), str(app)])
 run(['codesign', '--verify', '--deep', '--strict', str(app)])
 devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))['devices']
 candidates = [(runtime, d) for runtime, entries in devices.items() for d in entries
@@ -97,11 +100,15 @@ try:
         if launched.returncode == 0:
             break
         print(launched.stderr, flush=True)
+        if result.exists():
+            raise SystemExit(result.read_text())
         if attempt == 2 or 'FBSOpenApplicationServiceErrorDomain' not in launched.stderr:
             subprocess.run(['codesign', '-dvv', str(app)], timeout=30)
             subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '4m',
                             '--style', 'compact', '--predicate',
-                            'process == "AttachmentPlaybackSmoke" OR process == "SpringBoard" OR process == "amfid" OR process == "runningboardd"'], timeout=45)
+                            'process == "AttachmentPlaybackSmoke" OR eventMessage CONTAINS[c] "de.xmpp.siskin.attachment-smoke"'], timeout=45)
+            if result.exists():
+                raise SystemExit(result.read_text())
             raise SystemExit('Simulator rejected the native test app launch')
         time.sleep(8)
 

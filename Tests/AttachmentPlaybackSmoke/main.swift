@@ -51,6 +51,10 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
     static func finish(_ message: String) {
         let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("result.txt");
         try? message.write(to: file, atomically: true, encoding: .utf8);
+        print(message);
+        // Let SpringBoard acknowledge the launch before a very early failure
+        // exits. The driver also reads result.txt after any rejected launch.
+        Thread.sleep(forTimeInterval: 1.5);
         exit(message.hasPrefix("PASS") ? 0 : 1);
     }
     static func check(_ condition: Bool, _ message: String) {

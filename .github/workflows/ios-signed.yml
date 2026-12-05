@@ -88,10 +88,20 @@ jobs:
         with:
           go-version: '1.27.4'
           cache-dependency-path: Native/OpenPGP/go.sum
+      - uses: actions/cache/restore@v5
+        id: openpgp-go-cache
+        with:
+          path: ~/Library/Caches/go-build
+          key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
       - name: Build pinned OpenPGP library from source
         run: |
           set -o pipefail
           bash Tools/build_openpgp.sh 2>&1 | tee "$RUNNER_TEMP/openpgp-native.log"
+      - uses: actions/cache/save@v5
+        if: steps.openpgp-go-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/Library/Caches/go-build
+          key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
       - name: Download pinned frameworks
         run: |
           bash update-frameworks.sh
@@ -155,10 +165,20 @@ jobs:
         with:
           go-version: '1.27.4'
           cache-dependency-path: Native/OpenPGP/go.sum
+      - uses: actions/cache/restore@v5
+        id: openpgp-go-cache
+        with:
+          path: ~/Library/Caches/go-build
+          key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
       - name: Build pinned OpenPGP library from source
         run: |
           set -o pipefail
           bash Tools/build_openpgp.sh 2>&1 | tee "$RUNNER_TEMP/openpgp-native.log"
+      - uses: actions/cache/save@v5
+        if: steps.openpgp-go-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/Library/Caches/go-build
+          key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
       - name: Download pinned frameworks
         run: |
           bash update-frameworks.sh
@@ -167,6 +187,11 @@ jobs:
         run: |
           set -o pipefail
           bash Tools/check_registration.sh 2>&1 | tee "$RUNNER_TEMP/registration.log"
+      - name: Verify native OpenPGP Keychain and attachment playback in UIKit
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          python3 Tools/check_attachment_playback.py 2>&1 | tee "$RUNNER_TEMP/attachment-playback.log"
       - name: Sign checksum-verified SDK packages with origin timestamps
         run: python3 Tools/sign_sdk_packages.py
       - name: Archive app and both extensions
@@ -183,11 +208,6 @@ jobs:
             CODE_SIGN_IDENTITY="$SIGNING_IDENTITY" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" ONLY_ACTIVE_ARCH=NO \
             archive 2>&1 | tee "$RUNNER_TEMP/archive.log"
-      - name: Verify native OpenPGP Keychain and attachment playback in UIKit
-        timeout-minutes: 10
-        run: |
-          set -o pipefail
-          python3 Tools/check_attachment_playback.py 2>&1 | tee "$RUNNER_TEMP/attachment-playback.log"
       - name: Verify signatures and export IPA for App Store Connect
         id: export
         run: |
