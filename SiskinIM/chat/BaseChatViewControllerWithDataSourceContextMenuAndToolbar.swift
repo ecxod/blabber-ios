@@ -218,23 +218,23 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         var image: UIImage? {
             switch self {
             case .showMap:
-                return UIImage(systemName: "map")
+                return BlabberIconStyle.image(systemName: "map")
             case .copy:
-                return UIImage(systemName: "doc.on.doc");
+                return BlabberIconStyle.image(systemName: "doc.on.doc");
             case .reply:
-                return UIImage(systemName: "arrowshape.turn.up.left");
+                return BlabberIconStyle.image(systemName: "arrowshape.turn.up.left");
             case .report:
-                return UIImage(systemName: "hand.raised")
+                return BlabberIconStyle.image(systemName: "hand.raised")
             case .share:
-                return UIImage(systemName: "square.and.arrow.up");
+                return BlabberIconStyle.image(systemName: "square.and.arrow.up");
             case .correct:
-                return UIImage(systemName: "pencil.and.ellipsis.rectangle");
+                return BlabberIconStyle.image(systemName: "pencil.and.ellipsis.rectangle");
             case .retract:
-                return UIImage(systemName: "trash");
+                return BlabberIconStyle.image(systemName: "trash");
             case .moderate:
-                return UIImage(systemName: "trash.circle");
+                return BlabberIconStyle.image(systemName: "trash.circle");
             case .more:
-                return UIImage(systemName: "ellipsis");
+                return BlabberIconStyle.image(systemName: "ellipsis");
             }
         }
         

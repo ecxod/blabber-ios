@@ -76,7 +76,7 @@ class ShareLocationController: UIViewController, MKMapViewDelegate, CLLocationMa
         } else {
             let locationButton = RoundButton(type: .custom);
             locationButton.translatesAutoresizingMaskIntoConstraints = false;
-            locationButton.setImage(UIImage(systemName: "location.fill"), for: .normal);
+            locationButton.setImage(BlabberIconStyle.image(systemName: "location.fill"), for: .normal);
             locationButton.backgroundColor = UIColor(named: "tintColor");
             locationButton.tintColor = .systemBackground;
             locationButton.isOpaque = true;
@@ -85,7 +85,7 @@ class ShareLocationController: UIViewController, MKMapViewDelegate, CLLocationMa
             
             locationButton.addTarget(self, action: #selector(requestCurrentLocationPreiOS15(_:)), for: .touchUpInside);
             
-            NSLayoutConstraint.activate([ view.safeAreaLayoutGuide.bottomAnchor.constraint(equalTo: locationButton.bottomAnchor, constant: 20), view.safeAreaLayoutGuide.trailingAnchor.constraint(equalTo: locationButton.trailingAnchor, constant: 20), locationButton.widthAnchor.constraint(equalTo: locationButton.heightAnchor), locationButton.heightAnchor.constraint(equalToConstant: 40) ]);
+            NSLayoutConstraint.activate([ view.safeAreaLayoutGuide.bottomAnchor.constraint(equalTo: locationButton.bottomAnchor, constant: 20), view.safeAreaLayoutGuide.trailingAnchor.constraint(equalTo: locationButton.trailingAnchor, constant: 20), locationButton.widthAnchor.constraint(equalTo: locationButton.heightAnchor), locationButton.heightAnchor.constraint(equalToConstant: 48) ]);
         }
         
         let tapGesture = UILongPressGestureRecognizer(target: self, action: #selector(handleTap(_:)));
@@ -151,9 +151,9 @@ class ShareLocationController: UIViewController, MKMapViewDelegate, CLLocationMa
         view.isDraggable = true;
         view.canShowCallout = true;
         let accessory = UIButton(type: .custom);
-        accessory.setImage(UIImage(systemName: "location.fill"), for: .normal);
+        accessory.setImage(BlabberIconStyle.image(systemName: "location.fill"), for: .normal);
         accessory.tintColor = UIColor(named: "tintColor");
-        accessory.frame = CGRect(origin: .zero, size: CGSize(width: 30, height: 30));
+        accessory.frame = CGRect(origin: .zero, size: CGSize(width: 44, height: 44));
         accessory.addTarget(self, action: #selector(shareSelectedLocation), for: .touchUpInside);
         view.rightCalloutAccessoryView = accessory;
         return view;

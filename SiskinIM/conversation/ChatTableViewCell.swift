@@ -28,6 +28,45 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
     @IBOutlet var messageTextView: MessageTextView!
         
     var id: Int = 0;
+
+    override func layoutMessageContent(in bubble: UIView, views: [UIView], constraints: [NSLayoutConstraint]) {
+        if timestampView == nil { timestampView = UILabel() };
+        if stateView == nil { stateView = UILabel() };
+        timestampView?.font = UIFont.preferredFont(forTextStyle: .caption2);
+        stateView?.font = UIFont.preferredFont(forTextStyle: .caption2);
+        let footer = UIStackView(arrangedSubviews: [UIView(), timestampView!, stateView!]);
+        footer.axis = .horizontal;
+        footer.spacing = 4;
+        timestampView?.setContentCompressionResistancePriority(.required, for: .horizontal);
+        stateView?.setContentCompressionResistancePriority(.required, for: .horizontal);
+        var content: [UIView] = [];
+        if let nicknameView = nicknameView { content.append(nicknameView) };
+        content.append(messageTextView);
+        content.append(footer);
+        let stack = UIStackView(arrangedSubviews: content);
+        stack.axis = .vertical;
+        stack.spacing = 4;
+        stack.translatesAutoresizingMaskIntoConstraints = false;
+        bubble.addSubview(stack);
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 8),
+            stack.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -6),
+            stack.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -12)
+        ]);
+    }
+
+    override func preferredBubbleWidth(availableWidth: CGFloat) -> CGFloat {
+        let maximum = availableWidth * 0.82;
+        let text = messageTextView.attributedText ?? NSAttributedString(string: "");
+        let bounds = text.boundingRect(with: CGSize(width: max(1, maximum - 24), height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil);
+        let timestampWidth = timestampView?.intrinsicContentSize.width ?? 0;
+        let stateWidth = stateView?.intrinsicContentSize.width ?? 0;
+        let nicknameWidth = nicknameView?.isHidden == false ? (nicknameView?.intrinsicContentSize.width ?? 0) : 0;
+        let contentWidth = max(max(80, ceil(bounds.width) + 24), max(timestampWidth + stateWidth + 32, nicknameWidth + 24));
+        return min(maximum, contentWidth);
+    }
     
     override var backgroundColor: UIColor? {
         didSet {
@@ -46,6 +85,8 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
     
     override func set(item: ConversationEntry) {
         super.set(item: item);
+        messageTextView.backgroundColor = .clear;
+        messageTextView.textView.backgroundColor = .clear;
         id = item.id;
     }
     
@@ -101,6 +142,7 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
 
         }
         self.messageTextView.attributedText = attrText;
+        setNeedsLayout();
         
         if accessibilityLabel.length > 0 {
             accessibilityLabel.append(NSAttributedString(string: " "));

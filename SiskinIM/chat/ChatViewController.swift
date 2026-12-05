@@ -72,8 +72,8 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         
         if CallManager.isAvailable {
             var buttons: [UIBarButtonItem] = [];
-            buttons.append(self.smallBarButtinItem(image: UIImage(named: "videoCall")!, action: #selector(self.videoCall)));
-            buttons.append(self.smallBarButtinItem(image: UIImage(named: "audioCall")!, action: #selector(self.audioCall)));
+            buttons.append(self.smallBarButtinItem(image: BlabberIconStyle.image(systemName: "video.fill")!, action: #selector(self.videoCall)));
+            buttons.append(self.smallBarButtinItem(image: BlabberIconStyle.image(systemName: "phone.fill")!, action: #selector(self.audioCall)));
             self.navigationItem.rightBarButtonItems = buttons;
         }
 
@@ -146,10 +146,10 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
     }
     
     fileprivate func smallBarButtinItem(image: UIImage, action: Selector) -> UIBarButtonItem {
-        let btn = UIButton(type: .custom);
+        let btn = BlabberIconButton(frame: CGRect(x: 0, y: 0, width: 44, height: 44));
         btn.setImage(image, for: .normal);
         btn.addTarget(self, action: action, for: .touchUpInside);
-        btn.frame = CGRect(x: 0, y: 0, width: 30, height: 30);
+        btn.tintColor = BlabberHeaderStyle.foreground;
         return UIBarButtonItem(customView: btn);
     }
     

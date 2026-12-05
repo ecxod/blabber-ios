@@ -51,6 +51,27 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
     @IBOutlet var nicknameView: UILabel?;
     @IBOutlet var timestampView: UILabel?
     @IBOutlet var stateView: UILabel?;
+
+    private(set) var messageBubble: UIView!;
+    private var bubbleWidth: NSLayoutConstraint!;
+    private var bubbleLeft: NSLayoutConstraint!;
+    private var bubbleRight: NSLayoutConstraint!;
+
+    private static let outgoingColor = UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0.06, green: 0.30, blue: 0.23, alpha: 1);
+        }
+        return UIColor(red: 0.85, green: 0.96, blue: 0.78, alpha: 1);
+    };
+    private static let incomingColor = UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0.17, green: 0.19, blue: 0.20, alpha: 1);
+        }
+        return UIColor(red: 0.91, green: 0.92, blue: 0.93, alpha: 1);
+    };
+    private static let metadataColor = UIColor { traits in
+        UIColor(white: traits.userInterfaceStyle == .dark ? 0.78 : 0.32, alpha: 1)
+    };
     
     private var cancellables: Set<AnyCancellable> = [];
         
@@ -108,6 +129,81 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         stateView?.textColor = UIColor.secondaryLabel;
         nicknameView?.textColor = UIColor.secondaryLabel;
         nicknameView?.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: UIFont(descriptor: UIFont.preferredFont(forTextStyle: .footnote).fontDescriptor.withSymbolicTraits(.traitBold)!, size: 0));
+        installMessageBubble();
+    }
+
+    private func installMessageBubble() {
+        let views = contentView.subviews;
+        let constraints = contentView.constraints;
+        NSLayoutConstraint.deactivate(constraints);
+        views.forEach { $0.removeFromSuperview() };
+        backgroundColor = .clear;
+        contentView.backgroundColor = .clear;
+        let bubble = UIView();
+        bubble.translatesAutoresizingMaskIntoConstraints = false;
+        bubble.layer.cornerRadius = 16;
+        bubble.layer.masksToBounds = true;
+        contentView.addSubview(bubble);
+        messageBubble = bubble;
+        bubbleWidth = bubble.widthAnchor.constraint(equalToConstant: 240);
+        bubbleWidth.priority = .defaultHigh;
+        bubbleLeft = bubble.leftAnchor.constraint(equalTo: contentView.leftAnchor, constant: 8);
+        bubbleRight = bubble.rightAnchor.constraint(equalTo: contentView.rightAnchor, constant: -8);
+        NSLayoutConstraint.activate([
+            bubble.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
+            bubble.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
+            bubble.leftAnchor.constraint(greaterThanOrEqualTo: contentView.leftAnchor, constant: 8),
+            bubble.rightAnchor.constraint(lessThanOrEqualTo: contentView.rightAnchor, constant: -8),
+            bubble.widthAnchor.constraint(lessThanOrEqualTo: contentView.widthAnchor, multiplier: 0.82),
+            bubbleWidth, bubbleLeft
+        ]);
+        layoutMessageContent(in: bubble, views: views, constraints: constraints);
+    }
+
+    func layoutMessageContent(in bubble: UIView, views: [UIView], constraints: [NSLayoutConstraint]) {
+        views.forEach { bubble.addSubview($0) };
+        let rebound = constraints.map { constraint -> NSLayoutConstraint in
+            // Preserve constraints between child views, including invitation outlets.
+            guard constraint.firstItem === contentView || constraint.secondItem === contentView else {
+                return constraint;
+            }
+            let first: Any = constraint.firstItem === contentView ? bubble : constraint.firstItem!;
+            let second: Any? = constraint.secondItem === contentView ? bubble : constraint.secondItem;
+            let replacement = NSLayoutConstraint(item: first, attribute: constraint.firstAttribute,
+                relatedBy: constraint.relation, toItem: second, attribute: constraint.secondAttribute,
+                multiplier: constraint.multiplier, constant: constraint.constant);
+            replacement.priority = constraint.priority;
+            replacement.identifier = constraint.identifier;
+            return replacement;
+        };
+        NSLayoutConstraint.activate(rebound);
+        avatarView?.isHidden = true;
+        avatarView?.constraints.filter { $0.firstAttribute == .width || $0.firstAttribute == .height }
+            .forEach { $0.constant = 0 };
+    }
+
+    func preferredBubbleWidth(availableWidth: CGFloat) -> CGFloat {
+        return availableWidth * 0.82;
+    }
+
+    private func updateBubbleWidth(_ availableWidth: CGFloat) {
+        guard availableWidth > 0, bubbleWidth != nil else { return };
+        let width = preferredBubbleWidth(availableWidth: availableWidth);
+        if abs(bubbleWidth.constant - width) > 0.5 { bubbleWidth.constant = width };
+    }
+
+    override func layoutSubviews() {
+        updateBubbleWidth(contentView.bounds.width);
+        super.layoutSubviews();
+    }
+
+    override func systemLayoutSizeFitting(_ targetSize: CGSize,
+        withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
+        verticalFittingPriority: UILayoutPriority) -> CGSize {
+        updateBubbleWidth(targetSize.width);
+        return super.systemLayoutSizeFitting(targetSize,
+            withHorizontalFittingPriority: horizontalFittingPriority,
+            verticalFittingPriority: verticalFittingPriority);
     }
 
     override func setSelected(_ selected: Bool, animated: Bool) {
@@ -133,6 +229,10 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
     
     func set(item: ConversationEntry) {
         cancellables.removeAll();
+        let outgoing = item.state.direction == .outgoing;
+        NSLayoutConstraint.deactivate([bubbleLeft, bubbleRight]);
+        (outgoing ? bubbleRight : bubbleLeft)?.isActive = true;
+        messageBubble.backgroundColor = outgoing ? BaseChatTableViewCell.outgoingColor : BaseChatTableViewCell.incomingColor;
         
         if let avatarView = self.avatarView, let avatar = item.sender.avatar(for: item.conversation) {
             let name = item.sender.nickname;
@@ -215,8 +315,11 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
             self.tintColor = stateView?.tintColor;
         }
         
-        self.stateView?.textColor = item.state.isError && item.state.direction == .incoming ? UIColor.red : UIColor.secondaryLabel;
-        self.timestampView?.textColor = item.state.isError && item.state.direction == .incoming ? UIColor.red : UIColor.secondaryLabel;
+        nicknameView?.isHidden = outgoing || (nicknameView?.text?.isEmpty ?? true);
+        nicknameView?.textColor = BaseChatTableViewCell.metadataColor;
+        self.stateView?.textColor = item.state.isError && item.state.direction == .incoming ? UIColor.red : BaseChatTableViewCell.metadataColor;
+        self.timestampView?.textColor = item.state.isError && item.state.direction == .incoming ? UIColor.red : BaseChatTableViewCell.metadataColor;
+        setNeedsLayout();
     }
     
     @objc func actionMore(_ sender: UIMenuController) {

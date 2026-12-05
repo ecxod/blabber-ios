@@ -74,7 +74,7 @@
                                 <outlet property="statusView" destination="bRP-ZF-wlT" id="EMC-wp-0ub"/>
                             </connections>
                         </view>
-                        <barButtonItem key="rightBarButtonItem" enabled="NO" image="participants" id="9fp-O5-WNP">
+                        <barButtonItem key="rightBarButtonItem" enabled="NO" image="person.2.fill" catalog="system" id="9fp-O5-WNP" customClass="BlabberBarButtonItem" customModule="Siskin" customModuleProvider="target">
                             <connections>
                                 <segue destination="Fxz-wv-mEH" kind="show" id="YN2-Vx-ypw"/>
                             </connections>
@@ -164,7 +164,7 @@
                             </connections>
                         </barButtonItem>
                         <barButtonItem style="plain" systemItem="flexibleSpace" id="CcK-sC-rtd"/>
-                        <barButtonItem image="pencil" catalog="system" id="SEs-mQ-ahC">
+                        <barButtonItem image="pencil" catalog="system" id="SEs-mQ-ahC" customClass="BlabberBarButtonItem" customModule="Siskin" customModuleProvider="target">
                             <connections>
                                 <action selector="changeAccountOrComponentClicked:" destination="ATh-KL-GZA" id="Nqd-fH-Fgj"/>
                             </connections>
@@ -1286,7 +1286,7 @@
     <resources>
         <image name="defaultAvatar" width="100" height="100"/>
         <image name="defaultGroupchatAvatarDark" width="16" height="16"/>
-        <image name="participants" width="25" height="25"/>
+        <image name="person.2.fill" catalog="system" width="25" height="25"/>
         <image name="pencil" catalog="system" width="128" height="113"/>
         <image name="trash" catalog="system" width="121" height="128"/>
         <namedColor name="tintColor">

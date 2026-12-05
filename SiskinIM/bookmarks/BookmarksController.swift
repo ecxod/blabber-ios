@@ -103,21 +103,21 @@ public class BookmarksController: UITableViewController {
         
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { suggestedActions -> UIMenu? in
             var items = [
-                UIAction(title: NSLocalizedString("Join", comment: "button label"), image: UIImage(systemName: "person.badge.plus"), handler: { action in
+                UIAction(title: NSLocalizedString("Join", comment: "button label"), image: BlabberIconStyle.image(systemName: "person.badge.plus"), handler: { action in
                     self.join(bookmark: item);
                 })
             ];
             
             if (item.autojoin) {
-                items.append(UIAction(title: NSLocalizedString("Disable autojoin", comment: "button label"), image: UIImage(systemName: "star.slash"), handler: { action in
+                items.append(UIAction(title: NSLocalizedString("Disable autojoin", comment: "button label"), image: BlabberIconStyle.image(systemName: "star.slash"), handler: { action in
                     self.pepBookmarksModule(for: item.account)?.setConferenceAutojoin(false, for: item.jid);
                 }));
             } else {
-                items.append(UIAction(title: NSLocalizedString("Enable autojoin", comment: "button label"), image: UIImage(systemName: "star"), handler: { action in
+                items.append(UIAction(title: NSLocalizedString("Enable autojoin", comment: "button label"), image: BlabberIconStyle.image(systemName: "star"), handler: { action in
                     self.pepBookmarksModule(for: item.account)?.setConferenceAutojoin(true, for: item.jid);
                 }));
             }
-            items.append(UIAction(title: NSLocalizedString("Delete", comment: "button label"), image: UIImage(systemName: "trash"), attributes: .destructive, handler: { action in
+            items.append(UIAction(title: NSLocalizedString("Delete", comment: "button label"), image: BlabberIconStyle.image(systemName: "trash"), attributes: .destructive, handler: { action in
                 self.pepBookmarksModule(for: item.account)?.remove(bookmark: item.item);
             }));
             return UIMenu(title: "", children: items);

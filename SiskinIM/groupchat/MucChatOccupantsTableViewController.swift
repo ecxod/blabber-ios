@@ -41,11 +41,11 @@ class MucChatOccupantsTableViewController: UITableViewController {
         var image: UIImage? {
             switch role {
             case .moderator:
-                return UIImage(systemName: "rosette");
+                return BlabberIconStyle.image(systemName: "rosette");
             case .participant:
-                return UIImage(systemName: "person.3");
+                return BlabberIconStyle.image(systemName: "person.3");
             case .visitor:
-                return UIImage(systemName: "theatermasks");
+                return BlabberIconStyle.image(systemName: "theatermasks");
             case .none:
                 return nil;
             }

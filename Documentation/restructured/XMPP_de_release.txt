@@ -1,13 +1,15 @@
-Extend the orange header styling to settings and every conversation.
+Blabber: refreshed chat interface and easier finger controls.
 
-- Use the shared orange navigation style in settings, including pushed pages
-  sharing its navigation bar.
-- Apply the same style through the conversation base controller for direct
-  chats, group rooms and channels.
-- Keep custom contact/channel names and status labels dark and readable on
-  orange in light and dark appearance, retaining presence/encryption icons.
-- Reapply the style when returning to a conversation or settings.
+- Blabber name and XMPP.de Messenger for iOS subtitle with refined orange art.
+- Orange headers throughout chats, search, bookmarks and settings.
+- Own messages in green bubbles on the right; received messages in gray on the
+  left, with light/dark colors, short-message sizing and multiline wrapping.
+- Retain sender names, timestamps, encryption and delivery/error indicators,
+  attachments, location sharing and invitations.
+- Larger composer field and 48 point action targets; consistent semibold SF
+  action symbols across navigation, menus, tabs, media and calls.
+- Larger custom call, audio-playback and camera-switch targets.
+- Choosing location preserves the current text draft.
 
-The previously added orange Chats, search and Bookmarks headers remain.
-This source-only release starts no iOS build or Apple upload; device layout
-verification is deferred to the next requested build.
+The signed tag builds one iPhone archive for the requested TestFlight update.
+The bundle identifiers and shared account/chat storage remain unchanged.

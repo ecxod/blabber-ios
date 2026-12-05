@@ -27,12 +27,15 @@ class ChatTableViewSystemCell: UITableViewCell {
     
 }
 
-class ChatTableViewMeCell: UITableViewCell {
+class ChatTableViewMeCell: BaseChatTableViewCell {
     
 
     @IBOutlet var messageView: MessageTextView!
     
     func set(item: ConversationEntry, message msg: String) {
+        super.set(item: item);
+        messageView.backgroundColor = .clear;
+        messageView.textView.backgroundColor = .clear;
         let nickname = item.sender.nickname ?? "SOMEONE:";
         let preferredFont = UIFont.preferredFont(forTextStyle: .subheadline);
         let message = NSMutableAttributedString(string: "\(nickname) ", attributes: [.font: UIFont(descriptor: preferredFont.fontDescriptor.withSymbolicTraits([.traitBold,.traitItalic])!, size: 0), .foregroundColor: UIColor.secondaryLabel]);

@@ -70,7 +70,7 @@ extension ChatViewInputBar {
         
         override func setup() {
             super.setup();
-            let image = UIImage(systemName: "mic");
+            let image = BlabberIconStyle.image(systemName: "mic");
             setImage(image, for: .normal);
         }
     }

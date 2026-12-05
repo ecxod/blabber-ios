@@ -93,7 +93,7 @@ class OMEMOFingerprintsController: UITableViewController {
         let identity = self.otherIdentities[indexPath.row];
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil, actionProvider: { _ in
             return UIMenu(title: "", children: [
-                UIAction(title: NSLocalizedString("Delete", comment: "button label"), image: UIImage(systemName: "trash"), attributes: .destructive, handler: { [weak self] action in
+                UIAction(title: NSLocalizedString("Delete", comment: "button label"), image: BlabberIconStyle.image(systemName: "trash"), attributes: .destructive, handler: { [weak self] action in
                     guard let omemoModule = XmppService.instance.getClient(for: account)?.module(.omemo) else {
                         return;
                     }

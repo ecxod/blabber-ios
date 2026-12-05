@@ -21,7 +21,7 @@
 
 import UIKit
 
-class RoundButton: UIButton {
+class RoundButton: BlabberIconButton {
     
     override func draw(_ rect: CGRect) {
         let offset = max(rect.width, rect.height) / 2;
@@ -36,7 +36,7 @@ class RoundButton: UIButton {
     }
 }
 
-class RoundedButton: UIButton {
+class RoundedButton: BlabberIconButton {
         
     override func draw(_ rect: CGRect) {
         let offset = rect.height / 2;

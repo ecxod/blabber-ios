@@ -31,9 +31,13 @@
                                 <rect key="frame" x="0.0" y="702" width="100" height="150"/>
                                 <subviews>
                                     <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="DHt-FL-iNf" customClass="RoundButton" customModule="Siskin" customModuleProvider="target">
-                                        <rect key="frame" x="35" y="110" width="30" height="30"/>
+                                        <rect key="frame" x="28" y="96" width="44" height="44"/>
                                         <color key="tintColor" name="controlBackgroundColor" catalog="System" colorSpace="catalog"/>
-                                        <state key="normal" image="switchCamera"/>
+                                        <state key="normal" image="arrow.triangle.2.circlepath.camera.fill" catalog="system"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" constant="44" id="bci-sw-wid"/>
+                                            <constraint firstAttribute="height" constant="44" id="bci-sw-hgt"/>
+                                        </constraints>
                                         <connections>
                                             <action selector="switchCamera:" destination="sh6-q3-LhK" eventType="touchUpInside" id="hpo-N8-gYh"/>
                                         </connections>
@@ -62,7 +66,7 @@
                                             <constraint firstAttribute="width" constant="60" id="mjk-G9-zXh"/>
                                         </constraints>
                                         <color key="tintColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-                                        <state key="normal" image="endCall"/>
+                                        <state key="normal" image="phone.down.fill" catalog="system"/>
                                         <connections>
                                             <action selector="disconnectClicked:" destination="sh6-q3-LhK" eventType="touchUpInside" id="CwP-y4-9QG"/>
                                         </connections>
@@ -75,7 +79,7 @@
                                             <constraint firstAttribute="width" constant="60" id="tHt-sd-aLa"/>
                                         </constraints>
                                         <color key="tintColor" name="textColor" catalog="System" colorSpace="catalog"/>
-                                        <state key="normal" image="mute"/>
+                                        <state key="normal" image="mic.slash.fill" catalog="system"/>
                                         <connections>
                                             <action selector="mute:" destination="sh6-q3-LhK" eventType="touchUpInside" id="UDP-Lg-cgw"/>
                                         </connections>
@@ -186,9 +190,9 @@
     <resources>
         <image name="defaultAvatarDark" width="75" height="75"/>
         <image name="ellipsis" catalog="system" width="32" height="32"/>
-        <image name="endCall" width="30" height="30"/>
-        <image name="mute" width="30" height="30"/>
-        <image name="switchCamera" width="30" height="30"/>
+        <image name="phone.down.fill" catalog="system" width="30" height="30"/>
+        <image name="mic.slash.fill" catalog="system" width="30" height="30"/>
+        <image name="arrow.triangle.2.circlepath.camera.fill" catalog="system" width="30" height="30"/>
         <systemColor name="scrollViewTexturedBackgroundColor">
             <color red="0.43529411764705878" green="0.44313725490196082" blue="0.47450980392156861" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </systemColor>

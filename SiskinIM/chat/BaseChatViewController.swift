@@ -97,7 +97,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         
         let sendMessageButton = UIButton(type: .custom);
         sendMessageButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4);
-        sendMessageButton.setImage(UIImage(systemName: "paperplane.fill"), for: .normal);
+        sendMessageButton.setImage(BlabberIconStyle.image(systemName: "paperplane.fill"), for: .normal);
         sendMessageButton.addTarget(self, action: #selector(sendMessageClicked(_:)), for: .touchUpInside);
         sendMessageButton.contentMode = .scaleToFill;
         sendMessageButton.tintColor = UIColor(named: "tintColor");
@@ -107,8 +107,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         
         let locationButton = UIButton(type: .custom);
         locationButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4);
-        locationButton.setImage(UIImage(systemName: "location"), for: .normal);
-        locationButton.addTarget(self, action: #selector(sendMessageClicked(_:)), for: .touchUpInside);
+        locationButton.setImage(BlabberIconStyle.image(systemName: "location"), for: .normal);
         locationButton.contentMode = .scaleToFill;
         locationButton.tintColor = UIColor(named: "tintColor");
         locationButton.addTarget(self, action: #selector(shareLocation(_:)), for: .touchUpInside);

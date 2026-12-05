@@ -47,9 +47,9 @@ class ChannelParticipantsController: UITableViewController {
                         if let that = self {
                             that.invitationOnly = invitiationOnly;
                             if invitiationOnly {
-                                that.navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "plus"), style: .plain, target: that, action: #selector(that.inviteToChannel(_:)));
+                                that.navigationItem.rightBarButtonItem = UIBarButtonItem(image: BlabberIconStyle.image(systemName: "plus"), style: .plain, target: that, action: #selector(that.inviteToChannel(_:)));
                             } else {
-                                that.navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "folder"), style: .plain, target: that, action: #selector(that.manageBlocked(_:)));
+                                that.navigationItem.rightBarButtonItem = UIBarButtonItem(image: BlabberIconStyle.image(systemName: "folder"), style: .plain, target: that, action: #selector(that.manageBlocked(_:)));
                             }
                         }
                     case .failure(_):
@@ -94,7 +94,7 @@ class ChannelParticipantsController: UITableViewController {
             return nil;
         }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil, actionProvider: { actions -> UIMenu? in
-            let block = UIAction(title: NSLocalizedString("Block participant", comment: "action"), image: UIImage(systemName: "hand.raised.fill"), handler: { action in
+            let block = UIAction(title: NSLocalizedString("Block participant", comment: "action"), image: BlabberIconStyle.image(systemName: "hand.raised.fill"), handler: { action in
                 guard let mixModule = self.channel.context?.module(.mix) else {
                     return;
                 }

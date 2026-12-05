@@ -166,26 +166,26 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
     
     func prepareContextMenu(item: RosterProviderItem) -> UIMenu {
         var items = [
-            UIAction(title: NSLocalizedString("Chat", comment: "action label"), image: UIImage(systemName: "message"), handler: { action in
+            UIAction(title: NSLocalizedString("Chat", comment: "action label"), image: BlabberIconStyle.image(systemName: "message"), handler: { action in
                 self.createChat(for: item);
             })
         ];
         if CallManager.isAvailable {
-            items.append(UIAction(title: NSLocalizedString("Video call", comment: "action label"), image: UIImage(named: "videoCall"), handler: { (action) in
+            items.append(UIAction(title: NSLocalizedString("Video call", comment: "action label"), image: BlabberIconStyle.image(systemName: "video.fill"), handler: { (action) in
                 VideoCallController.call(jid: item.jid, from: item.account, media: [.audio, .video], sender: self);
             }));
-            items.append(UIAction(title: NSLocalizedString("Audio call", comment: "action label"), image: UIImage(systemName: "phone"), handler: { (action) in
+            items.append(UIAction(title: NSLocalizedString("Audio call", comment: "action label"), image: BlabberIconStyle.image(systemName: "phone"), handler: { (action) in
                 VideoCallController.call(jid: item.jid, from: item.account, media: [.audio, .video], sender: self);
             }));
         }
         items.append(contentsOf: [
-            UIAction(title: NSLocalizedString("Edit", comment: "action label"), image: UIImage(systemName: "pencil"), handler: {(action) in
+            UIAction(title: NSLocalizedString("Edit", comment: "action label"), image: BlabberIconStyle.image(systemName: "pencil"), handler: {(action) in
                 self.openEditItem(for: item.account, jid: JID(item.jid));
             }),
-            UIAction(title: NSLocalizedString("Info", comment: "action label"), image: UIImage(systemName: "info.circle"), handler: { action in
+            UIAction(title: NSLocalizedString("Info", comment: "action label"), image: BlabberIconStyle.image(systemName: "info.circle"), handler: { action in
                 self.showItemInfo(for: item.account, jid: JID(item.jid));
             }),
-            UIAction(title: NSLocalizedString("Delete", comment: "action label"), image: UIImage(systemName: "trash"), attributes: .destructive, handler: { action in
+            UIAction(title: NSLocalizedString("Delete", comment: "action label"), image: BlabberIconStyle.image(systemName: "trash"), attributes: .destructive, handler: { action in
                 self.deleteItem(for: item.account, jid: JID(item.jid));
             })
         ]);

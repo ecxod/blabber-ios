@@ -61,7 +61,7 @@ extension ChatViewInputBar {
         
         override func setup() {
             super.setup();
-            let image = UIImage(systemName: "photo");
+            let image = BlabberIconStyle.image(systemName: "photo");
             setImage(image, for: .normal);
         }
     }
@@ -79,7 +79,7 @@ extension ChatViewInputBar {
         
         override func setup() {
             super.setup();
-            let image = UIImage(systemName: "camera");
+            let image = BlabberIconStyle.image(systemName: "camera");
             setImage(image, for: .normal);
         }
     }

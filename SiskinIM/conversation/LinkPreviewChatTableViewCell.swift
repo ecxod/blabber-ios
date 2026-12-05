@@ -33,12 +33,13 @@ class LinkPreviewChatTableViewCell: BaseChatTableViewCell {
                 value.removeFromSuperview();
             }
             if let value = linkView {
-                self.contentView.addSubview(value);
+                let container = self.messageBubble ?? self.contentView;
+                container.addSubview(value);
                 NSLayoutConstraint.activate([
-                    value.topAnchor.constraint(equalTo: self.contentView.topAnchor, constant: 2),
-                    value.bottomAnchor.constraint(equalTo: self.contentView.bottomAnchor, constant: -4),
-                    value.leadingAnchor.constraint(equalTo: self.contentView.leadingAnchor, constant: 44),
-                    value.trailingAnchor.constraint(lessThanOrEqualTo: self.contentView.trailingAnchor, constant: -22)
+                    value.topAnchor.constraint(equalTo: container.topAnchor, constant: 8),
+                    value.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -8),
+                    value.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
+                    value.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -8)
                 ]);
             }
         }

@@ -79,7 +79,7 @@ class BadgedButton: UIButton {
 
 private var badgeHandle: UInt8 = 0
 
-class BadgedBarButtonItem: UIBarButtonItem {
+class BadgedBarButtonItem: BlabberBarButtonItem {
 
     private var badgeLayer: CAShapeLayer? {
         return objc_getAssociatedObject(self, &badgeHandle) as? CAShapeLayer;
@@ -145,7 +145,7 @@ class ChatsListViewController: UITableViewController {
         navigationItem.title = NSLocalizedString("Chats", comment: "main header title");
         setColors();
 
-        settingsButton.image = UIImage(systemName: "gear");
+        settingsButton.image = BlabberIconStyle.image(systemName: "gear");
         XmppService.instance.$clients.combineLatest(XmppService.instance.$connectedClients).map({ (clients, connectedClients) -> Int in
             return (clients.count - connectedClients.count) + AccountManager.getAccounts().filter({(name)->Bool in
                 return AccountSettings.lastError(for: name) != nil
@@ -194,7 +194,7 @@ class ChatsListViewController: UITableViewController {
             let deferedItems = UIDeferredMenuElement({ callback in
                 if CallManager.instance != nil && !MeetEventHandler.instance.supportedAccounts.isEmpty {
                     callback([
-                        UIAction(title: NSLocalizedString("Create meeting", comment: "label for chats list new converation action"), image: UIImage(systemName: "person.crop.rectangle"), handler: { action in
+                        UIAction(title: NSLocalizedString("Create meeting", comment: "label for chats list new converation action"), image: BlabberIconStyle.image(systemName: "person.crop.rectangle"), handler: { action in
                             let selector = CreateMeetingViewController(style: .plain);
                             let navController = UINavigationController(rootViewController: selector);
                             self.present(navController, animated: true, completion: nil);
@@ -462,11 +462,11 @@ class ChatsListViewController: UITableViewController {
             
             if let context = chat.context, let blockingModule = chat.context?.module(.blockingCommand), blockingModule.isAvailable {
                 if blockingModule.blockedJids?.contains(JID(chat.jid)) ?? false {
-                    actions.append(UIAction(title: NSLocalizedString("Unblock", comment: "context menu action"), image: UIImage(systemName: "hand.raised"), handler: { _ in
+                    actions.append(UIAction(title: NSLocalizedString("Unblock", comment: "context menu action"), image: BlabberIconStyle.image(systemName: "hand.raised"), handler: { _ in
                         blockingModule.unblock(jids: [JID(chat.jid)], completionHandler: { _ in })
                     }))
                 } else if blockingModule.blockedJids?.contains(JID(chat.jid.domain)) ?? false {
-                    actions.append(UIAction(title: NSLocalizedString("Unblock server", comment: "context menu action"), image: UIImage(systemName: "hand.raised"), handler: { _ in
+                    actions.append(UIAction(title: NSLocalizedString("Unblock server", comment: "context menu action"), image: BlabberIconStyle.image(systemName: "hand.raised"), handler: { _ in
                         let alert = UIAlertController(title: NSLocalizedString("Server is blocked", comment: "alert title - unblock communication with server"), message: String.localizedStringWithFormat(NSLocalizedString("All communication with users from %@ is blocked. Do you wish to unblock communication with this server?", comment: "alert message - unblock communication with server"), chat.jid.domain), preferredStyle: .alert);
                         alert.addAction(UIAlertAction(title: NSLocalizedString("Unblock", comment: "unblock server"), style: .default, handler: { _ in
                             blockingModule.unblock(jids: [JID(chat.jid.domain), JID(chat.jid)], completionHandler: { _ in })
@@ -510,7 +510,7 @@ class ChatsListViewController: UITableViewController {
                         })
                     }))
                     items.append(UIAction(title: NSLocalizedString("Cancel", comment: "context menu action"), handler: { _ in }));
-                    actions.append(UIMenu(title: NSLocalizedString("Report & block…", comment: "context action label"), image: UIImage(systemName: "hand.raised"), children: items));
+                    actions.append(UIMenu(title: NSLocalizedString("Report & block…", comment: "context action label"), image: BlabberIconStyle.image(systemName: "hand.raised"), children: items));
                 }
             }
             

@@ -124,7 +124,7 @@ class SettingsViewController: UITableViewController {
             } else {
                 cell.nameLabel.text = NSLocalizedString("Add account", comment: "cell label");
                 cell.descriptionLabel.text = NSLocalizedString("Create new or add existing account", comment: "cell sublabel");
-                cell.avatarStatusView.avatarImageView.image = UIImage(systemName: "plus.circle.fill")?.withTintColor(UIColor(named: "tintColor")!, renderingMode: .alwaysOriginal);
+                cell.avatarStatusView.avatarImageView.image = BlabberIconStyle.image(systemName: "plus.circle.fill")?.withTintColor(UIColor(named: "tintColor")!, renderingMode: .alwaysOriginal);
                 cell.avatarStatusView.statusImageView.isHidden = true;
             }
             return cell;

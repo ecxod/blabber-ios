@@ -71,14 +71,14 @@ class AudioSesion {
                 return nil;
             case .builtin:
                 if UIDevice.current.model.lowercased().contains("iphone") {
-                    return UIImage(systemName: "iphone");
+                    return BlabberIconStyle.image(systemName: "iphone");
                 }
                 if UIDevice.current.model.lowercased().contains("ipad") {
-                    return UIImage(systemName: "ipad");
+                    return BlabberIconStyle.image(systemName: "ipad");
                 }
                 return nil;
             case .speaker:
-                return UIImage(systemName: "speaker.wave.2");
+                return BlabberIconStyle.image(systemName: "speaker.wave.2");
             case .custom(let port):
                 return port.portType.icon;
             }
@@ -178,15 +178,15 @@ extension AVAudioSession.Port {
     var icon: UIImage? {
         switch self {
         case .builtInMic:
-            return UIImage(systemName: "mic.fill")
+            return BlabberIconStyle.image(systemName: "mic.fill")
         case .builtInSpeaker:
-            return UIImage(systemName: "speaker.wave.2")
+            return BlabberIconStyle.image(systemName: "speaker.wave.2")
         case .headsetMic, .headphones:
-            return UIImage(systemName: "headphones");
+            return BlabberIconStyle.image(systemName: "headphones");
         case .bluetoothLE, .bluetoothHFP, .bluetoothA2DP:
-            return UIImage(systemName: "wave.3.right");
+            return BlabberIconStyle.image(systemName: "wave.3.right");
         case .carAudio:
-            return UIImage(systemName: "car.fill");
+            return BlabberIconStyle.image(systemName: "car.fill");
         default:
             return nil;
         }

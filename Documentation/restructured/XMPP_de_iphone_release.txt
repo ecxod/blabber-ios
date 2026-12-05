@@ -1,22 +1,21 @@
-Signed Blabber build for App Store Connect and TestFlight.
+Blabber — refreshed interface for XMPP.de on iOS.
 
-Blabber is the new display name of this xmpp.de client, including the share
-action, in-app labels, Siri messaging service and CallKit name. The original Blabber artwork replaces the main and alternate icons, in-app
-logos, QR background and camera-switch icon. Artwork credits and CC BY-SA 4.0
-licensing are included. Existing accounts and shared storage keep their
-identifiers. Upstream attribution is retained.
+This build combines the Blabber name and XMPP.de Messenger for iOS subtitle,
+refined orange branding and orange navigation headers throughout the app.
+Outgoing messages have green bubbles on the right; incoming messages use gray
+bubbles on the left, with adaptive light/dark colors, readable metadata and
+multiline sizing. Attachments, locations, invitations and message status remain.
 
-The chat list, search and bookmarks use orange header bands, with Chats and
-localized Bookmarks titles. The search header keeps its availability filters.
-Settings and all direct, group and channel conversations share the same orange
-header style, with readable contact/status labels.
+The input field is taller, bottom actions have 48 point finger targets and
+app-owned action icons use consistent semibold SF Symbols. Call, camera-switch
+and audio-playback controls also have larger targets. Choosing location no
+longer also sends the current text draft.
 
-This IPA contains de.xmpp.siskin with the share and notification extensions,
-restricted to the xmpp.de deployment and push.xmpp.de. It is built with Xcode 26
-and includes privacy manifests for the app, extensions and embedded frameworks.
-The archive's SDK, identifiers, versions, manifests and code signatures are
-checked before export. SHA256SUMS verifies the exported IPA download.
+This IPA updates de.xmpp.siskin with the existing share and notification
+extensions. Existing accounts, chats and push credentials keep their shared
+storage and identifiers. The app remains restricted to xmpp.de and push.xmpp.de.
 
-This App Store distribution IPA is installed through TestFlight or the App Store.
-Creating this GitHub release does not submit an Apple review or publish the app
-in the App Store. The Apple API key and distribution private key are not included.
+SDK origin signatures, privacy manifests, app identifiers and code signatures
+are checked before publication. Verify the download with SHA256SUMS. The private
+Apple keys are not included. Installing this distribution IPA uses TestFlight
+or the App Store; creating the GitHub release does not publish an App Store app.

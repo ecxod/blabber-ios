@@ -269,7 +269,7 @@
                                 <segue destination="YQ3-W5-I9J" kind="presentation" id="pSy-vZ-fzB"/>
                             </connections>
                         </barButtonItem>
-                        <barButtonItem key="rightBarButtonItem" image="square.and.pencil" catalog="system" id="AHa-0l-wJt">
+                        <barButtonItem key="rightBarButtonItem" image="square.and.pencil" catalog="system" id="AHa-0l-wJt" customClass="BlabberBarButtonItem" customModule="Siskin" customModuleProvider="target">
                             <connections>
                                 <action selector="addMucButtonClicked:" destination="9pv-A4-QxB" id="Fcb-M7-ynm"/>
                             </connections>
@@ -619,7 +619,7 @@
                         </connections>
                     </tableView>
                     <navigationItem key="navigationItem" id="SEz-IM-IWL">
-                        <barButtonItem key="rightBarButtonItem" image="person.crop.circle.fill.badge.plus" catalog="system" id="cDx-St-aU8">
+                        <barButtonItem key="rightBarButtonItem" image="person.crop.circle.fill.badge.plus" catalog="system" id="cDx-St-aU8" customClass="BlabberBarButtonItem" customModule="Siskin" customModuleProvider="target">
                             <connections>
                                 <action selector="addBtnClicked:" destination="mps-t3-QBq" id="MNQ-v3-5LQ"/>
                             </connections>

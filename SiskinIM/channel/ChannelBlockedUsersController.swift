@@ -66,7 +66,7 @@ class ChannelBlockedUsersController: UITableViewController {
     override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
         let jid = jids[indexPath.row];
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil, actionProvider: { menu -> UIMenu? in
-            let unblock = UIAction(title: NSLocalizedString("Unblock", comment: "action"), image: UIImage(systemName: "trash"), handler: { action in
+            let unblock = UIAction(title: NSLocalizedString("Unblock", comment: "action"), image: BlabberIconStyle.image(systemName: "trash"), handler: { action in
                 if let mixModule = self.channel.context?.module(.mix) {
                     self.operationStarted(message: NSLocalizedString("Updating…", comment: "channel block users view operation"));
                     mixModule.denyAccess(to: self.channel.channelJid, for: jid, value: false, completionHandler: { [weak self] result in

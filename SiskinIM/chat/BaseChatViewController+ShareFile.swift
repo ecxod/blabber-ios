@@ -32,7 +32,7 @@ extension ChatViewInputBar {
         
         override func setup() {
             super.setup();
-            let image = UIImage(systemName: "arrow.up.doc");
+            let image = BlabberIconStyle.image(systemName: "arrow.up.doc");
             setImage(image, for: .normal);
         }
     }

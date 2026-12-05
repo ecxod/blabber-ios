@@ -49,7 +49,7 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         room.optionsPublisher.compactMap({ $0.name }).receive(on: DispatchQueue.main).assign(to: \.text, on: roomNameField).store(in: &cancellables);
         room.avatarPublisher.map({ $0 ?? AvatarManager.instance.defaultGroupchatAvatar }).receive(on: DispatchQueue.main).assign(to: \.avatar, on: roomAvatarView).store(in: &cancellables);
         room.descriptionPublisher.receive(on: DispatchQueue.main).assign(to: \.text, on: roomSubjectField).store(in: &cancellables);
-        self.navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "pencil.circle"), style: .plain, target: self, action: #selector(MucChatSettingsViewController.editClicked(_:)));
+        self.navigationItem.rightBarButtonItem = UIBarButtonItem(image: BlabberIconStyle.image(systemName: "pencil.circle"), style: .plain, target: self, action: #selector(MucChatSettingsViewController.editClicked(_:)));
 //        room.$affiliation.map({ $0 == .admin || $0 == .owner }).receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] value in
 //            guard let that = self else {
 //                return;
@@ -84,11 +84,11 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         
         if let pepBookmarksModule = room.context?.module(.pepBookmarks), let room = self.room, room.context?.isConnected ?? false {
             if let bookmark = bookmarks.conference(for: JID(room.jid)) {
-                actions.append(UIAction(title: NSLocalizedString("Remove bookmark", comment: "button label"), image: UIImage(systemName: "bookmark.slash"), handler: { action in
+                actions.append(UIAction(title: NSLocalizedString("Remove bookmark", comment: "button label"), image: BlabberIconStyle.image(systemName: "bookmark.slash"), handler: { action in
                     pepBookmarksModule.remove(bookmark: bookmark);
                 }));
             } else {
-                actions.append(UIAction(title: NSLocalizedString("Create bookmark", comment: "button label"), image: UIImage(systemName: "bookmark"), handler: { action in
+                actions.append(UIAction(title: NSLocalizedString("Create bookmark", comment: "button label"), image: BlabberIconStyle.image(systemName: "bookmark"), handler: { action in
                     pepBookmarksModule.addOrUpdate(bookmark: Bookmarks.Conference(name: room.name ?? room.jid.localPart ?? room.jid.stringValue, jid: JID(room.jid), autojoin: false, nick: room.nickname, password: room.password));
                 }));
             }

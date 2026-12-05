@@ -25,6 +25,8 @@ import UIKit
 class CustomTabBarController: UITabBarController {
  
     override func viewDidLoad() {
+        super.viewDidLoad();
+        tabBar.items?.forEach { BlabberIconStyle.configure($0) };
         self.tabBar.unselectedItemTintColor = self.tabBar.barStyle == .black ? nil : UIColor.lightGray.lighter(ratio: 0.1);
     }
     

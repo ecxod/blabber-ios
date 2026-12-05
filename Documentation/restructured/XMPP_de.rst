@@ -365,3 +365,50 @@ indicators, contact titles, call buttons and menu actions are retained. The styl
 is reapplied when entering or returning to these screens.
 
 This remains a source-only change without an iOS build or Apple upload.
+
+
+Larger chat composer touch targets
+----------------------------------
+
+The shared chat composer has a text field at least 56 points high, with vertical
+text padding and a visible rounded background. It still grows for multiline
+messages. The placeholder uses matching text insets.
+
+Every bottom action (send, location, voice, file, photo library and camera) has
+a 48 by 48 point button with a 28 point semibold symbol. Equal spacing distributes
+the actions over the safe width. With all six actions visible, the row needs
+298 points including its minimum gaps, fitting the 304 point usable width on a
+320 point screen after the side margins. More width increases the gaps.
+
+The location button previously also called the send-message action; that extra
+handler is removed so tapping location preserves a draft. Long-press media
+actions, return-to-send preferences and the recording overlay keep their behavior.
+These changes apply to direct, group and channel chats through their shared
+composer. Visual device verification is deferred until the next requested build.
+
+
+Unified action icons and directional bubbles
+--------------------------------------------
+
+App-owned action icons use ``BlabberIconStyle`` and the semibold SF Symbols
+family, including context menus, navigation buttons, tabs, media and call
+controls. Phone, video, hang-up, microphone, participant and camera-switch
+symbols replace the corresponding legacy button graphics with the same meaning.
+Storyboard button classes apply the same configuration. Branding artwork and
+non-interactive presence indicators retain their distinct roles.
+
+Composer targets are 48 points square, custom chat call buttons are 44 points
+square, audio playback uses 48 points and the video camera-switch target is
+44 points square. The location button no longer also sends the current draft.
+
+Conversation entries are grouped in rounded bubbles aligned by the stored
+message direction: outgoing on the right in green, incoming on the left in gray,
+including failed deliveries, attachments, locations, invitations and /me actions.
+Light/dark color pairs keep body text and metadata readable. Text bubbles fit
+short messages and cap their width at 82 percent of the row for multiline text.
+Continuation messages also retain timestamps. Sender names remain visible for
+incoming entries; timestamps, encryption and delivery/error indicators remain.
+The table's existing inverted scrolling and payload actions are preserved.
+
+The requested device release incorporates the prior Blabber name, subtitle,
+artwork and orange headers together with these changes in one signed iOS build.

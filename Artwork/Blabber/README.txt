@@ -30,3 +30,8 @@ the original long shadow and refine the orange chat motif. Original input art
 is preserved, and all adaptations retain CC BY-SA 4.0. Exact prompts are saved
 in refined/prompts.json; original and adaptation hashes are in sources.json.
 The alternate Simple icon and camera-switch SVG retain their original designs.
+
+Later UI unification: tappable call/camera/participant controls now use semibold
+SF Symbols to match the other action icons. The imported camera artwork remains
+available as a source/fallback asset; the branding logos and app icons still use
+the original/refined Blabber artwork described above.

@@ -72,7 +72,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         self.item = item;
         super.set(item: item);
         
-        self.customView?.isOpaque = true;
+        self.customView?.isOpaque = false;
 //        self.customView?.backgroundColor = self.backgroundColor;
         
         guard case let .attachment(url, appendix) = item.payload else {
@@ -170,37 +170,37 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         
         if let localUrl = DownloadStore.instance.url(for: "\(item.id)") {
             let items = [
-                UIAction(title: NSLocalizedString("Preview", comment: "attachment cell context action"), image: UIImage(systemName: "eye.fill"), handler: { action in
+                UIAction(title: NSLocalizedString("Preview", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "eye.fill"), handler: { action in
                     self.open(url: localUrl, preview: true);
                 }),
-                UIAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: UIImage(systemName: "doc.on.doc"), handler: { action in
+                UIAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "doc.on.doc"), handler: { action in
                     UIPasteboard.general.strings = [url];
                     UIPasteboard.general.string = url;
                 }),
-                UIAction(title: NSLocalizedString("Share…", comment: "attachment cell context action"), image: UIImage(systemName: "square.and.arrow.up"), handler: { action in
+                UIAction(title: NSLocalizedString("Share…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "square.and.arrow.up"), handler: { action in
                     self.open(url: localUrl, preview: false);
                 }),
-                UIAction(title: NSLocalizedString("Delete", comment: "attachment cell context action"), image: UIImage(systemName: "trash"), attributes: [.destructive], handler: { action in
+                UIAction(title: NSLocalizedString("Delete", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "trash"), attributes: [.destructive], handler: { action in
                     DownloadStore.instance.deleteFile(for: "\(item.id)");
                     DBChatHistoryStore.instance.updateItem(for: item.conversation, id: item.id, updateAppendix: { appendix in
                         appendix.state = .removed;
                     })
                 }),
-                UIAction(title: NSLocalizedString("More…", comment: "attachment cell context action"), image: UIImage(systemName: "ellipsis"), handler: { action in
+                UIAction(title: NSLocalizedString("More…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "ellipsis"), handler: { action in
                     NotificationCenter.default.post(name: Notification.Name("tableViewCellShowEditToolbar"), object: self);
                 })
             ];
             return UIMenu(title: "", image: nil, identifier: nil, options: [], children: items);
         } else {
             let items = [
-                UIAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: UIImage(systemName: "doc.on.doc"), handler: { action in
+                UIAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "doc.on.doc"), handler: { action in
                     UIPasteboard.general.strings = [url];
                     UIPasteboard.general.string = url;
                 }),
-                UIAction(title: NSLocalizedString("Download", comment: "attachment cell context action"), image: UIImage(systemName: "square.and.arrow.down"), handler: { action in
+                UIAction(title: NSLocalizedString("Download", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "square.and.arrow.down"), handler: { action in
                     self.download(for: item);
                 }),
-                UIAction(title: NSLocalizedString("More…", comment: "attachment cell context action"), image: UIImage(systemName: "ellipsis"), handler: { action in
+                UIAction(title: NSLocalizedString("More…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "ellipsis"), handler: { action in
                     NotificationCenter.default.post(name: Notification.Name("tableViewCellShowEditToolbar"), object: self);
                 })
             ];
@@ -360,8 +360,9 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
             details.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal);
             details.numberOfLines = 0;
 
-            actionButton = UIButton.systemButton(with: UIImage(systemName: "play.circle.fill")!, target: nil, action: nil);
+            actionButton = UIButton.systemButton(with: BlabberIconStyle.image(systemName: "play.circle.fill")!, target: nil, action: nil);
             actionButton.translatesAutoresizingMaskIntoConstraints = false;
+            BlabberIconStyle.configure(actionButton);
             actionButton.tintColor = UIColor(named: "tintColor");
             
             super.init(frame: frame);
@@ -419,7 +420,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
                 // -- this is causing issue with progress indicatior!!
                 details.trailingAnchor.constraint(lessThanOrEqualTo: self.actionButton.leadingAnchor, constant: -10),
                 
-                actionButton.heightAnchor.constraint(equalToConstant: 30),
+                actionButton.heightAnchor.constraint(equalToConstant: 48),
                 actionButton.widthAnchor.constraint(equalTo: actionButton.heightAnchor),
                 actionButton.trailingAnchor.constraint(equalTo: self.trailingAnchor, constant: -10),
                 actionButton.centerYAnchor.constraint(equalTo: self.centerYAnchor),
@@ -602,7 +603,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
                 audioPlayer?.delegate = self;
                 audioPlayer?.volume = 1.0;
                 audioPlayer?.play();
-                self.actionButton.setImage(UIImage(systemName: "pause.circle.fill")!, for: .normal);
+                self.actionButton.setImage(BlabberIconStyle.image(systemName: "pause.circle.fill")!, for: .normal);
             } catch {
                 self.stopPlayingAudio();
             }
@@ -611,13 +612,13 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         private func stopPlayingAudio() {
             audioPlayer?.stop();
             audioPlayer = nil;
-            self.actionButton.setImage(UIImage(systemName: "play.circle.fill"), for: .normal);
+            self.actionButton.setImage(BlabberIconStyle.image(systemName: "play.circle.fill"), for: .normal);
         }
         
         func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
             audioPlayer?.stop();
             audioPlayer = nil;
-            self.actionButton.setImage(UIImage(systemName: "play.circle.fill"), for: .normal);
+            self.actionButton.setImage(BlabberIconStyle.image(systemName: "play.circle.fill"), for: .normal);
         }
         
         @objc func actionTapped(_ sender: Any) {

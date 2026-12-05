@@ -34,10 +34,10 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         let view = UIStackView();
         view.translatesAutoresizingMaskIntoConstraints = false;
         view.axis = .horizontal;
-        view.alignment = .trailing;
+        view.alignment = .center;
         view.semanticContentAttribute = .forceRightToLeft;
-        //        view.distribution = .fillEqually;
-        view.spacing = 16;
+        view.distribution = .equalSpacing;
+        view.spacing = 2;
         view.setContentHuggingPriority(.defaultHigh, for: .horizontal);
         view.setContentCompressionResistancePriority(.defaultHigh, for: .vertical);
         return view;
@@ -53,9 +53,11 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         
         let view = UITextView(frame: .zero, textContainer: textContainer);
         view.isOpaque = false;
-        view.backgroundColor = UIColor.clear;
+        view.backgroundColor = UIColor.secondarySystemBackground;
         view.translatesAutoresizingMaskIntoConstraints = false;
         view.layer.masksToBounds = true;
+        view.layer.cornerRadius = 12;
+        view.textContainerInset = UIEdgeInsets(top: 16, left: 8, bottom: 16, right: 8);
 //        view.delegate = self;
         view.isScrollEnabled = false;
         view.usesStandardTextScaling = false;
@@ -137,19 +139,19 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
             
             inputTextView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 6),
             inputTextView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -6),
-            inputTextView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor),
-            inputTextView.bottomAnchor.constraint(equalTo: bottomStackView.topAnchor),
-            bottomStackView.leadingAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor, constant: 10),
-            bottomStackView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -10),
-            bottomStackView.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: 0)
+            inputTextView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 4),
+            inputTextView.heightAnchor.constraint(greaterThanOrEqualToConstant: 56),
+            inputTextView.bottomAnchor.constraint(equalTo: bottomStackView.topAnchor, constant: -4),
+            bottomStackView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 8),
+            bottomStackView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -8),
+            bottomStackView.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -4)
         ]);
         inputTextView.addSubview(placeholderLabel);
         NSLayoutConstraint.activate([
-            inputTextView.leadingAnchor.constraint(equalTo: placeholderLabel.leadingAnchor, constant: -4),
-            inputTextView.trailingAnchor.constraint(equalTo: placeholderLabel.trailingAnchor, constant: 4),
-            inputTextView.centerYAnchor.constraint(equalTo: placeholderLabel.centerYAnchor),
-            inputTextView.topAnchor.constraint(equalTo: placeholderLabel.topAnchor),
-            inputTextView.bottomAnchor.constraint(equalTo: placeholderLabel.bottomAnchor)
+            placeholderLabel.leadingAnchor.constraint(equalTo: inputTextView.leadingAnchor, constant: 13),
+            placeholderLabel.trailingAnchor.constraint(equalTo: inputTextView.trailingAnchor, constant: -13),
+            placeholderLabel.topAnchor.constraint(equalTo: inputTextView.topAnchor, constant: 16),
+            placeholderLabel.bottomAnchor.constraint(lessThanOrEqualTo: inputTextView.bottomAnchor, constant: -16)
         ]);
         inputTextView.delegate = self;
     }
@@ -200,6 +202,17 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     }
 
     func addBottomButton(_ button: UIButton) {
+        // A larger glyph alone does not enlarge the tappable area. Give every
+        // action the same generous target and distribute spare width as spacing.
+        button.translatesAutoresizingMaskIntoConstraints = false;
+        button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 4, bottom: 6, right: 4);
+        button.contentHorizontalAlignment = .center;
+        button.contentVerticalAlignment = .center;
+        BlabberIconStyle.configure(button);
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: 48),
+            button.heightAnchor.constraint(equalToConstant: 48)
+        ]);
         bottomStackView.addArrangedSubview(button);
     }
     
@@ -246,21 +259,21 @@ class VoiceRecordingView: UIView, AVAudioRecorderDelegate {
     }();
     
     public let closeBtn: UIButton = {
-        let closeBtn = UIButton.systemButton(with: UIImage(systemName: "xmark.circle.fill")!, target: self, action: #selector(hideVoiceRecordingView(_:)));
+        let closeBtn = UIButton.systemButton(with: BlabberIconStyle.image(systemName: "xmark.circle.fill")!, target: self, action: #selector(hideVoiceRecordingView(_:)));
         closeBtn.contentEdgeInsets = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 10);
         closeBtn.tintColor = UIColor(named: "tintColor");
         return closeBtn;
     }();
     
     public let sendBtn: UIButton = {
-        let sendBtn = UIButton.systemButton(with: UIImage(systemName: "paperplane.fill")!, target: self, action: #selector(sendTapped(_:)));
+        let sendBtn = UIButton.systemButton(with: BlabberIconStyle.image(systemName: "paperplane.fill")!, target: self, action: #selector(sendTapped(_:)));
         sendBtn.tintColor = UIColor(named: "tintColor");
         sendBtn.contentEdgeInsets = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16);
         return sendBtn;
     }();
     
     public let actionBtn: UIButton = {
-        let btn = UIButton.systemButton(with: UIImage(systemName: "stop.circle")!, target: self, action: #selector(actionTapped(_:)));
+        let btn = UIButton.systemButton(with: BlabberIconStyle.image(systemName: "stop.circle")!, target: self, action: #selector(actionTapped(_:)));
         btn.tintColor = UIColor.systemRed;
         btn.contentEdgeInsets = UIEdgeInsets(top: 16, left: 10, bottom: 16, right: 16);
         return btn;
@@ -305,11 +318,11 @@ class VoiceRecordingView: UIView, AVAudioRecorderDelegate {
         var image: UIImage? {
             switch self {
             case .recording:
-                return UIImage(systemName: "stop.circle");
+                return BlabberIconStyle.image(systemName: "stop.circle");
             case .stopped:
-                return UIImage(systemName: "play.circle");
+                return BlabberIconStyle.image(systemName: "play.circle");
             case .playing:
-                return UIImage(systemName: "stop.circle");
+                return BlabberIconStyle.image(systemName: "stop.circle");
             }
         }
         

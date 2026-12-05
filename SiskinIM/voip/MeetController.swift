@@ -189,7 +189,7 @@ class MeetController: UIViewController, UICollectionViewDataSource, RTCVideoView
         view.addSubview(collectionView);
         
         buttonsStack.axis = .horizontal;
-        buttonsStack.spacing = 40;
+        buttonsStack.spacing = 12;
         buttonsStack.distribution = .equalSpacing;
      
         buttonsStack.translatesAutoresizingMaskIntoConstraints = false;
@@ -203,7 +203,7 @@ class MeetController: UIViewController, UICollectionViewDataSource, RTCVideoView
         view.addSubview(localVideoRenderer);
         
         endCallButton = RoundButton();
-        endCallButton?.setImage(UIImage(systemName: "xmark"), for: .normal);
+        endCallButton?.setImage(BlabberIconStyle.image(systemName: "xmark"), for: .normal);
         endCallButton?.addTarget(self, action: #selector(endCall(_:)), for: .touchUpInside);
 //        endCallButton?.hasBorder = false;
         endCallButton?.backgroundColor = UIColor.systemRed;
@@ -211,7 +211,7 @@ class MeetController: UIViewController, UICollectionViewDataSource, RTCVideoView
         buttonsStack.addArrangedSubview(endCallButton!)
         
         muteButton = RoundButton();
-        muteButton?.setImage(UIImage(systemName: "mic.slash.fill"), for: .normal);
+        muteButton?.setImage(BlabberIconStyle.image(systemName: "mic.slash.fill"), for: .normal);
         muteButton?.addTarget(self, action: #selector(muteClicked(_:)), for: .touchUpInside);
 //        muteButton?.hasBorder = false;
         muteButton?.backgroundColor = UIColor.white.withAlphaComponent(0.1);
@@ -219,7 +219,7 @@ class MeetController: UIViewController, UICollectionViewDataSource, RTCVideoView
         buttonsStack.addArrangedSubview(muteButton!);
         
         moreButton = RoundButton();
-        moreButton?.setImage(UIImage(systemName: "ellipsis"), for: .normal);
+        moreButton?.setImage(BlabberIconStyle.image(systemName: "ellipsis"), for: .normal);
 //        inviteButton?.hasBorder = false;
         moreButton?.backgroundColor = UIColor.white.withAlphaComponent(0.1);
         moreButton?.tintColor = UIColor.white;
@@ -227,13 +227,13 @@ class MeetController: UIViewController, UICollectionViewDataSource, RTCVideoView
         
         if #available(iOS 14.0, *) {
             moreButton?.menu = UIMenu(title: "", children: [
-                UIAction(title: NSLocalizedString("Invite…", comment: "button label"), image: UIImage(systemName: "person.fill.badge.plus"), handler: { action in
+                UIAction(title: NSLocalizedString("Invite…", comment: "button label"), image: BlabberIconStyle.image(systemName: "person.fill.badge.plus"), handler: { action in
                     self.inviteToCallClicked(action);
                 }),
-                UIAction(title: NSLocalizedString("Switch camera", comment: "button label"), image: UIImage(named: "switchCamera"), handler: { action in
+                UIAction(title: NSLocalizedString("Switch camera", comment: "button label"), image: BlabberIconStyle.image(systemName: "arrow.triangle.2.circlepath.camera.fill"), handler: { action in
                     self.switchCamera();
                 }),
-                UIMenu(title: NSLocalizedString("Switch audio", comment: "button label"), image: UIImage(systemName: "speaker.wave.2"), children: [
+                UIMenu(title: NSLocalizedString("Switch audio", comment: "button label"), image: BlabberIconStyle.image(systemName: "speaker.wave.2"), children: [
                     switchAudioActions()
                 ])
             ].reversed());
@@ -250,13 +250,13 @@ class MeetController: UIViewController, UICollectionViewDataSource, RTCVideoView
             localVideoRenderer.heightAnchor.constraint(equalToConstant: 80),
             
             endCallButton!.widthAnchor.constraint(equalTo: endCallButton!.heightAnchor),
-            endCallButton!.widthAnchor.constraint(equalToConstant: 40),
+            endCallButton!.widthAnchor.constraint(equalToConstant: 48),
 
             muteButton!.widthAnchor.constraint(equalTo: muteButton!.heightAnchor),
-            muteButton!.widthAnchor.constraint(equalToConstant: 40),
+            muteButton!.widthAnchor.constraint(equalToConstant: 48),
             
             moreButton!.widthAnchor.constraint(equalTo: moreButton!.heightAnchor),
-            moreButton!.widthAnchor.constraint(equalToConstant: 40),
+            moreButton!.widthAnchor.constraint(equalToConstant: 48),
             
             view.leadingAnchor.constraint(equalTo: collectionView.leadingAnchor,  constant: 0),
             view.trailingAnchor.constraint(equalTo: collectionView.trailingAnchor, constant: 0),
