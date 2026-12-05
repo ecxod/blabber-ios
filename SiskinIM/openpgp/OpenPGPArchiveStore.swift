@@ -70,20 +70,38 @@ final class OpenPGPArchiveStore {
             try? FileManager.default.removeItem(at: file);
         };
     }
+    // Match only the original OX failure, including its author/direction and
+    // timestamp. An unsigned reused stanza ID cannot overwrite other history.
+    static let pendingSelection = """
+    account=:account AND jid=:jid AND stanza_id=:id
+    AND encryption=2 AND fingerprint='-373'
+    AND state % 2 = :direction
+    AND timestamp >= :before AND timestamp < :after
+    AND ((:group=0 AND author_nickname IS NULL)
+         OR (:group=1 AND (author_jid=:sender OR (author_jid IS NULL AND author_nickname=:nickname))))
+    """;
     func retry(account: String) {
         queue.async {
             guard let records = try? self.records(account: account) else { return };
             for record in records {
                 guard let decoded = try? self.open(record), let body = decoded.body else { continue };
                 let key = ConversationKeyItem(account: BareJID(record.account), jid: BareJID(record.conversation));
-                let id = record.id;
+                let parameters: [String: Any?] = ["account": record.account, "jid": record.conversation, "id": record.id,
+                    "direction": record.sender == record.account ? 1 : 0,
+                    "before": record.timestamp, "after": record.timestamp.addingTimeInterval(1),
+                    "group": record.group ? 1 : 0, "sender": record.sender, "nickname": JID(record.from).resource];
                 let rows = (try? Database.main.reader { db in
-                    try db.select(query: Query("SELECT id FROM chat_history WHERE account=:account AND jid=:jid AND (stanza_id=:id OR correction_stanza_id=:id) AND encryption NOT IN(1,4)"), params: ["account": record.account, "jid": record.conversation, "id": id]).mapAll { $0.int(for: "id") }
+                    try db.select("SELECT id FROM chat_history WHERE " + Self.pendingSelection, params: parameters).mapAll { $0.int(for: "id") }
                 }) ?? [];
                 for row in rows {
                     do {
+                        var values = parameters;
+                        values["row"] = row; values["body"] = decoded.url ?? body;
+                        values["newFingerprint"] = "ox:" + (decoded.fingerprint ?? "");
+                        values["itemType"] = decoded.url == nil ? ItemType.message.rawValue : ItemType.attachment.rawValue;
+                        values["oob"] = decoded.url;
                         try Database.main.writer { db in
-                            try db.update("UPDATE chat_history SET data=?,encryption=4,fingerprint=?,item_type=?,appendix=CASE WHEN ? IS NOT NULL THEN COALESCE(appendix,'{}') ELSE appendix END WHERE id=? AND encryption NOT IN(1,4)", params: [decoded.url ?? body, "ox:" + (decoded.fingerprint ?? ""), decoded.url == nil ? ItemType.message.rawValue : ItemType.attachment.rawValue, decoded.url, row]);
+                            try db.update("UPDATE chat_history SET data=:body,encryption=4,fingerprint=:newFingerprint,item_type=:itemType,appendix=CASE WHEN :oob IS NOT NULL THEN COALESCE(appendix,'{}') ELSE appendix END WHERE id=:row AND " + Self.pendingSelection, params: values);
                         };
                         if let entry = DBChatHistoryStore.instance.message(for: key, withId: row) {
                             DBChatHistoryStore.instance.events.send(.updated(entry));

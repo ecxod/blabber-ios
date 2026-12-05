@@ -7,9 +7,11 @@ groups, recipient/member checks and AES-GCM attachment URLs inside OpenPGP.
 
 Add key generation/import, fingerprint verification, standard protected private-
 key export and password-encrypted backups of all retained private-key versions.
-Keep old subkeys and original local ciphertext so key recovery can decrypt old
-messages. Explicit local history deletion also removes retained ciphertext.
-Block encrypted shares in the extension before upload instead of sending plain.
+Keep old subkeys, verified contact keys and original local ciphertext so key
+recovery can decrypt old messages. Match recovery to the exact failed OX entry,
+its author, direction and timestamp to protect unrelated history. Explicit local history deletion also removes retained ciphertext.
+Isolate private keys in the main app's Keychain group and declare the local Go
+runtime clock usage in Apple's privacy manifest. Block encrypted shares in the extension before upload instead of sending plain.
 No Proton/Tigase/keyserver service is used for OpenPGP.
 
 Local validation: Go crypto/protocol/backup/group tests and GnuPG round trips;
