@@ -23,7 +23,7 @@ func TestArchiveRestoreAndProtocolBoundary(t *testing.T) {
 	alice := call(t, Request{Operation: "generate", Account: "alice@xmpp.de"})
 	bob := call(t, Request{Operation: "generate", Account: "bob@xmpp.de"})
 	old := call(t, Request{Operation: "generate", Account: "alice@xmpp.de"})
-	keys := []Key{{"alice@xmpp.de", alice.PublicKey}, {"bob@xmpp.de", bob.PublicKey}}
+	keys := []Key{{JID: "alice@xmpp.de", Data: alice.PublicKey}, {JID: "bob@xmpp.de", Data: bob.PublicKey}}
 	sealed := call(t, Request{Operation: "encrypt", Account: "alice@xmpp.de", Recipient: "bob@xmpp.de", Key: alice.SecretKey, PublicKeys: keys, Body: "Dauerhaft lesbar: Grüße <>&", URL: "aesgcm://xmpp.de/upload/file#secret", Correction: "original-id"})
 	r := Request{Operation: "decrypt", Sender: "alice@xmpp.de", Recipient: "bob@xmpp.de", SecretKeys: [][]byte{bob.SecretKey}, PublicKeys: keys, Data: sealed.Data, Correction: "original-id"}
 	opened := call(t, r)
@@ -106,7 +106,7 @@ func TestGnuPGInteroperability(t *testing.T) {
 	}
 	gpg(alice.SecretKey, "--import")
 	gpg(bob.SecretKey, "--import")
-	keys := []Key{{"alice@xmpp.de", alice.PublicKey}, {"bob@xmpp.de", bob.PublicKey}}
+	keys := []Key{{JID: "alice@xmpp.de", Data: alice.PublicKey}, {JID: "bob@xmpp.de", Data: bob.PublicKey}}
 	sealed := call(t, Request{Operation: "encrypt", Account: "alice@xmpp.de", Recipient: "bob@xmpp.de", Key: alice.SecretKey, PublicKeys: keys, Body: "PGP interoperability"})
 	plain := gpg(sealed.Data, "--decrypt")
 	if !bytes.Contains(plain, []byte("urn:xmpp:openpgp:0")) {
@@ -143,7 +143,7 @@ func TestPrivateGroupAndMultipleDeviceKeys(t *testing.T) {
 	bob1 := call(t, Request{Operation: "generate", Account: "bob@xmpp.de"})
 	bob2 := call(t, Request{Operation: "generate", Account: "bob@xmpp.de"})
 	carol := call(t, Request{Operation: "generate", Account: "carol@xmpp.de"})
-	keys := []Key{{"alice@xmpp.de", alice.PublicKey}, {"bob@xmpp.de", bob1.PublicKey}, {"bob@xmpp.de", bob2.PublicKey}, {"carol@xmpp.de", carol.PublicKey}}
+	keys := []Key{{JID: "alice@xmpp.de", Data: alice.PublicKey}, {JID: "bob@xmpp.de", Data: bob1.PublicKey}, {JID: "bob@xmpp.de", Data: bob2.PublicKey}, {JID: "carol@xmpp.de", Data: carol.PublicKey}}
 	r := Request{Operation: "encrypt", Account: "alice@xmpp.de", Recipient: "room@conference.xmpp.de", Recipients: []string{"bob@xmpp.de", "carol@xmpp.de"}, Key: alice.SecretKey, PublicKeys: keys, Body: "Private OX group"}
 	encrypted := call(t, r)
 	for _, secret := range [][]byte{alice.SecretKey, bob1.SecretKey, bob2.SecretKey, carol.SecretKey} {
@@ -156,6 +156,30 @@ func TestPrivateGroupAndMultipleDeviceKeys(t *testing.T) {
 	r.PublicKeys = keys[:3]
 	if _, err := Process(r); err == nil {
 		t.Fatal("Accepted missing group member key")
+	}
+}
+
+func TestBackupPreservesOptionalPersonalVerification(t *testing.T) {
+	alice := call(t, Request{Operation: "generate", Account: "alice@xmpp.de"})
+	bob := call(t, Request{Operation: "generate", Account: "bob@xmpp.de"})
+	yes, no := true, false
+	keys := []Key{{JID: "alice@xmpp.de", Data: alice.PublicKey, Verified: &yes, ManuallyImported: &yes}, {JID: "bob@xmpp.de", Data: bob.PublicKey, Verified: &no, ManuallyImported: &no}}
+	backup := call(t, Request{Operation: "backup", Account: "alice@xmpp.de", SecretKeys: [][]byte{alice.SecretKey}, PublicKeys: keys, Password: "verification metadata backup"})
+	restored := call(t, Request{Operation: "restore", Account: "alice@xmpp.de", Data: backup.Data, Password: "verification metadata backup"})
+	if len(restored.PublicKeys) != 2 || restored.PublicKeys[0].Verified == nil || !*restored.PublicKeys[0].Verified || restored.PublicKeys[1].Verified == nil || *restored.PublicKeys[1].Verified {
+		t.Fatal("Backup lost the distinction between automatic acceptance and personal verification")
+	}
+	if restored.PublicKeys[0].ManuallyImported == nil || !*restored.PublicKeys[0].ManuallyImported || restored.PublicKeys[1].ManuallyImported == nil || *restored.PublicKeys[1].ManuallyImported {
+		t.Fatal("Backup lost the distinction between manual import and automatic discovery")
+	}
+	keys[0].Verified, keys[1].Verified = nil, nil
+	keys[0].ManuallyImported, keys[1].ManuallyImported = nil, nil
+	backup = call(t, Request{Operation: "backup", Account: "alice@xmpp.de", SecretKeys: [][]byte{alice.SecretKey}, PublicKeys: keys, Password: "legacy metadata backup"})
+	restored = call(t, Request{Operation: "restore", Account: "alice@xmpp.de", Data: backup.Data, Password: "legacy metadata backup"})
+	for _, key := range restored.PublicKeys {
+		if key.Verified != nil {
+			t.Fatal("Legacy backup verification metadata was changed")
+		}
 	}
 }
 

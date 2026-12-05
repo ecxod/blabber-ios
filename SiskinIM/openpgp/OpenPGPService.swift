@@ -20,6 +20,10 @@ final class OpenPGPService {
     private let queue = DispatchQueue(label: "de.xmpp.blabber.openpgp", qos: .userInitiated);
     private let store = OpenPGPKeyStore.shared;
     private let pubsub = "http://jabber.org/protocol/pubsub";
+    private static func missingPublication(_ error: Error) -> Bool {
+        guard let xmpp = error as? XMPPError else { return false };
+        return xmpp.errorCondition == .item_not_found || xmpp.errorCondition == .feature_not_implemented;
+    }
 
     private static func metadataDate(_ value: String) -> Date? {
         let parser = ISO8601DateFormatter();
@@ -47,7 +51,18 @@ final class OpenPGPService {
         items(client: client, jid: jid, node: Self.metadata) { result in
             self.queue.async {
                 do {
-                    let items = try result.get();
+                    let items: [Element];
+                    do { items = try result.get() } catch {
+                        if Self.missingPublication(error) {
+                            try self.store.discover([], account: account, jid: jid.stringValue);
+                            completion(.success(())); return;
+                        };
+                        throw error;
+                    };
+                    if items.isEmpty {
+                        try self.store.discover([], account: account, jid: jid.stringValue);
+                        completion(.success(())); return;
+                    };
                     guard items.count == 1, let list = items[0].findChild(name: "public-keys-list", xmlns: Self.namespace) else {
                         throw OpenPGPCrypto.Failure("No valid OpenPGP key list was found for this contact.");
                     };
@@ -72,6 +87,17 @@ final class OpenPGPService {
             };
         };
     }
+    /// Fetching is automatic; explicitly imported keys remain usable when the
+    /// peer has no PEP publication. Network and malformed-key errors propagate.
+    func ensurePublicKey(client: XMPPClient, jid: BareJID, completion: @escaping (Result<Void, Error>) -> Void) {
+        fetch(client: client, jid: jid) { result in
+            do {
+                try result.get();
+                _ = try self.store.recipients(account: client.userBareJid.stringValue, jid: jid.stringValue);
+                completion(.success(()));
+            } catch { completion(.failure(error)) };
+        };
+    }
     private func fetchKeys(client: XMPPClient, jid: BareJID, fingerprints: [String], index: Int, results: [OpenPGPCrypto.Response], completion: @escaping (Result<[OpenPGPCrypto.Response], Error>) -> Void) {
         guard index < fingerprints.count else { completion(.success(results)); return };
         let fingerprint = fingerprints[index];
@@ -80,8 +106,21 @@ final class OpenPGPService {
         items(client: client, jid: jid, node: node) { (result: Result<[Element], Error>) in
             self.queue.async {
                 do {
-                    let items = try result.get();
-                    let inspected = try self.inspectPublicKey(items: items, jid: jid, fingerprint: fingerprint, previousSize: previousSize);
+                    let inspected: OpenPGPCrypto.Response;
+                    switch result {
+                    case .success(let items):
+                        if items.isEmpty {
+                            guard let manual = self.store.keys(account: client.userBareJid.stringValue, jid: jid.stringValue).last(where: { $0.fingerprint == fingerprint && $0.manuallyImported == true }) else { throw OpenPGPKeyStore.MissingPublicKey(jid: jid.stringValue) };
+                            inspected = try OpenPGPCrypto.execute(.init(operation: "inspect", account: jid.stringValue, key: manual.data));
+                        } else {
+                            inspected = try self.inspectPublicKey(items: items, jid: jid, fingerprint: fingerprint, previousSize: previousSize);
+                        };
+                    case .failure(let error):
+                        guard Self.missingPublication(error) else { throw error };
+                        guard let manual = self.store.keys(account: client.userBareJid.stringValue, jid: jid.stringValue).last(where: { $0.fingerprint == fingerprint && $0.manuallyImported == true }) else { throw OpenPGPKeyStore.MissingPublicKey(jid: jid.stringValue) };
+                        inspected = try OpenPGPCrypto.execute(.init(operation: "inspect", account: jid.stringValue, key: manual.data));
+                    };
+                    guard inspected.fingerprint == fingerprint else { throw OpenPGPCrypto.Failure("The advertised OpenPGP fingerprint does not match the key") };
                     var collected = results;
                     collected.append(inspected);
                     self.fetchKeys(client: client, jid: jid, fingerprints: fingerprints, index: index + 1, results: collected, completion: completion);

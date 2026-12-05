@@ -65,6 +65,23 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     let chatViewInputBar = ChatViewInputBar();
     
     private var cancellables: Set<AnyCancellable> = [];
+    private var noticeView: UIView?;
+
+    var selectedEncryption: ChatEncryption {
+        if let chat = conversation as? Chat { return chat.options.encryption ?? Settings.messageEncryption };
+        if let room = conversation as? Room { return room.options.encryption ?? (room.features.contains(.omemo) ? Settings.messageEncryption : .none) };
+        return .none;
+    }
+    private var availableEncryptions: [ChatEncryption] {
+        if conversation is Chat { return [.openpgp, .omemo, .none] };
+        if let room = conversation as? Room {
+            var choices: [ChatEncryption] = [];
+            if room.features.contains(.openpgp) { choices.append(.openpgp) };
+            if room.features.contains(.omemo) { choices.append(.omemo) };
+            return choices + [.none];
+        };
+        return [.none];
+    }
     
     func conversationTableViewDelegate() -> UITableViewDelegate? {
         return nil;
@@ -94,6 +111,15 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         chatViewInputBar.setNeedsLayout();
                 
         chatViewInputBar.delegate = self;
+        chatViewInputBar.encryptionButton.addTarget(self, action: #selector(showEncryptionOptions(_:)), for: .touchUpInside);
+        if let chat = conversation as? Chat {
+            chat.optionsPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshEncryptionControl() }.store(in: &cancellables);
+        } else if let room = conversation as? Room {
+            room.optionsPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshEncryptionControl() }.store(in: &cancellables);
+        };
+        conversation.featuresPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshEncryptionControl() }.store(in: &cancellables);
+        Settings.$messageEncryption.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshEncryptionControl() }.store(in: &cancellables);
+        refreshEncryptionControl();
         
         let sendMessageButton = UIButton(type: .custom);
         sendMessageButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4);
@@ -124,6 +150,78 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
                 break;
             }
         }).store(in: &cancellables);
+    }
+    func refreshEncryptionControl() {
+        let button = chatViewInputBar.encryptionButton;
+        let mode = selectedEncryption;
+        let title: String = mode == .openpgp ? "PGP" : (mode == .omemo ? "OMEMO" : NSLocalizedString("Off", comment: "encryption disabled"));
+        button.setTitle(" " + title, for: .normal);
+        button.setImage(BlabberIconStyle.image(systemName: mode == .none ? "lock.open.fill" : "lock.fill"), for: .normal);
+        button.accessibilityValue = mode == .none ? NSLocalizedString("Without encryption", comment: "") : mode.description;
+        button.isEnabled = conversation is Chat || conversation is Room;
+        if #available(iOS 14.0, *) {
+            var actions: [UIMenuElement] = availableEncryptions.map { choice in
+                UIAction(title: choice == .none ? NSLocalizedString("Without encryption", comment: "") : choice.description,
+                         image: BlabberIconStyle.image(systemName: choice == .none ? "lock.open.fill" : "lock.fill"),
+                         state: choice == mode ? .on : .off) { [weak self] _ in self?.selectEncryption(choice) };
+            };
+            if conversation is Chat {
+                actions.append(UIAction(title: NSLocalizedString("Import public key", comment: ""), image: BlabberIconStyle.image(systemName: "key.fill")) { [weak self] _ in self?.importChatPublicKey() });
+            };
+            button.menu = UIMenu(title: NSLocalizedString("Message encryption", comment: ""), children: actions);
+            button.showsMenuAsPrimaryAction = true;
+        };
+    }
+    func selectEncryption(_ mode: ChatEncryption) {
+        let completion = { DispatchQueue.main.async { self.refreshEncryptionControl(); self.encryptionSelectionChanged() } };
+        if let chat = conversation as? Chat { chat.updateOptions({ $0.encryption = mode }, completionHandler: completion) }
+        else if let room = conversation as? Room { room.updateOptions({ $0.encryption = mode }, completionHandler: completion) };
+    }
+    func encryptionSelectionChanged() { }
+    private func importChatPublicKey() {
+        guard let chat = conversation as? Chat else { return };
+        let controller = OpenPGPKeysViewController(account: chat.account, contact: chat.jid, beginPublicImport: true, onPublicImport: { [weak self] in
+            self?.selectEncryption(.openpgp);
+            self?.navigationController?.popViewController(animated: true);
+        });
+        navigationController?.pushViewController(controller, animated: true);
+    }
+    @objc private func showEncryptionOptions(_ sender: UIButton) {
+        if #available(iOS 14.0, *) { return };
+        let alert = UIAlertController(title: NSLocalizedString("Message encryption", comment: ""), message: nil, preferredStyle: .actionSheet);
+        for mode in availableEncryptions {
+            alert.addAction(UIAlertAction(title: mode == .none ? NSLocalizedString("Without encryption", comment: "") : mode.description, style: .default) { [weak self] _ in self?.selectEncryption(mode) });
+        };
+        if conversation is Chat { alert.addAction(UIAlertAction(title: NSLocalizedString("Import public key", comment: ""), style: .default) { [weak self] _ in self?.importChatPublicKey() }) };
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel));
+        alert.popoverPresentationController?.sourceView = sender;
+        alert.popoverPresentationController?.sourceRect = sender.bounds;
+        present(alert, animated: true);
+    }
+    func showComposerNotice(_ text: String) {
+        noticeView?.removeFromSuperview();
+        let notice = UIView();
+        notice.translatesAutoresizingMaskIntoConstraints = false;
+        notice.backgroundColor = .secondarySystemBackground;
+        notice.layer.cornerRadius = 12;
+        let label = UILabel(); label.translatesAutoresizingMaskIntoConstraints = false;
+        label.numberOfLines = 0; label.font = UIFont.preferredFont(forTextStyle: .footnote); label.textColor = .label; label.text = text;
+        notice.accessibilityIdentifier = "chatEncryptionNotice";
+        notice.addSubview(label); view.addSubview(notice); noticeView = notice;
+        NSLayoutConstraint.activate([
+            notice.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            notice.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12),
+            notice.bottomAnchor.constraint(equalTo: chatViewInputBar.topAnchor, constant: -8),
+            label.leadingAnchor.constraint(equalTo: notice.leadingAnchor, constant: 12),
+            label.trailingAnchor.constraint(equalTo: notice.trailingAnchor, constant: -12),
+            label.topAnchor.constraint(equalTo: notice.topAnchor, constant: 10),
+            label.bottomAnchor.constraint(equalTo: notice.bottomAnchor, constant: -10)
+        ]);
+        UIAccessibility.post(notification: .announcement, argument: text);
+        DispatchQueue.main.asyncAfter(deadline: .now() + 7) { [weak self, weak notice] in
+            notice?.removeFromSuperview();
+            if self?.noticeView === notice { self?.noticeView = nil };
+        };
     }
     
     @objc func shareLocation(_ sender: Any) {

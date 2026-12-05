@@ -266,10 +266,12 @@ extension BaseChatViewController: UIImagePickerControllerDelegate, UINavigationC
     }
         
     private func uploadFile(url fileUrl: URL, filename: String, deleteSource: Bool) {
-        self.share(filename: filename, url: fileUrl, completionHandler: { result in
+        let encryption = selectedEncryption;
+        self.share(filename: filename, url: fileUrl, encryption: encryption, completionHandler: { result in
             switch result {
             case .success(let uploadedUrl, let filesize, let mimetype):
                 var appendix = ChatAttachmentAppendix()
+                appendix.preparedEncryption = encryption;
                 appendix.filename = filename;
                 appendix.filesize = filesize
                 appendix.mimetype = mimetype;

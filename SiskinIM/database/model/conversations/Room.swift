@@ -358,7 +358,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             return;
         }
         
-        let encryption = self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
+        let encryption = appendix.preparedEncryption ?? self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
         
         let message = self.createMessage(text: uploadedUrl);
         if encryption == .openpgp {

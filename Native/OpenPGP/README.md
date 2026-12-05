@@ -16,12 +16,13 @@ checks remain part of TestFlight testing.
   keys use legacy Curve25519/Ed25519 for RFC 4880 compatibility. Existing protected
   OpenPGP keys can be imported; the UI explicitly explains adding an XMPP UID.
 - PEP metadata/data nodes, multiple keys per JID, public-only key publication,
-  and notifications without embedded payloads. Unknown fingerprints, including
-  another device's own-account key, require explicit local verification.
+  and notifications without embedded payloads. Valid PEP publications are accepted
+  automatically, including additional devices and new fingerprints. An optional
+  personal comparison is recorded separately and never required for first use.
 - All sends use signcrypt, recipient checks, signed timestamps and integrity/
   signature verification. Signed payload bodies accept jabber:client/server;
   OOB attachment URLs and corrections are handled. Bodies are released only after
-  successful verification against an explicitly trusted sender key.
+  successful signature verification against an accepted sender key.
 - Direct chats, self notes and private members-only non-anonymous MUCs. Group
   sends fetch all three affiliation lists freshly and fail if any list/key is
   unavailable. All advertised recipient keys plus the sender's own keys are used.
@@ -32,6 +33,20 @@ checks remain part of TestFlight testing.
 - The share extension blocks encrypted conversations before upload/connection
   and directs the user to the app. It has no Go runtime or access to OpenPGP
   secrets. This also prevents its previous unencrypted OMEMO share fallback.
+
+The encryption selector sits beside the composer and offers OpenPGP, OMEMO,
+no encryption, and a direct public-key import entry. Direct-chat sends first
+retrieve the peer publication automatically. Only an authoritative missing
+publication/key (not a timeout, invalid key or signature failure), with no usable
+manual key, selects no encryption for that chat and displays a short notice.
+The draft is retained and **is not automatically sent in plaintext**. The user
+can then send in the visible new mode or import a key; an import launched from
+the selector returns to OpenPGP. Other chats and the global default are unchanged.
+Private groups do not automatically drop encryption for a missing member key.
+
+Media uploads protect their bytes with AES-GCM for both OpenPGP and OMEMO. The
+chosen mode is captured for each upload and its message wrapper, so changing the
+composer while a file uploads does not expose an encrypted attachment URL key.
 
 ## Keys and durable history
 
@@ -46,7 +61,9 @@ Public-key file import is available both here and in a contact's OpenPGP screen.
 Choose the owner's XMPP address and check the previewed primary fingerprint. The
 file must contain exactly one public key with a valid self-signed XMPP identity;
 private files and ambiguous exports with several key blocks are rejected. The
-import does not trust a new fingerprint automatically or create a private key.
+import accepts the selected key without claiming a personal fingerprint comparison
+and does not create a private key. A manually imported key is usable when the
+owner has no PEP publication; a complete current PEP list takes precedence.
 Importing a private key already includes its corresponding public key.
 
 Tap a fingerprint and choose **Delete key…** to remove a key locally and forget
@@ -56,15 +73,18 @@ until another key is explicitly selected. Deleted entries stay hidden on later
 discovery until explicitly reimported. An own deleted key is removed from the
 published PEP metadata list on the next successful publication/connection; other
 devices may announce it again. Its public data node is retained for archives.
-If a contact still advertises a deleted device key, sending fails rather than
-silently excluding that device. Reimport and verify it again, or ask its owner
-to stop publishing it. Explicitly reimporting a key clears its local deletion.
+If a contact still advertises a deliberately deleted device key, sending fails
+rather than silently excluding that device. Explicit reimport accepts it again
+without restoring a deleted personal confirmation. Explicitly reimporting a key clears its local deletion.
 
 Private keys use a separate device-only Keychain group granted only to the main
 app. The existing distribution profile already permits this group; build preflight
 checks it explicitly. Keys are never uploaded automatically.
-Previously verified contact public keys are included so old signatures can also
-be verified after restoring on another device. Keep **all** old private keys; importing an updated key does not discard old
+Accepted contact public keys are included so old signatures can also be verified
+after restoring on another device. Optional `verified` and `manuallyImported`
+backup fields preserve the distinction between automatic acceptance, a personal
+comparison and a manual file import. Legacy backups remain readable; historical
+PEP keys do not become manually pinned just because a backup is restored. Keep **all** old private keys; importing an updated key does not discard old
 subkeys even if the primary fingerprint is unchanged. Public-key versions remain
 available for historical verification. No Forward Secrecy or OMEMO ratchet is used
 for OX messages. This permits later decryption when the corresponding ciphertext
@@ -93,8 +113,8 @@ No test accounts, production messages or notifications are sent.
 
 The signed-build workflow also runs `Tools/check_attachment_playback.py`. A
 standard Xcode app wraps the production crypto, Keychain and attachment-player
-sources. Its mandatory runtime result verifies key generation, explicit contact
-trust, authenticated encryption, tamper rejection, retained private-key versions,
+sources. Its mandatory runtime result verifies key generation, automatic contact/device
+acceptance, optional personal verification, authenticated encryption, tamper rejection, retained private-key versions,
 encrypted backup recovery and protected private-key export/import, followed by
 native AAC playback, pause/resume and coordination between chat cells.
 
@@ -105,6 +125,11 @@ Licenses are bundled as `OpenPGP-Licenses.txt`. The main privacy manifest declar
 SystemBootTime reason 35F9.1 for Go runtime scheduling/elapsed intervals; these
 monotonic clock values do not leave the device. Notification/Share extensions do
 not link this library. Source-release tags run Ubuntu tests and skip Apple jobs.
+
+The automated policy checks now also cover additional own/contact devices, key
+rotation without carrying personal confirmation to a different fingerprint,
+legacy metadata, missing-versus-unusable keys and manual keys without PEP. These
+new native checks and the composer UI await the next collected iOS build.
 
 ## Scope and next device checks
 

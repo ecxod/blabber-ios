@@ -1337,3 +1337,16 @@
 "OpenPGP key has no matching xmpp: identity" = "OpenPGP key has no matching xmpp: identity";
 
 "Call options" = "Call options";
+
+/* Automatic OpenPGP use and composer encryption */
+"Accepted automatically" = "Accepted automatically";
+"Blabber automatically retrieves and accepts public keys published through XMPP. Comparing fingerprints is optional; a personal confirmation is shown separately. Old private keys are retained for old messages." = "Blabber automatically retrieves and accepts public keys published through XMPP. Comparing fingerprints is optional; a personal confirmation is shown separately. Old private keys are retained for old messages.";
+"Delete this public key and its personal confirmation from this iPhone? It stays excluded until you import it again." = "Delete this public key and its personal confirmation from this iPhone? It stays excluded until you import it again.";
+"If the contact still publishes this deliberately deleted key, sending stays blocked until you import it again or the contact removes it." = "If the contact still publishes this deliberately deleted key, sending stays blocked until you import it again or the contact removes it.";
+"Import this public key? You can optionally compare its fingerprint. No private key is imported." = "Import this public key? You can optionally compare its fingerprint. No private key is imported.";
+"This contact still publishes a key you deleted. The message was not sent." = "This contact still publishes a key you deleted. The message was not sent.";
+"No public OpenPGP key is published for this contact." = "No public OpenPGP key is published for this contact.";
+"The published OpenPGP keys cannot currently be used for encryption. The message was not sent." = "The published OpenPGP keys cannot currently be used for encryption. The message was not sent.";
+"This OpenPGP message could not yet be verified or decrypted." = "This OpenPGP message could not yet be verified or decrypted.";
+"Without encryption" = "Without encryption";
+"PGP is unavailable: this contact has no public key in PEP. You can import the public key manually. This chat is now set to Without encryption; the message has not been sent." = "PGP is unavailable: this contact has no public key in PEP. You can import the public key manually. This chat is now set to Without encryption; the message has not been sent.";

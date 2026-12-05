@@ -1,44 +1,37 @@
-Blabber: clear OpenPGP key management, public-key import and explicit deletion.
+Blabber: automatic OpenPGP and encryption controls beside the composer.
 
-Show sender names in incoming group-chat bubbles only. Direct chats and notes
-omit that redundant name; the common cell rule also applies to attachments.
-Replace the separate audio/video buttons with a hamburger menu in the top-right
-corner. Tap it to open the existing audio and video call actions below the button.
+Fetch public keys from XMPP PEP and accept valid publications automatically.
+Sending and receiving no longer require a manual fingerprint comparison. New
+devices and new published keys are accepted without a confirmation step; an
+optional personal comparison is displayed separately and preserved in backups.
+Keys must still match their XMPP owner and signatures are verified by the app.
 
-Show whether a fingerprint has a private key on this iPhone or is public-only.
-Import public keys from Settings > Chats > OpenPGP keys and backups or from a
-contact, with an XMPP-address and fingerprint preview. Private-key import already
-includes the matching public key. Retrieve public keys automatically via XMPP PEP
-or use the explicit Fetch public keys action.
+Select OpenPGP, OMEMO or Without encryption beside the text input. If the peer
+has no PEP public key and no manually imported key, select Without encryption
+for this chat and show a short notice. Keep the draft unsent: the mode change
+does not automatically send it in plaintext. Network failures, unusable keys
+and deliberately deleted keys do not trigger this fallback. Import a public key
+directly from the selector to use OpenPGP even without a PEP publication.
 
-Tap a fingerprint > Delete key to remove it. Inactive private-key deletion needs
-typed confirmation and removes all local versions of that key; the active private
-key is protected. Deleted entries do not reappear after discovery. Own deleted
-keys are removed from the published key list when connected. Other devices can
-publish them again. Contacts still advertising a deleted key must remove it, or
-you must reimport and verify it before sending. Private-key backups remain vital.
-Reject private files in public import and ambiguous files with multiple keys.
-Native regression checks cover active-key protection, complete Keychain deletion,
-account isolation, rediscovery and reimport without silently restoring trust.
+Public-key import previews the owner and fingerprint; importing a private key
+already includes its public part. Distinguish private keys on this iPhone from
+public-only keys. Tap a fingerprint to delete it. The active private key is
+protected; deleting other private keys requires typing DELETE and removes old
+local versions too. Back up private keys first. Deleted entries stay excluded
+until explicit reimport; published own-key metadata is updated when connected.
 
-Add OpenPGP (OX, XEP-0373/0374) as an explicit option for direct chats, notes and
-private non-anonymous groups. Generate or import keys in Settings > Chats >
-OpenPGP keys and backups. Compare and verify contact fingerprints before sending.
-Public keys are exchanged through your XMPP account; private keys stay in the
-main app's isolated device-only Keychain. No Proton or Tigase service is used.
+Remove sender names from direct-chat and note bubbles; group bubbles keep them.
+A hamburger menu at the top right opens audio and video calls.
 
-Export the active private key in standard protected OpenPGP format, or back up
-all private-key versions and verified contact keys in an encrypted backup. Keep
-that backup and its password safely: reading old messages still requires the
-corresponding keys and retained message history. OX has no Forward Secrecy.
+Protect attachment bytes with AES-GCM for OpenPGP as well as OMEMO. Preserve the
+mode selected at upload start for its message wrapper even if the composer mode
+changes during upload. Preserve the chosen cipher when retrying corrections.
 
-OX differs from older XEP-0027 PGP used by Blabber Android 3.1.5. Both endpoints
-must support OX. Existing OMEMO support remains available. Encrypted attachment
-URLs are wrapped in OX; the share extension directs encrypted shares to the app.
+OpenPGP (OX, XEP-0373/0374) supports direct chats, notes and private non-anonymous
+groups. It differs from legacy XEP-0027 PGP used by Blabber Android 3.1.5; both
+ends need OX. Private keys remain in the main app Keychain, with password-protected
+key export and full key backups. Keep message history and media separately too.
+OX has no Forward Secrecy. No Proton or Tigase key service is used.
 
-Include the private-group encryption choice, image picker and all previous
-Blabber fixes. Native checks exercise the Swift/C/Go bridge, Keychain, tamper
-rejection, old-key retention, backup restore and real UIKit audio playback.
-Please test first-contact verification, imports/backups, group membership and
-media with your own test accounts. Report problems through TestFlight feedback.
-Verify Siskin.ipa against SHA256SUMS. Signing keys remain outside the repository.
+Please test automatic first-contact exchange, imports/backups, group membership,
+the composer controls and media playback. Verify Siskin.ipa against SHA256SUMS.

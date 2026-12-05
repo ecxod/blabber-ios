@@ -63,11 +63,13 @@ extension BaseChatViewController: UIDocumentPickerDelegate {
             self.showAlert(shareError: .noAccessError);
             return;
         }
-        share(filename: url.lastPathComponent, url: url) { (result) in
+        let encryption = selectedEncryption;
+        share(filename: url.lastPathComponent, url: url, encryption: encryption) { (result) in
             switch result {
             case .success(let uploadedUrl, let filesize, let mimetype):
                 url.stopAccessingSecurityScopedResource();
                 var appendix = ChatAttachmentAppendix()
+                appendix.preparedEncryption = encryption;
                 appendix.filename = url.lastPathComponent;
                 appendix.filesize = filesize;
                 appendix.mimetype = mimetype;

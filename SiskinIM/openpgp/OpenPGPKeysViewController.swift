@@ -19,10 +19,13 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     private var exportedFile: URL?;
     private var observer: NSObjectProtocol?;
     private let store = OpenPGPKeyStore.shared;
+    private var beginPublicImport: Bool;
+    private let onPublicImport: (() -> Void)?;
     private var own: Bool { contact == nil || contact == account }
 
-    init(account: BareJID? = nil, contact: BareJID? = nil) {
+    init(account: BareJID? = nil, contact: BareJID? = nil, beginPublicImport: Bool = false, onPublicImport: (() -> Void)? = nil) {
         self.account = account; self.contact = contact;
+        self.beginPublicImport = beginPublicImport; self.onPublicImport = onPublicImport;
         super.init(style: .grouped);
     }
     required init?(coder: NSCoder) { fatalError("Use init(account:contact:)") }
@@ -35,6 +38,10 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         observer = NotificationCenter.default.addObserver(forName: OpenPGPKeyStore.changed, object: nil, queue: .main) { [weak self] _ in self?.reload() };
         if account == nil { account = AccountManager.getAccounts().first };
         reload();
+    }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated);
+        if beginPublicImport { beginPublicImport = false; publicKeyOwner() };
     }
     private func reload() {
         let versions = account.map { store.keys(account: $0.stringValue, jid: (contact ?? $0).stringValue) } ?? [];
@@ -49,7 +56,7 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         return [NSLocalizedString("Account", comment: ""), NSLocalizedString("OpenPGP fingerprints", comment: ""), NSLocalizedString("Key management", comment: "")][section];
     }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        if section == 1 { return NSLocalizedString("Compare the complete fingerprint through a separate trusted channel before trusting a key. Old private keys are retained for old messages.", comment: "") };
+        if section == 1 { return NSLocalizedString("Blabber automatically retrieves and accepts public keys published through XMPP. Comparing fingerprints is optional; a personal confirmation is shown separately. Old private keys are retained for old messages.", comment: "") };
         if section == 2 && own { return NSLocalizedString("Keep your key backup and its password safely. Neither the server nor Blabber can recover lost private keys. Message history must also remain available locally or in the server archive.", comment: "") };
         return nil;
     }
@@ -72,10 +79,10 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
             let privateKey = own && store.fingerprints(account: key.account).contains(key.fingerprint);
             let kind = active ? "Active private key" : (privateKey ? "Private key on this iPhone" : "Public key only");
             cell.detailTextLabel?.text = [NSLocalizedString(kind, comment: ""),
-                key.trusted ? NSLocalizedString("Verified", comment: "") : NSLocalizedString("Not verified", comment: ""),
+                NSLocalizedString(key.isVerified ? "Verified" : (key.trusted ? "Accepted automatically" : "Not verified"), comment: ""),
                 key.advertised ? nil : NSLocalizedString("Archive key", comment: ""),
                 key.canEncrypt ? nil : NSLocalizedString("Cannot encrypt new messages", comment: "")].compactMap { $0 }.joined(separator: " · ");
-            cell.accessoryType = key.trusted ? .checkmark : .none;
+            cell.accessoryType = key.isVerified ? .checkmark : .none;
         } else {
             cell.textLabel?.text = NSLocalizedString(actions[indexPath.row].rawValue, comment: "");
             cell.accessoryType = .disclosureIndicator;
@@ -137,8 +144,8 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     private func selectKey(_ key: OpenPGPKeyStore.PublicKey) {
         let alert = UIAlertController(title: NSLocalizedString("OpenPGP fingerprint", comment: ""), message: key.jid + "\n\n" + key.fingerprint, preferredStyle: .alert);
         alert.addAction(UIAlertAction(title: NSLocalizedString("Copy fingerprint", comment: ""), style: .default) { _ in UIPasteboard.general.string = key.fingerprint });
-        alert.addAction(UIAlertAction(title: NSLocalizedString(key.trusted ? "Remove verification" : "I have verified this fingerprint", comment: ""), style: .default) { _ in
-            do { try self.store.trust(account: key.account, jid: key.jid, fingerprint: key.fingerprint, value: !key.trusted); OpenPGPArchiveStore.shared.retry(account: key.account) } catch { self.show(error) };
+        alert.addAction(UIAlertAction(title: NSLocalizedString(key.isVerified ? "Remove verification" : "I have verified this fingerprint", comment: ""), style: .default) { _ in
+            do { try self.store.setVerification(account: key.account, jid: key.jid, fingerprint: key.fingerprint, value: !key.isVerified); OpenPGPArchiveStore.shared.retry(account: key.account) } catch { self.show(error) };
         });
         if own && store.fingerprints(account: key.account).contains(key.fingerprint) && key.canEncrypt {
             alert.addAction(UIAlertAction(title: NSLocalizedString("Use this private key", comment: ""), style: .default) { _ in
@@ -156,10 +163,10 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         };
         let explanation = privateKey
             ? "Delete this private key and all of its old versions from this iPhone? Without a backup, messages encrypted to this key may become unreadable."
-            : "Delete this public key and its verification from this iPhone? Importing it again will require a new fingerprint comparison.";
+            : "Delete this public key and its personal confirmation from this iPhone? It stays excluded until you import it again.";
         let scope = own
             ? "This key will also be removed from your published key list when the account connects. Another device can publish it again."
-            : "If the contact still publishes this key, sending stays blocked until you import and verify it again or the contact removes it.";
+            : "If the contact still publishes this deliberately deleted key, sending stays blocked until you import it again or the contact removes it.";
         let message = [key.jid, key.fingerprint, NSLocalizedString(explanation, comment: ""), NSLocalizedString(scope, comment: "")].joined(separator: "\n\n");
         let alert = UIAlertController(title: NSLocalizedString("Delete key", comment: ""), message: message, preferredStyle: .alert);
         if privateKey { alert.addTextField { $0.placeholder = NSLocalizedString("Type DELETE to confirm", comment: ""); $0.autocapitalizationType = .allCharacters; $0.autocorrectionType = .no } };
@@ -245,8 +252,11 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                         for key in result.secretKeys ?? [] { try self.store.addSecret(OpenPGPCrypto.execute(.init(operation: "importSecret", account: account.stringValue, key: key)), account: account.stringValue) };
                         for key in result.publicKeys ?? [] {
                             let inspected = try OpenPGPCrypto.execute(.init(operation: "inspect", account: key.jid, key: key.data));
-                            try self.store.importPublic(inspected, account: account.stringValue, jid: key.jid);
-                            if let fingerprint = inspected.fingerprint { try self.store.trust(account: account.stringValue, jid: key.jid, fingerprint: fingerprint, value: true) };
+                            try self.store.importPublic(inspected, account: account.stringValue, jid: key.jid, manuallyImported: key.manuallyImported ?? false);
+                            // Old backups contained confirmed keys only. New
+                            // backups distinguish automatic acceptance from a
+                            // personal comparison, including explicit false.
+                            if let fingerprint = inspected.fingerprint { try self.store.setVerification(account: account.stringValue, jid: key.jid, fingerprint: fingerprint, value: key.verified ?? true) };
                         };
                     } else {
                         // Adding a self-signed XMPP UID is an explicit import choice.
@@ -266,12 +276,13 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                 guard let fingerprint = result.fingerprint else { throw OpenPGPCrypto.Failure("Invalid public key") };
                 DispatchQueue.main.async {
                     self.busy = false; self.reload();
-                    let message = [jid.stringValue, fingerprint, NSLocalizedString("Import this public key? Verify its fingerprint separately before using it. No private key is imported.", comment: "")].joined(separator: "\n\n");
+                    let message = [jid.stringValue, fingerprint, NSLocalizedString("Import this public key? You can optionally compare its fingerprint. No private key is imported.", comment: "")].joined(separator: "\n\n");
                     self.confirm(message) {
                         self.work({
                             try self.store.importPublic(result, account: account.stringValue, jid: jid.stringValue);
                             OpenPGPArchiveStore.shared.retry(account: account.stringValue); return nil;
                         }, onSuccess: {
+                            if result.canEncrypt { self.onPublicImport?() };
                             if self.contact == nil && jid != account {
                                 self.navigationController?.pushViewController(OpenPGPKeysViewController(account: account, contact: jid), animated: true);
                             };

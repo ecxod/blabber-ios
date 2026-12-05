@@ -8,6 +8,8 @@ enum OpenPGPCrypto {
     struct Key: Codable {
         var jid: String;
         var data: Data;
+        var verified: Bool? = nil;
+        var manuallyImported: Bool? = nil;
     }
     struct Request: Encodable {
         var operation: String;

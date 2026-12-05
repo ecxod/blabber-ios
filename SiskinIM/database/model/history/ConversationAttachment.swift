@@ -28,6 +28,9 @@ public struct ChatAttachmentAppendix: AppendixProtocol, Hashable {
     var filesize: Int? = nil;
     var mimetype: String? = nil;
     var filename: String? = nil;
+    // Transient upload context. A composer-mode change must not change the
+    // cipher protecting a prepared attachment or expose an AES-GCM URL key.
+    var preparedEncryption: ChatEncryption? = nil;
     
     init() {}
     

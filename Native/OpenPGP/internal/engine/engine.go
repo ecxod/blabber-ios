@@ -26,6 +26,10 @@ const MaxRequest = 32 * 1024 * 1024
 type Key struct {
 	JID  string `json:"jid"`
 	Data []byte `json:"data"`
+	// Backup provenance only. Cryptographic validation always checks the key
+	// and signature, independently of this optional UI verification flag.
+	Verified         *bool `json:"verified,omitempty"`
+	ManuallyImported *bool `json:"manuallyImported,omitempty"`
 }
 type Request struct {
 	Operation        string   `json:"operation"`

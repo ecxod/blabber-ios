@@ -125,23 +125,7 @@ extension BaseChatViewController: URLSessionTaskDelegate {
     func hideProgressBar() {
         self.progressBar?.isHidden = true;
     }
-    fileprivate func shouldEncryptUploadedFile() -> Bool {
-        switch self.conversation {
-        case let chat as Chat:
-            return chat.options.encryption ?? Settings.messageEncryption == .omemo;
-        case let room as Room:
-            let encryption: ChatEncryption = room.options.encryption ?? (room.features.contains(.omemo) ? Settings.messageEncryption : .none);
-            
-            guard encryption == .none || room.features.contains(.omemo) else {
-                return true;
-            }
-            return encryption == .omemo;
-        default:
-            return false;
-        }
-    }
-
-    func share(filename: String, url: URL, mimeType suggestedMimeType: String? = nil, completionHandler: @escaping (HTTPFileUploadHelper.UploadResult)->Void) {
+    func share(filename: String, url: URL, mimeType suggestedMimeType: String? = nil, encryption: ChatEncryption? = nil, completionHandler: @escaping (HTTPFileUploadHelper.UploadResult)->Void) {
         guard let context = self.conversation.context else {
             completionHandler(.failure(.unknownError));
             return;
@@ -165,7 +149,7 @@ extension BaseChatViewController: URLSessionTaskDelegate {
             }
         }
         
-        let encrypted = shouldEncryptUploadedFile();
+        let encrypted = (encryption ?? selectedEncryption) != .none;
 
         if encrypted {
             var iv = Data(count: 12);

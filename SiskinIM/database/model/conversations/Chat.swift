@@ -29,6 +29,7 @@ import Intents
 import TigaseSQLite3
 
 public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conversation {
+    static let openPGPUnavailable = Notification.Name("BlabberChatOpenPGPUnavailable");
     
     public var isSelfChat: Bool { account == jid }
     @Published private var notesName = NSLocalizedString("Notes", comment: "self chat name");
@@ -188,16 +189,22 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
         let encryption = self.options.encryption ?? Settings.messageEncryption;
         
         if let correctedMessageId = correctedMessageOriginId {
-            if encryption == .openpgp {
-                guard let id = DBChatHistoryStore.instance.findItemId(for: self, originId: correctedMessageId, sender: .none) else { return };
-                do {
-                    // Persist the selected cipher before queueing a correction,
-                    // so reconnect retries cannot fall back to the original mode.
-                    try Database.main.writer { database in
-                        try database.update("UPDATE chat_history SET encryption=4,fingerprint=? WHERE id=?", params: ["ox:" + (OpenPGPKeyStore.shared.active(account: account.stringValue) ?? "pending"), id]);
-                    };
-                } catch { return };
+            guard let id = DBChatHistoryStore.instance.findItemId(for: self, originId: correctedMessageId, sender: .none) else { return };
+            let marker: ConversationEntryEncryption;
+            switch encryption {
+            case .none: marker = .none;
+            case .openpgp: marker = .decrypted(fingerprint: "ox:" + (OpenPGPKeyStore.shared.active(account: account.stringValue) ?? "pending"));
+            case .omemo:
+                guard let device = DBOMEMOStore.instance.localRegistrationId(forAccount: account) else { return };
+                marker = .decrypted(fingerprint: DBOMEMOStore.instance.identityFingerprint(forAccount: account, andAddress: SignalAddress(name: account.stringValue, deviceId: Int32(bitPattern: device))));
             };
+            do {
+                // Retry a correction with the cipher actually chosen beside the
+                // composer, including an explicit switch to no encryption.
+                try Database.main.writer { database in
+                    try database.update("UPDATE chat_history SET encryption=?,fingerprint=? WHERE id=?", params: [marker.value.rawValue, marker.fingerprint, id]);
+                };
+            } catch { return };
             DBChatHistoryStore.instance.correctMessage(for: self, stanzaId: correctedMessageId, sender: .none, data: text, correctionStanzaId: stanzaId, correctionTimestamp: Date(), newState: .outgoing(.unsent));
         } else {
             var messageEncryption: ConversationEntryEncryption = .none;
@@ -219,7 +226,7 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     // we are only encrypting URL and not file content, it should be encoded prior uploading
     public func sendAttachment(url: String, appendix: ChatAttachmentAppendix, originalUrl: URL?, completionHandler: (()->Void)?) {
         let stanzaId = UUID().uuidString;
-        let encryption = self.options.encryption ?? Settings.messageEncryption;
+        let encryption = appendix.preparedEncryption ?? self.options.encryption ?? Settings.messageEncryption;
 
         var messageEncryption: ConversationEntryEncryption = .none;
         switch encryption {
@@ -284,6 +291,11 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
                     case .success(let sealed):
                         super.send(message: sealed, completionHandler: { result in completionHandler(result); callback() });
                     case .failure(let error):
+                        if let missing = error as? OpenPGPKeyStore.MissingPublicKey, missing.jid == self.jid.stringValue {
+                            var info: [String: Any] = ["account": self.account.stringValue, "jid": self.jid.stringValue];
+                            if message.oob == nil, let draft = message.body { info["draft"] = draft; info["correction"] = message.lastMessageCorrectionId };
+                            NotificationCenter.default.post(name: Chat.openPGPUnavailable, object: nil, userInfo: info);
+                        };
                         completionHandler(.failure(.unexpected_request(error.localizedDescription))); callback();
                     }
                 };

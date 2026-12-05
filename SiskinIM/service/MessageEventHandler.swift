@@ -52,7 +52,7 @@ class MessageEventHandler: XmppServiceExtension {
                 message.body = nil;
                 message.oob = nil;
                 message.lastMessageCorrectionId = nil;
-                return (NSLocalizedString("OpenPGP message could not be verified or decrypted. Import your key or verify the sender's fingerprint.", comment: "OpenPGP unavailable message"), .decryptionFailed(errorCode: -373));
+                return (NSLocalizedString("This OpenPGP message could not yet be verified or decrypted.", comment: "OpenPGP unavailable message"), .decryptionFailed(errorCode: -373));
             };
         };
         

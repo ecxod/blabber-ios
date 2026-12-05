@@ -16,10 +16,8 @@ enum OpenPGPChecks {
         try store.addSecret(a, account: alice);
         SmokeApp.check(try store.activeSecret(account: alice) == aSecret, "Private key did not round trip through the isolated Keychain group");
         try store.discover([b], account: alice, jid: bob);
-        var unverifiedRejected = false;
-        do { _ = try store.recipients(account: alice, jid: bob) } catch { unverifiedRejected = true };
-        SmokeApp.check(unverifiedRejected, "Unverified contact key was accepted");
-        try store.trust(account: alice, jid: bob, fingerprint: b.fingerprint!, value: true);
+        SmokeApp.check(try store.recipients(account: alice, jid: bob).count == 1, "A published contact key required manual fingerprint approval");
+        SmokeApp.check(!store.keys(account: alice, jid: bob)[0].isVerified, "Automatic acceptance claimed a personal comparison");
         let recipients = try store.recipients(account: alice, jid: bob) + store.recipients(account: alice, jid: alice);
         let encrypted = try OpenPGPCrypto.execute(.init(operation: "encrypt", account: alice, recipient: bob,
             key: store.activeSecret(account: alice), publicKeys: recipients, body: "Native OX: Grüße <>&", url: "aesgcm://xmpp.de/synthetic#fixture", correction: "original"));
@@ -42,12 +40,16 @@ enum OpenPGPChecks {
         let backup = try OpenPGPCrypto.execute(.init(operation: "backup", account: alice, secretKeys: store.secrets(account: alice), publicKeys: store.trustedPublicKeys(account: alice), password: password));
         let restored = try OpenPGPCrypto.execute(.init(operation: "restore", account: alice, password: password, data: backup.data));
         SmokeApp.check(restored.secretKeys?.count == 2 && restored.publicKeys?.contains(where: { $0.jid == bob }) == true, "Private versions or verified contact keys were lost from the backup");
+        SmokeApp.check(restored.publicKeys?.first(where: { $0.jid == bob })?.verified == false, "Backup promoted automatic acceptance to personal verification");
+        SmokeApp.check(restored.publicKeys?.first(where: { $0.jid == bob })?.manuallyImported == false, "Backup turned a discovered historic key into a manually pinned key");
+        SmokeApp.check(restored.publicKeys?.first(where: { $0.jid == alice })?.verified == true, "Backup lost the existing own-key confirmation");
         let ownCopy = try OpenPGPCrypto.execute(.init(operation: "decrypt", sender: alice, recipient: bob, secretKeys: restored.secretKeys, publicKeys: [.init(jid: alice, data: aPublic)], data: data, correction: "original"));
         SmokeApp.check(ownCopy.body == opened.body, "Restored keys could not decrypt sent history");
         let exported = try OpenPGPCrypto.execute(.init(operation: "exportSecret", key: store.activeSecret(account: alice), password: password));
         let roundTrip = try OpenPGPCrypto.execute(.init(operation: "importSecret", account: alice, key: exported.data, password: password));
         SmokeApp.check(roundTrip.fingerprint == fingerprint, "Standard protected private-key export/import changed its fingerprint");
         try deletionAndPublicImport(store: store, account: alice, original: imported, contact: bob, contactKey: b);
+        try automaticDiscovery(store: store, account: prefix + "-policy@xmpp.de");
         _ = bPublic;
     }
     private static func deletionAndPublicImport(store: OpenPGPKeyStore, account: String, original: OpenPGPCrypto.Response, contact: String, contactKey: OpenPGPCrypto.Response) throws {
@@ -82,7 +84,8 @@ enum OpenPGPChecks {
         // to an incomplete device set, nor restore its former trust on reimport.
         let other = try OpenPGPCrypto.execute(.init(operation: "generate", account: contact));
         try store.discover([contactKey, other], account: account, jid: contact);
-        try store.trust(account: account, jid: contact, fingerprint: other.fingerprint!, value: true);
+        try store.setVerification(account: account, jid: contact, fingerprint: other.fingerprint!, value: true);
+        try store.remove(account: account, jid: contact, fingerprint: contactKey.fingerprint!);
         try store.remove(account: account, jid: contact, fingerprint: contactKey.fingerprint!);
         rejected = false;
         do { _ = try store.recipients(account: account, jid: contact) } catch { rejected = true };
@@ -93,12 +96,12 @@ enum OpenPGPChecks {
         SmokeApp.check(rejected && store.keys(account: account, jid: contact).count == 1, "Deleted advertised contact key was silently ignored or redisplayed");
         let publicKey = try OpenPGPCrypto.execute(.init(operation: "inspect", account: contact, key: contactKey.publicKey));
         try store.importPublic(publicKey, account: account, jid: contact);
-        SmokeApp.check(!store.keys(account: account, jid: contact).first(where: { $0.fingerprint == contactKey.fingerprint })!.trusted, "Reimport restored deleted trust automatically");
+        SmokeApp.check(!store.keys(account: account, jid: contact).first(where: { $0.fingerprint == contactKey.fingerprint })!.isVerified, "Reimport restored deleted personal verification");
         SmokeApp.check(!store.fingerprints(account: account).contains(contactKey.fingerprint!), "Public import created a private Keychain entry");
         let unexpectedSecret = try? store.secret(account: account, fingerprint: contactKey.fingerprint!);
         SmokeApp.check(unexpectedSecret == nil, "Public import stored private material");
         try store.discover([contactKey, other], account: account, jid: contact);
-        try store.trust(account: account, jid: contact, fingerprint: contactKey.fingerprint!, value: true);
+        try store.setVerification(account: account, jid: contact, fingerprint: contactKey.fingerprint!, value: true);
         SmokeApp.check(try store.recipients(account: account, jid: contact).count == 2, "Verified public reimport did not restore the full recipient set");
         // The same public key belonging to another local account is untouched.
         try store.importPublic(publicKey, account: contact, jid: contact);
@@ -106,5 +109,52 @@ enum OpenPGPChecks {
         SmokeApp.check(store.keys(account: contact, jid: contact).count == 1, "Deletion crossed an account boundary");
         try store.importPublic(retired, account: account, jid: account);
         SmokeApp.check(!store.removedFingerprints(account: account, jid: account).contains(retiredFingerprint), "Explicit own public reimport did not undo deletion");
+    }
+    private static func automaticDiscovery(store: OpenPGPKeyStore, account: String) throws {
+        let contact = account + ".contact";
+        let a = try OpenPGPCrypto.execute(.init(operation: "generate", account: account));
+        let anotherOwnDevice = try OpenPGPCrypto.execute(.init(operation: "generate", account: account));
+        let first = try OpenPGPCrypto.execute(.init(operation: "generate", account: contact));
+        let replacement = try OpenPGPCrypto.execute(.init(operation: "generate", account: contact));
+        try store.discover([a, anotherOwnDevice], account: account, jid: account);
+        SmokeApp.check(try store.recipients(account: account, jid: account).count == 2, "Another own device required manual approval");
+        try store.discover([first], account: account, jid: contact);
+        try store.setVerification(account: account, jid: contact, fingerprint: first.fingerprint!, value: true);
+        try store.discover([first, replacement], account: account, jid: contact);
+        SmokeApp.check(try store.recipients(account: account, jid: contact).count == 2, "A new contact device required manual approval");
+        try store.discover([replacement], account: account, jid: contact);
+        let current = try store.recipients(account: account, jid: contact);
+        SmokeApp.check(current.count == 1, "A published key change required manual approval");
+        SmokeApp.check(!store.keys(account: account, jid: contact).first(where: { $0.fingerprint == replacement.fingerprint })!.isVerified, "Verification carried over to a different fingerprint");
+        SmokeApp.check(store.keys(account: account, jid: contact).first(where: { $0.fingerprint == first.fingerprint })!.isVerified, "An archived key lost its personal verification");
+        try store.setVerification(account: account, jid: contact, fingerprint: replacement.fingerprint!, value: true);
+        try store.setVerification(account: account, jid: contact, fingerprint: replacement.fingerprint!, value: false);
+        SmokeApp.check(try store.recipients(account: account, jid: contact).count == 1, "Removing an optional comparison blocked encryption");
+        let ownKeys = try store.recipients(account: account, jid: account);
+        let allKeys = current + ownKeys;
+        let encrypted = try OpenPGPCrypto.execute(.init(operation: "encrypt", account: account, recipient: "fixture@conference.xmpp.de", recipients: [contact], key: a.secretKey, publicKeys: allKeys, body: "Automatic group keys"));
+        let decrypted = try OpenPGPCrypto.execute(.init(operation: "decrypt", sender: account, recipient: "fixture@conference.xmpp.de", secretKeys: [replacement.secretKey!], publicKeys: [.init(jid: account, data: a.publicKey!)], data: encrypted.data));
+        SmokeApp.check(decrypted.body == "Automatic group keys", "Group encryption failed with automatically accepted keys");
+        let legacy = OpenPGPKeyStore.PublicKey(account: account, jid: contact, fingerprint: first.fingerprint!, data: first.publicKey!, trusted: true, advertised: false, canEncrypt: true);
+        let restored = try JSONDecoder().decode(OpenPGPKeyStore.PublicKey.self, from: JSONEncoder().encode(legacy));
+        SmokeApp.check(restored.isVerified, "Legacy confirmed keys lost their verification during migration");
+        // An authoritative missing publication permits the composer fallback;
+        // invalid or deliberately excluded keys must not be classified missing.
+        try store.discover([], account: account, jid: contact);
+        var missing = false;
+        do { _ = try store.recipients(account: account, jid: contact) } catch is OpenPGPKeyStore.MissingPublicKey { missing = true };
+        SmokeApp.check(missing, "Missing PEP publication was not distinguished from another error");
+        let publicKey = try OpenPGPCrypto.execute(.init(operation: "inspect", account: contact, key: replacement.publicKey));
+        try store.importPublic(publicKey, account: account, jid: contact);
+        try store.discover([], account: account, jid: contact);
+        SmokeApp.check(try store.recipients(account: account, jid: contact).count == 1, "A manually imported key could not be used without PEP");
+        var unusable = publicKey; unusable.canEncrypt = false;
+        try store.importPublic(unusable, account: account, jid: contact);
+        missing = false; var rejected = false;
+        do { _ = try store.recipients(account: account, jid: contact) } catch is OpenPGPKeyStore.MissingPublicKey { missing = true } catch { rejected = true };
+        SmokeApp.check(rejected && !missing, "An unusable existing key incorrectly allowed a plaintext fallback");
+        try store.addSecret(a, account: account);
+        try store.discover([], account: account, jid: account);
+        SmokeApp.check(try store.recipients(account: account, jid: account).count == 1, "A local own key required PEP publication for encrypted self notes");
     }
 }

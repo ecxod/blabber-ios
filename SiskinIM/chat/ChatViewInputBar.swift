@@ -22,6 +22,22 @@
 import UIKit
 
 class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
+    let encryptionButton: UIButton = {
+        let button = BlabberIconButton(frame: .zero);
+        button.translatesAutoresizingMaskIntoConstraints = false;
+        button.backgroundColor = .secondarySystemBackground;
+        button.layer.cornerRadius = 12;
+        button.titleLabel?.font = .systemFont(ofSize: 11, weight: .semibold);
+        button.titleLabel?.adjustsFontSizeToFitWidth = true;
+        button.titleLabel?.minimumScaleFactor = 0.8;
+        button.setTitleColor(.label, for: .normal);
+        button.setTitleColor(.secondaryLabel, for: .disabled);
+        button.tintColor = UIColor(named: "tintColor");
+        button.accessibilityIdentifier = "chatEncryptionSelector";
+        button.accessibilityLabel = NSLocalizedString("Message encryption", comment: "");
+        BlabberIconStyle.configure(button, pointSize: 22);
+        return button;
+    }();
     
     public let blurView: UIVisualEffectView = {
         let blurEffect = UIBlurEffect(style: .systemMaterial);
@@ -130,6 +146,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         setContentCompressionResistancePriority(.defaultHigh, for: .vertical);
         addSubview(blurView);
         addSubview(inputTextView);
+        addSubview(encryptionButton);
         addSubview(bottomStackView);
         NSLayoutConstraint.activate([
             blurView.leadingAnchor.constraint(equalTo: self.leadingAnchor),
@@ -137,7 +154,11 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
             blurView.topAnchor.constraint(equalTo: self.topAnchor),
             blurView.bottomAnchor.constraint(equalTo: self.bottomAnchor),
             
-            inputTextView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 6),
+            encryptionButton.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 6),
+            encryptionButton.widthAnchor.constraint(equalToConstant: 80),
+            encryptionButton.heightAnchor.constraint(equalToConstant: 56),
+            encryptionButton.bottomAnchor.constraint(equalTo: inputTextView.bottomAnchor),
+            inputTextView.leadingAnchor.constraint(equalTo: encryptionButton.trailingAnchor, constant: 4),
             inputTextView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -6),
             inputTextView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 4),
             inputTextView.heightAnchor.constraint(greaterThanOrEqualToConstant: 56),
@@ -558,10 +579,12 @@ class VoiceRecordingView: UIView, AVAudioRecorderDelegate, AVAudioPlayerDelegate
         // Transfer file ownership to the upload; dismissal must not delete it.
         fileUrl = nil;
         hideVoiceRecordingView(self);
-        controller.share(filename: url.lastPathComponent, url: url, mimeType: "audio/mp4") { result in
+        let encryption = controller.selectedEncryption;
+        controller.share(filename: url.lastPathComponent, url: url, mimeType: "audio/mp4", encryption: encryption) { result in
             switch result {
             case .success(let uploadedUrl, let filesize, let mimetype):
                 var appendix = ChatAttachmentAppendix();
+                appendix.preparedEncryption = encryption;
                 appendix.filename = url.lastPathComponent;
                 appendix.filesize = filesize;
                 appendix.mimetype = mimetype;

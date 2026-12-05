@@ -1,14 +1,19 @@
-Blabber: public-key management and cleaner chat controls (source snapshot).
+Blabber: automatic OpenPGP key handling and inline encryption controls.
 
-Add public-key import with an XMPP-owner and fingerprint preview, distinguish
-private keys on this iPhone from public-only keys, and allow explicit deletion.
-Protect the active private key, require typed confirmation for other private
-keys, and retain deletion decisions across PEP discovery. Public imports reject
-private files and ambiguous exports. Native key-management checks have passed.
+Accept valid XMPP PEP publications automatically and record optional personal
+fingerprint verification separately. Preserve that distinction and manual-key
+provenance in encrypted backups, with compatibility for earlier backups.
 
-Show sender names in incoming group bubbles only; direct chats and notes omit
-them. Replace separate audio/video buttons with a 44-point hamburger button
-opening the native call menu. Tapping the contact title still opens its details.
+Add the encryption selector beside the composer. Missing peer PEP keys switch
+only that chat to Without encryption with a notice and the draft left unsent.
+Manually imported public keys are usable without PEP. Network, signature and
+unusable-key errors retain encryption. Deliberately deleted keys stay excluded.
 
-This source snapshot contains no new IPA or TestFlight upload. The complete UI
-will be built and checked together after the current UI changes are collected.
+Encrypt OpenPGP media uploads with AES-GCM and keep each attachment mode fixed
+through upload and delivery. Keep correction retries in the selected mode.
+Include explicit key deletion, public import, group-only sender labels and the
+hamburger audio/video call menu from the collected UI changes.
+
+This source release contains no new IPA or TestFlight upload. Go security/backup
+tests run here; updated native key-policy checks and the complete composer UI
+will be validated in the collected iOS build.

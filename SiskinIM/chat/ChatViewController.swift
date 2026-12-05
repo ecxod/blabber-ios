@@ -39,6 +39,13 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
     }
     
     private var cancellables: Set<AnyCancellable> = [];
+    private var checkingOpenPGPSend = false;
+    private var openPGPCheck = UUID();
+    override func encryptionSelectionChanged() {
+        openPGPCheck = UUID();
+        checkingOpenPGPSend = false;
+        sendMessageButton?.isEnabled = true;
+    }
     
     override func conversationTableViewDelegate() -> UITableViewDelegate? {
         return self;
@@ -52,6 +59,24 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         self.titleView.addGestureRecognizer(recognizer);
 
         initializeSharing();
+        NotificationCenter.default.publisher(for: Chat.openPGPUnavailable).receive(on: DispatchQueue.main).sink { [weak self] notification in
+            guard let self = self,
+                  self.viewIfLoaded?.window != nil,
+                  self.selectedEncryption == .openpgp,
+                  notification.userInfo?["account"] as? String == self.chat.account.stringValue,
+                  notification.userInfo?["jid"] as? String == self.chat.jid.stringValue else { return };
+            if (self.messageText?.isEmpty ?? true), let draft = notification.userInfo?["draft"] as? String {
+                if let correction = notification.userInfo?["correction"] as? String { self.startMessageCorrection(message: draft, originId: correction) }
+                else { self.messageText = draft };
+            };
+            self.openPGPIsUnavailable();
+        }.store(in: &lifetimeSubscriptions);
+    }
+    private var lifetimeSubscriptions: Set<AnyCancellable> = [];
+    private func openPGPIsUnavailable() {
+        guard viewIfLoaded?.window != nil, !chat.isSelfChat, selectedEncryption == .openpgp else { return };
+        selectEncryption(.none);
+        showComposerNotice(NSLocalizedString("PGP is unavailable: this contact has no public key in PEP. You can import the public key manually. This chat is now set to Without encryption; the message has not been sent.", comment: ""));
     }
     
     @objc func showBuddyInfo(_ button: Any) {
@@ -188,11 +213,30 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         guard let text = messageText, !text.isEmpty else {
             return;
         }
-        
-        chat.sendMessage(text: text, correctedMessageOriginId: self.correctedMessageOriginId)
-        DispatchQueue.main.async {
-            self.messageText = nil;
-        }
+        guard !checkingOpenPGPSend else { return };
+        let correction = correctedMessageOriginId;
+        if selectedEncryption == .openpgp, let client = chat.context as? XMPPClient, client.isConnected {
+            let check = UUID(); openPGPCheck = check;
+            checkingOpenPGPSend = true; sendMessageButton?.isEnabled = false;
+            OpenPGPService.shared.ensurePublicKey(client: client, jid: chat.jid) { [weak self] result in
+                DispatchQueue.main.async {
+                    guard let self = self, self.openPGPCheck == check else { return };
+                    self.checkingOpenPGPSend = false; self.sendMessageButton?.isEnabled = true;
+                    guard self.selectedEncryption == .openpgp else { return };
+                    switch result {
+                    case .success:
+                        self.chat.sendMessage(text: text, correctedMessageOriginId: correction);
+                        if self.messageText == text && self.correctedMessageOriginId == correction { self.messageText = nil };
+                    case .failure(let error):
+                        if let missing = error as? OpenPGPKeyStore.MissingPublicKey, missing.jid == self.chat.jid.stringValue { self.openPGPIsUnavailable() }
+                        else { self.showComposerNotice(NSLocalizedString(error.localizedDescription, comment: "")) };
+                    }
+                };
+            };
+            return;
+        };
+        chat.sendMessage(text: text, correctedMessageOriginId: correction);
+        if messageText == text && correctedMessageOriginId == correction { messageText = nil };
     }
     
     
