@@ -24,7 +24,7 @@ import MobileCoreServices
 import Martin
 import AVFoundation
 
-class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteractionDelegate, UIGestureRecognizerDelegate {
+class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteractionDelegate {
     
     @IBOutlet var customView: UIView!;
     
@@ -74,7 +74,10 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         NotificationCenter.default.post(name: ConversationLogController.REFRESH_CELL, object: self);
     }
 
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+    override func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === tapGestureRecognizer else {
+            return super.gestureRecognizer(gestureRecognizer, shouldReceive: touch);
+        };
         var view = touch.view;
         while let current = view, current !== customView {
             if current is UIControl { return false };
