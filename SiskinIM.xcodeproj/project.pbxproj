@@ -91,6 +91,7 @@
 		FE31DDE4201261A200C2AB1D /* DNSSrvDiskCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE31DDE3201261A200C2AB1D /* DNSSrvDiskCache.swift */; };
 		FE36B3C821FA52E000D1F037 /* EmptyViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE36B3C721FA52E000D1F037 /* EmptyViewController.swift */; };
 		FE392E03289AF47D006AA914 /* MartinOMEMO in Frameworks */ = {isa = PBXBuildFile; productRef = FE392E02289AF47D006AA914 /* MartinOMEMO */; };
+		BA12C0DE2026120500000004 /* VoiceRecordingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000003 /* VoiceRecordingState.swift */; };
 		FE3A427526DA70B700D914CE /* ChatViewInputBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE3A427426DA70B700D914CE /* ChatViewInputBar.swift */; };
 		FE3A45CF1CE49D3300C36264 /* RosterItemEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE3A45CE1CE49D3300C36264 /* RosterItemEditViewController.swift */; };
 		FE3DCCEE1FE18334008B6C8B /* CertificateErrorAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE3DCCED1FE18334008B6C8B /* CertificateErrorAlert.swift */; };
@@ -437,6 +438,7 @@
 		FE31291B222C0D1500A92863 /* AvatarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarView.swift; sourceTree = "<group>"; };
 		FE31DDE3201261A200C2AB1D /* DNSSrvDiskCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DNSSrvDiskCache.swift; sourceTree = "<group>"; };
 		FE36B3C721FA52E000D1F037 /* EmptyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyViewController.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120500000003 /* VoiceRecordingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRecordingState.swift; sourceTree = "<group>"; };
 		FE3A427426DA70B700D914CE /* ChatViewInputBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewInputBar.swift; sourceTree = "<group>"; };
 		FE3A45CE1CE49D3300C36264 /* RosterItemEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RosterItemEditViewController.swift; sourceTree = "<group>"; };
 		FE3BA0BF24B61583000C80D4 /* db-schema-12.sql */ = {isa = PBXFileReference; lastKnownFileType = text; path = "db-schema-12.sql"; sourceTree = "<group>"; };
@@ -840,6 +842,7 @@
 				FE43E43723BF3DE80079BD9B /* ChatAttachementsController.swift */,
 				FE9EA16A23BF9DB2008C401A /* ChatAttachementsCellView.swift */,
 				FE3A427426DA70B700D914CE /* ChatViewInputBar.swift */,
+				BA12C0DE2026120500000003 /* VoiceRecordingState.swift */,
 				FEA6DCB7271890090079DBEC /* ShareLocationController.swift */,
 				FEA6DCB92719DF230079DBEC /* ShareLocationSearchResultsController.swift */,
 			);
@@ -1674,6 +1677,7 @@
 				FECEF29B23B7BC02007EC323 /* BaseChatTableViewCell.swift in Sources */,
 				FEA6DCBC271A01770079DBEC /* LocationChatTableViewCell.swift in Sources */,
 				FE3A427526DA70B700D914CE /* ChatViewInputBar.swift in Sources */,
+				BA12C0DE2026120500000004 /* VoiceRecordingState.swift in Sources */,
 				FE9D4DA526C1375300DD295A /* InviteToMeetingViewController.swift in Sources */,
 				FECEF29E23B7C390007EC323 /* AttachmentChatTableViewCell.swift in Sources */,
 				FED353892270C1D000B69C53 /* DBOMEMOStore.swift in Sources */,

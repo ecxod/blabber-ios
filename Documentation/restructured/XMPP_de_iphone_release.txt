@@ -30,3 +30,8 @@ or the App Store; creating the GitHub release does not publish an App Store app.
 Fix account creation rejecting the valid xmpp.de certificate: verify TLS server
 authentication and hostname with Apple system trust; retain expiration and
 untrusted-chain checks. Correct certificate-buffer and peer-chain ownership.
+
+Voice messages: large, labeled Cancel / Stop-Listen / Send buttons (minimum
+64 point targets). Fix stopping subsequent recordings, stale permission callbacks,
+preview completion, interrupted sessions and discarded temporary-file cleanup.
+Please test two consecutive recordings, stop, listen, cancel and send on a device.

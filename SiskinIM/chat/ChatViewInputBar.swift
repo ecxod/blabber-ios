@@ -157,17 +157,16 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     }
     
     @objc func startRecordingVoiceMessage(_ sender: Any) {
-        UIView.animate(withDuration: 0.3, animations: {
-            self.addSubview(self.voiceRecordingView);
-            NSLayoutConstraint.activate([
-                self.leadingAnchor.constraint(equalTo: self.voiceRecordingView.leadingAnchor),
-                self.trailingAnchor.constraint(equalTo: self.voiceRecordingView.trailingAnchor),
-                self.bottomAnchor.constraint(equalTo: self.voiceRecordingView.bottomAnchor),
-                self.topAnchor.constraint(equalTo: self.voiceRecordingView.topAnchor)
-            ])
-        }, completion: { _ in
-            self.voiceRecordingView.startRecording();
-        })
+        guard voiceRecordingView.superview == nil else { return };
+        addSubview(voiceRecordingView);
+        NSLayoutConstraint.activate([
+            voiceRecordingView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            voiceRecordingView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            voiceRecordingView.topAnchor.constraint(equalTo: topAnchor),
+            voiceRecordingView.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ]);
+        layoutIfNeeded();
+        voiceRecordingView.startRecording();
     }
     
     override func layoutIfNeeded() {
@@ -240,332 +239,346 @@ protocol ChatViewInputBarDelegate: AnyObject {
 
 
 import AVFoundation
-class VoiceRecordingView: UIView, AVAudioRecorderDelegate {
-    
+class VoiceRecordingView: UIView, AVAudioRecorderDelegate, AVAudioPlayerDelegate {
     public let blurView: UIVisualEffectView = {
-        let blurEffect = UIBlurEffect(style: .systemMaterial);
-        let blurView = UIVisualEffectView(effect: blurEffect);
-        blurView.translatesAutoresizingMaskIntoConstraints = false;
-        return blurView;
+        let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial));
+        view.translatesAutoresizingMaskIntoConstraints = false;
+        return view;
     }();
-    
-    public let stackView: UIStackView = {
-        let stack = UIStackView();
-        stack.axis = .horizontal;
-        stack.alignment = .center;
-        stack.distribution = .equalSpacing;
-        stack.translatesAutoresizingMaskIntoConstraints = false;
-        return stack;
-    }();
-    
-    public let closeBtn: UIButton = {
-        let closeBtn = UIButton.systemButton(with: BlabberIconStyle.image(systemName: "xmark.circle.fill")!, target: self, action: #selector(hideVoiceRecordingView(_:)));
-        closeBtn.contentEdgeInsets = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 10);
-        closeBtn.tintColor = UIColor(named: "tintColor");
-        return closeBtn;
-    }();
-    
-    public let sendBtn: UIButton = {
-        let sendBtn = UIButton.systemButton(with: BlabberIconStyle.image(systemName: "paperplane.fill")!, target: self, action: #selector(sendTapped(_:)));
-        sendBtn.tintColor = UIColor(named: "tintColor");
-        sendBtn.contentEdgeInsets = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16);
-        return sendBtn;
-    }();
-    
-    public let actionBtn: UIButton = {
-        let btn = UIButton.systemButton(with: BlabberIconStyle.image(systemName: "stop.circle")!, target: self, action: #selector(actionTapped(_:)));
-        btn.tintColor = UIColor.systemRed;
-        btn.contentEdgeInsets = UIEdgeInsets(top: 16, left: 10, bottom: 16, right: 16);
-        return btn;
-    }();
-    
-    public let label: UILabel = {
-        let label = UILabel();
-        label.text = NSLocalizedString("Recording…", comment: "voice message state");
-        label.setContentHuggingPriority(UILayoutPriority(200), for: .horizontal);
-        return label;
-    }();
-    
+    public let stackView = UIStackView();
+    public let closeBtn = UIButton(type: .system);
+    public let sendBtn = UIButton(type: .system);
+    public let actionBtn = UIButton(type: .system);
+    public let label = UILabel();
+
+    private var session = VoiceRecordingState();
     private var recordingStartTime: Date?;
     private var recordingEndedTime: Date?;
     private var timer: Timer?;
-    
+    private var fileUrl: URL?;
+    private var audioRecorder: AVAudioRecorder?;
+    private var audioPlayer: AVAudioPlayer?;
+    private var ownsAudioSession = false;
     weak var controller: BaseChatViewController?;
-    
-    private var action: Action = .recording {
-        didSet {
-            switch action {
-            case .playing:
-                self.startPlaying();
-            case .stopped:
-                if oldValue == .playing {
-                    self.stopPlaying();
-                } else if oldValue == .recording {
-                    self.stopRecording();
-                }
-            default:
-                break;
-            }
-            updateActionButton();
-        }
-    }
-    
-    private enum Action {
-        case recording
-        case stopped
-        case playing
-                
-        var image: UIImage? {
-            switch self {
-            case .recording:
-                return BlabberIconStyle.image(systemName: "stop.circle");
-            case .stopped:
-                return BlabberIconStyle.image(systemName: "play.circle");
-            case .playing:
-                return BlabberIconStyle.image(systemName: "stop.circle");
-            }
-        }
-        
-        var tintColor: UIColor? {
-            switch self {
-            case .recording:
-                return UIColor.systemRed;
-            default:
-                return UIColor(named: "tintColor");
-            }
-        }
-    }
-    
-    convenience init() {
-        self.init(frame: CGRect(origin: .zero, size: CGSize(width: 100, height: 30)));
-    }
-    
+
+    convenience init() { self.init(frame: .zero) }
     override init(frame: CGRect) {
         super.init(frame: frame);
-        self.setup()
+        setup();
     }
-    
     required init?(coder: NSCoder) {
         super.init(coder: coder);
         setup();
     }
-    
-    func setup() {
-        self.translatesAutoresizingMaskIntoConstraints = false;
-        self.addSubview(blurView);
-        NSLayoutConstraint.activate([
-            blurView.leadingAnchor.constraint(equalTo: self.leadingAnchor),
-            blurView.trailingAnchor.constraint(equalTo: self.trailingAnchor),
-            blurView.topAnchor.constraint(equalTo: self.topAnchor),
-            blurView.bottomAnchor.constraint(equalTo: self.bottomAnchor),
-        ])
+    deinit {
+        NotificationCenter.default.removeObserver(self);
+        timer?.invalidate();
+        audioRecorder?.stop();
+        audioPlayer?.stop();
+        if let fileUrl = fileUrl { try? FileManager.default.removeItem(at: fileUrl) };
+    }
 
-        self.addSubview(stackView);
-        
-        stackView.addArrangedSubview(closeBtn);
-        stackView.addArrangedSubview(actionBtn);
-        stackView.distribution = .fill;
-        stackView.addArrangedSubview(label);
-        stackView.addArrangedSubview(sendBtn);
-        
+    private func setup() {
+        translatesAutoresizingMaskIntoConstraints = false;
+        addSubview(blurView);
         NSLayoutConstraint.activate([
-            stackView.topAnchor.constraint(equalTo: self.topAnchor),
-            stackView.bottomAnchor.constraint(lessThanOrEqualTo: self.bottomAnchor),
-            stackView.leadingAnchor.constraint(equalTo: self.leadingAnchor),
-            stackView.trailingAnchor.constraint(equalTo: self.trailingAnchor)
-        ])
-        
+            blurView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            blurView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            blurView.topAnchor.constraint(equalTo: topAnchor),
+            blurView.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ]);
+        stackView.translatesAutoresizingMaskIntoConstraints = false;
+        stackView.axis = .vertical;
+        stackView.alignment = .fill;
+        stackView.spacing = 8;
+        label.textAlignment = .center;
+        label.font = .preferredFont(forTextStyle: .subheadline);
+        label.adjustsFontForContentSizeCategory = true;
+        label.accessibilityIdentifier = "voiceRecordingStatus";
+        stackView.addArrangedSubview(label);
+        let controls = UIStackView(arrangedSubviews: [closeBtn, actionBtn, sendBtn]);
+        controls.axis = .horizontal;
+        controls.distribution = .fillEqually;
+        controls.spacing = 12;
+        stackView.addArrangedSubview(controls);
+        addSubview(stackView);
+        NSLayoutConstraint.activate([
+            stackView.centerYAnchor.constraint(equalTo: safeAreaLayoutGuide.centerYAnchor),
+            stackView.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 8),
+            stackView.bottomAnchor.constraint(lessThanOrEqualTo: safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            stackView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            stackView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -12)
+        ]);
+        for button in [closeBtn, actionBtn, sendBtn] {
+            button.translatesAutoresizingMaskIntoConstraints = false;
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true;
+            button.widthAnchor.constraint(greaterThanOrEqualToConstant: 64).isActive = true;
+            button.isExclusiveTouch = true;
+            button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal);
+            BlabberIconStyle.configure(button);
+        }
+        // Install instance targets after initialization, not in property closures.
+        closeBtn.addTarget(self, action: #selector(hideVoiceRecordingView(_:)), for: .touchUpInside);
+        actionBtn.addTarget(self, action: #selector(actionTapped(_:)), for: .touchUpInside);
+        sendBtn.addTarget(self, action: #selector(sendTapped(_:)), for: .touchUpInside);
+        closeBtn.accessibilityIdentifier = "voiceRecordingCancel";
+        actionBtn.accessibilityIdentifier = "voiceRecordingAction";
+        sendBtn.accessibilityIdentifier = "voiceRecordingSend";
+        configure(closeBtn, symbol: "xmark", title: NSLocalizedString("Cancel", comment: "voice message button"));
+        configure(sendBtn, symbol: "paperplane.fill", title: NSLocalizedString("Send", comment: "voice message button"));
+        NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)), name: AVAudioSession.interruptionNotification, object: AVAudioSession.sharedInstance());
         updateActionButton();
     }
-    
-    @objc func hideVoiceRecordingView(_ sender: Any) {
-        self.removeFromSuperview();
-        stopRecording();
-        reset();
+
+    private func configure(_ button: UIButton, symbol: String, title: String, color: UIColor? = nil) {
+        let tint = color ?? UIColor(named: "tintColor") ?? .systemOrange;
+        button.tintColor = tint;
+        button.accessibilityLabel = title;
+        if #available(iOS 15.0, *) {
+            var configuration = UIButton.Configuration.plain();
+            configuration.image = BlabberIconStyle.image(systemName: symbol);
+            configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 28, weight: .semibold);
+            configuration.title = title;
+            configuration.imagePlacement = .top;
+            configuration.imagePadding = 4;
+            configuration.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 4, bottom: 6, trailing: 4);
+            configuration.baseForegroundColor = tint;
+            configuration.background.backgroundColor = tint.withAlphaComponent(0.10);
+            configuration.background.cornerRadius = 12;
+            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+                var attributes = incoming;
+                attributes.font = UIFont.systemFont(ofSize: 13, weight: .semibold);
+                return attributes;
+            };
+            button.configuration = configuration;
+        } else {
+            button.setImage(BlabberIconStyle.image(systemName: symbol), for: .normal);
+            button.backgroundColor = tint.withAlphaComponent(0.10);
+            button.layer.cornerRadius = 12;
+            button.contentEdgeInsets = UIEdgeInsets(top: 8, left: 8, bottom: 8, right: 8);
+        }
     }
-    
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow();
+        // Leaving the chat must not leave the microphone or a pending request active.
+        if window == nil && superview != nil { hideVoiceRecordingView(self) };
+    }
+
+    @objc func hideVoiceRecordingView(_ sender: Any) {
+        reset();
+        removeFromSuperview();
+    }
+
     func reset() {
-        self.recordingEndedTime = nil;
-        self.recordingStartTime = nil;
-        self.fileUrl = nil;
-        audioRecorder?.stop();
-        audioRecorder = nil;
+        session.reset();
         timer?.invalidate();
         timer = nil;
-        if let fileUrl = self.fileUrl {
-            try? FileManager.default.removeItem(at: fileUrl);
-        }
-    }
-    
-    private var encoding: EncodingFormat = .MPEG4AAC;
-    private var fileUrl: URL?;
-    private var audioRecorder: AVAudioRecorder?;
-    
-    func startRecording() {
-        AVAudioSession.sharedInstance().requestRecordPermission({ granted in
-            DispatchQueue.main.async {
-                guard granted else {
-                    self.hideVoiceRecordingView(self);
-                    return;
-                }
-                self.startRecordingInt()
-            }
-        })
-    }
-    
-    private func startRecordingInt() {
-        reset();
-        
-        fileUrl = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)\(encoding.extensions)")
-        
-        recordingStartTime = Date();
-        updateTime();
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true, block: { [weak self] _ in
-            self?.updateTime();
-        })
-        
-        let settings = encoding.settings;
-         
-        do {
-            try AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat);
-            try AVAudioSession.sharedInstance().setActive(true);
-            audioRecorder = try AVAudioRecorder(url: fileUrl!, settings: settings);
-            audioRecorder?.delegate = self;
-            audioRecorder?.record();
-        } catch {
-            reset();
-            hideVoiceRecordingView(self);
-        }
-    }
-    
-    func stopRecording() {
-        audioRecorder?.stop();
+        // Clear identity before stop: delayed delegate callbacks belong to the old session.
+        let recorder = audioRecorder;
         audioRecorder = nil;
+        recorder?.stop();
+        let player = audioPlayer;
+        audioPlayer = nil;
+        player?.stop();
+        deactivateAudioSession();
+        if let fileUrl = fileUrl { try? FileManager.default.removeItem(at: fileUrl) };
+        fileUrl = nil;
+        recordingStartTime = nil;
+        recordingEndedTime = nil;
+        updateActionButton();
+    }
+
+    func startRecording() {
+        reset();
+        let request = session.begin();
+        updateActionButton();
+        AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.superview != nil, self.session.isAwaitingPermission(request) else { return };
+                guard granted else {
+                    self.failRecording(message: NSLocalizedString("Microphone access is required to record a voice message. Enable it in iPhone Settings.", comment: "microphone permission error"));
+                    return;
+                };
+                guard self.session.authorize(request) else { return };
+                self.startRecordingInt();
+            }
+        };
+    }
+
+    private func startRecordingInt() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".m4a");
+        fileUrl = url;
+        do {
+            let audioSession = AVAudioSession.sharedInstance();
+            try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker]);
+            try audioSession.setActive(true);
+            ownsAudioSession = true;
+            let recorder = try AVAudioRecorder(url: url, settings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC, AVNumberOfChannelsKey: 1,
+                AVSampleRateKey: 12000.0, AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
+            ]);
+            audioRecorder = recorder;
+            recorder.delegate = self;
+            guard recorder.record() else {
+                failRecording();
+                return;
+            };
+            recordingStartTime = Date();
+            timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in self?.updateTime() };
+            updateActionButton();
+        } catch { failRecording() };
+    }
+
+    func stopRecording() {
+        guard session.phase == .recording else { return };
+        let recorder = audioRecorder;
+        audioRecorder = nil;
+        recorder?.stop();
+        session.stop();
         recordingEndedTime = Date();
         timer?.invalidate();
         timer = nil;
-        updateTime();
+        deactivateAudioSession();
+        updateActionButton();
     }
-    
-    private var audioPlayer: AVAudioPlayer?;
-    
-    private enum EncodingFormat {
-        case OPUS
-        case MPEG4AAC
-        
-        var settings: [String: Any] {
-            switch self {
-            case .OPUS:
-                return [AVFormatIDKey: kAudioFormatOpus, AVNumberOfChannelsKey: 1, AVSampleRateKey: 12000.0] as [String: Any];
-            case .MPEG4AAC:
-                return [AVFormatIDKey: kAudioFormatMPEG4AAC, AVNumberOfChannelsKey: 1, AVSampleRateKey: 12000.0, AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue] as [String: Any]
-            }
-        }
-        
-        var extensions: String {
-            switch self {
-            case .OPUS:
-                return ".oga";
-            case .MPEG4AAC:
-                return ".m4a";
-            }
-        }
-        
-        var mimetype: String {
-            switch self {
-            case .OPUS:
-                return "audio/ogg";
-            case .MPEG4AAC:
-                return "audio/mp4";
-            }
-        }
-    }
-    
+
     func startPlaying() {
-        guard let fileUrl = self.fileUrl else {
-            self.hideVoiceRecordingView(self);
-            return;
-        }
+        guard let url = fileUrl, session.phase == .stopped else { return };
         do {
-            audioPlayer = try AVAudioPlayer(contentsOf: fileUrl)
-            audioPlayer?.play();
-        } catch {
-            self.hideVoiceRecordingView(self);
-        }
+            let audioSession = AVAudioSession.sharedInstance();
+            try audioSession.setCategory(.playback, mode: .default);
+            try audioSession.setActive(true);
+            ownsAudioSession = true;
+            let player = try AVAudioPlayer(contentsOf: url);
+            audioPlayer = player;
+            player.delegate = self;
+            guard session.play(), player.play() else {
+                failRecording();
+                return;
+            };
+            updateActionButton();
+        } catch { failRecording() };
     }
-    
+
     func stopPlaying() {
-        audioPlayer?.stop();
+        guard session.phase == .playing else { return };
+        let player = audioPlayer;
         audioPlayer = nil;
+        player?.stop();
+        session.stop();
+        deactivateAudioSession();
+        updateActionButton();
     }
-    
+
+    private func deactivateAudioSession() {
+        guard ownsAudioSession else { return };
+        ownsAudioSession = false;
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation);
+    }
+
+    @objc private func audioInterrupted(_ notification: Notification) {
+        guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .began else { return };
+        DispatchQueue.main.async { [weak self] in
+            self?.stopRecording();
+            self?.stopPlaying();
+        };
+    }
+
+    private func failRecording(message: String? = nil) {
+        hideVoiceRecordingView(self);
+        let alert = UIAlertController(title: NSLocalizedString("Error", comment: "voice message error"), message: message ?? NSLocalizedString("The voice message could not be recorded or played. Please try again.", comment: "voice message error"), preferredStyle: .alert);
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .default));
+        controller?.present(alert, animated: true);
+    }
+
     static let timeFormatter: DateComponentsFormatter = {
         let formatter = DateComponentsFormatter();
         formatter.unitsStyle = .abbreviated;
         formatter.zeroFormattingBehavior = .dropAll;
-        formatter.allowedUnits = [.minute,.second]
+        formatter.allowedUnits = [.minute, .second];
         return formatter;
     }();
-    
+
     func updateTime() {
         guard let start = recordingStartTime else {
+            label.text = NSLocalizedString("Preparing…", comment: "voice message state");
             return;
-        }
-        let diff = (recordingEndedTime ?? Date()).timeIntervalSince(start);
-        switch self.action {
+        };
+        let duration = VoiceRecordingView.timeFormatter.string(from: (recordingEndedTime ?? Date()).timeIntervalSince(start)) ?? "";
+        switch session.phase {
         case .recording:
-            self.label.text = String.localizedStringWithFormat(NSLocalizedString("Recording… %@", comment: "voice message state"), VoiceRecordingView.timeFormatter.string(from: diff) ?? "");
-        case .stopped:
-            self.label.text = String.localizedStringWithFormat(NSLocalizedString("Recorded: %@", comment: "voice message state"), VoiceRecordingView.timeFormatter.string(from: diff) ?? "");
+            label.text = String.localizedStringWithFormat(NSLocalizedString("Recording… %@", comment: "voice message state"), duration);
         case .playing:
-            self.label.text = NSLocalizedString("Playing…", comment: "voice message state");
+            label.text = NSLocalizedString("Playing…", comment: "voice message state");
+        default:
+            label.text = String.localizedStringWithFormat(NSLocalizedString("Recorded: %@", comment: "voice message state"), duration);
         }
     }
-    
+
     func updateActionButton() {
-        actionBtn.setImage(action.image, for: .normal);
-        actionBtn.tintColor = action.tintColor;
+        let active = session.phase == .recording || session.phase == .playing;
+        configure(actionBtn, symbol: active ? "stop.fill" : "play.fill",
+                  title: active ? NSLocalizedString("Stop", comment: "voice message button") : NSLocalizedString("Listen", comment: "voice message button"),
+                  color: session.phase == .recording ? .systemRed : nil);
+        if session.phase == .recording {
+            actionBtn.accessibilityLabel = NSLocalizedString("Stop recording", comment: "voice message action");
+        } else if session.phase == .playing {
+            actionBtn.accessibilityLabel = NSLocalizedString("Stop playback", comment: "voice message action");
+        };
+        actionBtn.isEnabled = session.phase == .recording || session.phase == .stopped || session.phase == .playing;
+        sendBtn.isEnabled = fileUrl != nil && actionBtn.isEnabled;
         updateTime();
     }
-    
+
     @objc func actionTapped(_ sender: Any) {
-        switch action {
-        case .recording, .playing:
-            action = .stopped;
-        case .stopped:
-            action = .playing;
+        switch session.phase {
+        case .recording: stopRecording();
+        case .playing: stopPlaying();
+        case .stopped: startPlaying();
+        default: break;
         }
     }
-    
+
     @objc func sendTapped(_ sender: Any) {
-        guard let url = self.fileUrl, let controller = self.controller else {
-            return;
-        }
-        audioRecorder?.stop();
-        self.fileUrl = nil;
-        controller.share(filename: url.lastPathComponent, url: url, mimeType: encoding.mimetype, completionHandler: { result in
+        guard let url = fileUrl, let controller = controller,
+              session.phase == .recording || session.phase == .stopped || session.phase == .playing else { return };
+        stopRecording();
+        stopPlaying();
+        // Transfer file ownership to the upload; dismissal must not delete it.
+        fileUrl = nil;
+        hideVoiceRecordingView(self);
+        controller.share(filename: url.lastPathComponent, url: url, mimeType: "audio/mp4") { result in
             switch result {
             case .success(let uploadedUrl, let filesize, let mimetype):
-                var appendix = ChatAttachmentAppendix()
+                var appendix = ChatAttachmentAppendix();
                 appendix.filename = url.lastPathComponent;
                 appendix.filesize = filesize;
                 appendix.mimetype = mimetype;
                 appendix.state = .downloaded;
-                controller.sendAttachment(originalUrl: url, uploadedUrl: uploadedUrl.absoluteString, appendix: appendix, completionHandler: {
-                });
+                controller.sendAttachment(originalUrl: url, uploadedUrl: uploadedUrl.absoluteString, appendix: appendix, completionHandler: {});
             case .failure(let error):
                 try? FileManager.default.removeItem(at: url);
                 controller.showAlert(shareError: error);
             }
-        })
-        self.hideVoiceRecordingView(self);
+        };
     }
-    
-    func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
 
+    func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
+        guard audioRecorder === recorder else { return };
+        if flag { stopRecording() } else { failRecording() };
     }
-    
     func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
-        
+        guard audioRecorder === recorder else { return };
+        failRecording();
+    }
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        guard audioPlayer === player else { return };
+        if flag { stopPlaying() } else { failRecording() };
+    }
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        guard audioPlayer === player else { return };
+        failRecording();
     }
 }

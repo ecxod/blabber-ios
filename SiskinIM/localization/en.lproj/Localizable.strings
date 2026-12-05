@@ -1178,3 +1178,21 @@
 
 /* Group notifications */
 "Default for group chats. Individual group settings take precedence. Direct messages are unaffected." = "Default for group chats. Individual group settings take precedence. Direct messages are unaffected.";
+
+/* Voice recording controls */
+"Stop" = "Stop";
+
+/* Voice recording controls */
+"Listen" = "Listen";
+
+/* Voice recording controls */
+"Stop recording" = "Stop recording";
+
+/* Voice recording controls */
+"Stop playback" = "Stop playback";
+
+/* Voice recording controls */
+"Microphone access is required to record a voice message. Enable it in iPhone Settings." = "Microphone access is required to record a voice message. Enable it in iPhone Settings.";
+
+/* Voice recording controls */
+"The voice message could not be recorded or played. Please try again." = "The voice message could not be recorded or played. Please try again.";

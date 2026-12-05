@@ -1156,3 +1156,21 @@
 
 /* Group notifications */
 "Default for group chats. Individual group settings take precedence. Direct messages are unaffected." = "Domyślne ustawienie dla grup. Indywidualne ustawienia grup mają pierwszeństwo. Nie wpływa to na wiadomości bezpośrednie.";
+
+/* Voice recording controls */
+"Stop" = "Zatrzymaj";
+
+/* Voice recording controls */
+"Listen" = "Odsłuchaj";
+
+/* Voice recording controls */
+"Stop recording" = "Zatrzymaj nagrywanie";
+
+/* Voice recording controls */
+"Stop playback" = "Zatrzymaj odtwarzanie";
+
+/* Voice recording controls */
+"Microphone access is required to record a voice message. Enable it in iPhone Settings." = "Nagrywanie wiadomości głosowych wymaga dostępu do mikrofonu. Włącz go w ustawieniach iPhone’a.";
+
+/* Voice recording controls */
+"The voice message could not be recorded or played. Please try again." = "Nie udało się nagrać lub odtworzyć wiadomości głosowej. Spróbuj ponownie.";

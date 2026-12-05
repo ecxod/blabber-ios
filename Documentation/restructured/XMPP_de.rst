@@ -457,3 +457,30 @@ A macOS Security regression test uses the captured public certificate chain and
 an explicit verification date: the real chain passes, the old client policy fails,
 and wrong/missing hostnames, an untrusted chain and an expired leaf fail.
 Fixture roots are confined to tests; the app retains the operating system trust store.
+
+
+Voice recording controls and lifecycle
+--------------------------------------
+
+The recording overlay now separates a status line from three equally sized,
+rounded buttons: Cancel, Stop/Listen and Send. Each target is at least 64 points
+square with a 28 point semibold symbol; iOS 15+ also displays its label. Targets
+are installed on the actual view instance during setup. Stable accessibility
+identifiers distinguish cancellation, action, send and status.
+
+The old view retained its stopped/playing action between recordings. Reopening
+it could therefore start recording while the action button started playback
+instead of stopping the microphone. ``VoiceRecordingState`` starts a fresh
+session and prevents playback while recording. A permission callback cannot
+start a dismissed or superseded session. The standalone Swift regression check
+covers repeated recordings, stop/preview transitions and cancelled/stale callbacks.
+
+Recording and playback completion/interruption update the controls; cancellation
+and leaving the chat stop audio, invalidate the timer and delete only the current
+unsubmitted temporary file. Sending transfers file ownership to the upload before
+dismissal. Failures to start recording or playback now display an error. The
+actual microphone, speaker and finger interaction still require device testing.
+
+Build 14 was already running when the recording problem was reported. It is
+retained as an intermediate artifact; the following device build includes this
+fix together with the certificate, group push and interface changes.
