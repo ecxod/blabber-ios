@@ -31,7 +31,8 @@ class ChatSettingsViewController: UITableViewController {
                 [SettingsEnum.media],
                 [.openpgpKeys],
                 [.microphonePermission, .cameraPermission],
-                [.appearance]
+                [.appearance],
+                [.pepProfile]
                 ];
         }();
 
@@ -81,6 +82,11 @@ class ChatSettingsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .pepProfile:
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString("PEP profile and avatar", comment: "profile editor")
+            cell.accessoryType = .disclosureIndicator
+            return cell
         case .appearance:
             let cell = UITableViewCell(style: .value1, reuseIdentifier: nil)
             cell.textLabel?.text = NSLocalizedString("App appearance", comment: "app-only theme setting")
@@ -171,6 +177,22 @@ class ChatSettingsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true);
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .pepProfile:
+            let accounts = AccountManager.getAccounts()
+            if accounts.count == 1, let account = accounts.first {
+                navigationController?.pushViewController(PEPProfileViewController(account: account), animated: true)
+            } else {
+                let picker = UIAlertController(title: NSLocalizedString("Account", comment: ""), message: nil, preferredStyle: .actionSheet)
+                for account in accounts {
+                    picker.addAction(UIAlertAction(title: account.stringValue, style: .default) { [weak self] _ in
+                        self?.navigationController?.pushViewController(PEPProfileViewController(account: account), animated: true)
+                    })
+                }
+                picker.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+                picker.popoverPresentationController?.sourceView = tableView
+                picker.popoverPresentationController?.sourceRect = tableView.rectForRow(at: indexPath)
+                present(picker, animated: true)
+            }
         case .appearance:
             let controller = TablePickerViewController<Appearance>(style: .grouped, message: NSLocalizedString("Only changes Blabber. Your iPhone's appearance stays unchanged.", comment: "app theme explanation"), options: [.auto, .light, .dark], value: Settings.appearance)
             controller.sink(to: \.appearance, on: Settings)
@@ -198,6 +220,7 @@ class ChatSettingsViewController: UITableViewController {
         case microphonePermission
         case cameraPermission
         case appearance
+        case pepProfile
     }
     
 }

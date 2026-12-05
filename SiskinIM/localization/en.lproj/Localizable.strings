@@ -1381,3 +1381,15 @@
 "Purple" = "Purple";
 "Black" = "Black";
 "White" = "White";
+
+/* PEP avatar profile editor */
+"PEP profile and avatar" = "PEP profile and avatar";
+"Connect this account to a server with PEP support." = "Connect this account to a server with PEP support.";
+"Avatar published through PEP (XEP-0084)." = "Avatar published through PEP (XEP-0084).";
+"No PEP avatar published yet." = "No PEP avatar published yet.";
+"Your avatar is published on your XMPP account's PEP service and can be retrieved by other clients according to the server's access rules. Selecting a photo only creates a preview; Publish sends it to the server. Image metadata is removed when resizing." = "Your avatar is published on your XMPP account's PEP service and can be retrieved by other clients according to the server's access rules. Selecting a photo only creates a preview; Publish sends it to the server. Image metadata is removed when resizing.";
+"Choose avatar…" = "Choose avatar…";
+"Preview only. Tap Publish to update your PEP avatar." = "Preview only. Tap Publish to update your PEP avatar.";
+"Publishing…" = "Publishing…";
+"Publish" = "Publish";
+"Avatar" = "Avatar";

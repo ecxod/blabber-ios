@@ -1381,3 +1381,15 @@
 "Purple" = "Violett";
 "Black" = "Schwarz";
 "White" = "Weiß";
+
+/* PEP avatar profile editor */
+"PEP profile and avatar" = "PEP-Profil und Avatar";
+"Connect this account to a server with PEP support." = "Verbinde dieses Konto mit einem Server, der PEP unterstützt.";
+"Avatar published through PEP (XEP-0084)." = "Avatar über PEP veröffentlicht (XEP-0084).";
+"No PEP avatar published yet." = "Noch kein PEP-Avatar veröffentlicht.";
+"Your avatar is published on your XMPP account's PEP service and can be retrieved by other clients according to the server's access rules. Selecting a photo only creates a preview; Publish sends it to the server. Image metadata is removed when resizing." = "Dein Avatar wird im PEP-Dienst deines XMPP-Kontos veröffentlicht. Andere Clients können ihn gemäß den Zugriffsregeln des Servers abrufen. Ein ausgewähltes Foto erscheint zunächst nur als Vorschau; erst „Veröffentlichen“ sendet es an den Server. Bildmetadaten werden beim Verkleinern entfernt.";
+"Choose avatar…" = "Avatar auswählen…";
+"Preview only. Tap Publish to update your PEP avatar." = "Nur Vorschau. Tippe auf „Veröffentlichen“, um deinen PEP-Avatar zu aktualisieren.";
+"Publishing…" = "Wird veröffentlicht…";
+"Publish" = "Veröffentlichen";
+"Avatar" = "Avatar";
