@@ -198,7 +198,7 @@ jobs:
           set -o pipefail
           bash Tools/check_registration.sh 2>&1 | tee "$RUNNER_TEMP/registration.log"
       - name: Verify native OpenPGP Keychain and attachment playback in UIKit
-        timeout-minutes: 10
+        timeout-minutes: 14
         run: |
           set -o pipefail
           python3 Tools/check_attachment_playback.py 2>&1 | tee "$RUNNER_TEMP/attachment-playback.log"

@@ -14,6 +14,7 @@ import subprocess
 import time
 
 from native_smoke_project import create_project
+from simulator_install import install_test_app
 
 
 def run(args, **kwargs):
@@ -95,7 +96,7 @@ try:
     if started_here:
         run(['xcrun', 'simctl', 'boot', identifier])
     run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'], timeout=300)
-    run(['xcrun', 'simctl', 'install', identifier, str(app)])
+    install_test_app(identifier, app, bundle)
     data = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
     result = data / 'Documents' / 'result.txt'
     result.unlink(missing_ok=True)
