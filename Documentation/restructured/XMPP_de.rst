@@ -656,3 +656,14 @@ shown. Filtering preserves the underlying complete bookmark list and context-men
 actions target the visible room. It does not change server autojoin flags or
 remove bookmarks. Per-room autojoin/removal stay in the context menu. Returning
 from settings applies the preferences when the list subscribes again.
+
+
+Simulator runner initialization
+-------------------------------
+
+The first UIKit smoke run on the cold Intel runner timed out inside Apple's
+LaunchServices data migration before the app was installed or launched. Prefer
+an installed iOS 18 iPhone runtime for this test (latest available as fallback),
+print the chosen runtime, and allow five minutes for initial boot. Cleanup
+failures must not mask the original diagnostic. The signed app still uses the
+required Xcode 26.3 / iOS 26.2 SDK; this changes only the smoke-test destination.

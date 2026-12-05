@@ -16,7 +16,7 @@ import time
 
 def run(args, **kwargs):
     print("Runtime check:", " ".join(map(str, args[:5])), flush=True)
-    return subprocess.run(args, check=True, timeout=180, **kwargs)
+    return subprocess.run(args, check=True, timeout=kwargs.pop("timeout", 180), **kwargs)
 
 
 root = Path(__file__).resolve().parents[1]
@@ -53,13 +53,21 @@ candidates = [(runtime, d) for runtime, entries in devices.items() for d in entr
               if 'iOS' in runtime and d.get('isAvailable') and 'iPhone' in d['name']]
 if not candidates:
     raise SystemExit('No installed iPhone simulator runtime')
-runtime, device = max(candidates, key=lambda pair: tuple(map(int, re.findall(r'\d+', pair[0]))))
+def version(pair):
+    return tuple(map(int, re.findall(r'\d+', pair[0])))
+# UIKit/player behavior does not require the newest OS. The preinstalled iOS 18
+# runtime is much lighter on Intel runners than a cold iOS 26 data migration.
+stable = [pair for pair in candidates if version(pair)[0] == 18]
+pool = stable or candidates
+booted = [pair for pair in pool if pair[1]['state'] == 'Booted']
+runtime, device = max(booted or pool, key=lambda pair: (version(pair), 'SE' in pair[1]['name'], 'Pro' not in pair[1]['name']))
+print('Selected simulator:', runtime, device['name'], flush=True)
 identifier = device['udid']
 started_here = device['state'] != 'Booted'
 try:
     if started_here:
         run(['xcrun', 'simctl', 'boot', identifier])
-    run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'])
+    run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'], timeout=300)
     run(['xcrun', 'simctl', 'install', identifier, str(app)])
     data = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
     result = data / 'Documents' / 'result.txt'
@@ -78,6 +86,9 @@ try:
                         '--predicate', 'process == "AttachmentPlaybackSmoke"'], timeout=30)
         raise SystemExit('Attachment playback runtime test failed or timed out')
 finally:
-    subprocess.run(['xcrun', 'simctl', 'terminate', identifier, bundle], capture_output=True, timeout=20)
-    if started_here:
-        subprocess.run(['xcrun', 'simctl', 'shutdown', identifier], capture_output=True, timeout=30)
+    for command in ([['xcrun', 'simctl', 'terminate', identifier, bundle]] +
+                    ([['xcrun', 'simctl', 'shutdown', identifier]] if started_here else [])):
+        try:
+            subprocess.run(command, capture_output=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            print('Simulator cleanup timed out; preserving the original test result', flush=True)

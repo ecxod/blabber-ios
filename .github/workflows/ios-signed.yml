@@ -139,7 +139,7 @@ jobs:
           set -o pipefail
           bash Tools/check_registration.sh 2>&1 | tee "$RUNNER_TEMP/registration.log"
       - name: Verify attachment controls and native audio playback in UIKit
-        timeout-minutes: 8
+        timeout-minutes: 10
         run: |
           set -o pipefail
           python3 Tools/check_attachment_playback.py 2>&1 | tee "$RUNNER_TEMP/attachment-playback.log"
