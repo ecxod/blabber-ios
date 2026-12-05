@@ -30,13 +30,34 @@ public class BookmarksController: UITableViewController {
         }
     }
     
+    private var visibleItems: [BookmarkItem] {
+        return items.filter { !BookmarkListPreferences.autojoinOnly || $0.autojoin }.sorted {
+            if BookmarkListPreferences.sortByAccount && $0.account != $1.account {
+                return $0.account.stringValue < $1.account.stringValue;
+            };
+            let order = $0.name.localizedCaseInsensitiveCompare($1.name);
+            if order == .orderedSame { return $0.jid.stringValue < $1.jid.stringValue };
+            return order == .orderedAscending;
+        };
+    }
+
     private var clientCancellable: AnyCancellable?;
     private var cancellables: Set<AnyCancellable> = [];
     
     public override func viewDidLoad() {
         super.viewDidLoad();
         navigationItem.title = NSLocalizedString("Bookmarks", comment: "main header title");
+        let gear = UIBarButtonItem(image: BlabberIconStyle.image(systemName: "gear"), style: .plain, target: self, action: #selector(openBookmarkSettings));
+        gear.accessibilityLabel = NSLocalizedString("Bookmark settings", comment: "bookmark list preferences");
+        gear.accessibilityIdentifier = "bookmarkSettingsButton";
+        navigationItem.leftBarButtonItem = gear;
         setColors();
+    }
+
+    @objc private func openBookmarkSettings() {
+        let controller = BookmarkListSettingsViewController(style: .insetGrouped);
+        controller.hidesBottomBarWhenPushed = true;
+        navigationController?.pushViewController(controller, animated: true);
     }
     
     public override func viewWillAppear(_ animated: Bool) {
@@ -73,33 +94,33 @@ public class BookmarksController: UITableViewController {
     }
     
     public override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return items.count;
+        return visibleItems.count;
     }
     
     public override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "bookmarkCell", for: indexPath) as! BookmarkViewCell;
-        cell.bookmark = items[indexPath.row];
+        cell.bookmark = visibleItems[indexPath.row];
         return cell;
     }
     
     public override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true);
         
-        guard items.count > indexPath.row else {
+        guard visibleItems.count > indexPath.row else {
             return;
         }
         
-        let item = items[indexPath.row];
+        let item = visibleItems[indexPath.row];
         
         join(bookmark: item);
     }
     
     public override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
-        guard items.count > indexPath.row else {
+        guard visibleItems.count > indexPath.row else {
             return nil;
         }
         
-        let item = items[indexPath.row];
+        let item = visibleItems[indexPath.row];
         
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { suggestedActions -> UIMenu? in
             var items = [

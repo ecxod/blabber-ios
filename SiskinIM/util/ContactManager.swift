@@ -55,7 +55,10 @@ public class Contact: DisplayableIdWithKeyProtocol {
     
     public let avatar: Avatar;
     public var avatarPublisher: AnyPublisher<UIImage?, Never> {
-        return avatar.avatarPublisher;
+        return avatar.avatarPublisher.combineLatest(LocalContactOverrides.shared.changes).map { [key] image, _ in
+            guard key.type == .buddy else { return image };
+            return LocalContactOverrides.shared.link(account: key.account.stringValue, jid: key.jid.stringValue)?.photo.flatMap { UIImage(data: $0) } ?? image;
+        }.eraseToAnyPublisher();
     }
 
     public init(key: Key, displayName: String, status: Presence.Show?) {
@@ -96,6 +99,14 @@ public class ContactManager {
     private var cancellables: Set<AnyCancellable> = [];
     
     public init() {
+        LocalContactOverrides.shared.changes.receive(on: dispatcher.queue).sink { [weak self] _ in
+            guard let self = self else { return };
+            for (key, weakContact) in self.items where key.type == .buddy {
+                guard let contact = weakContact.contact else { continue };
+                let name = self.name(for: key);
+                DispatchQueue.main.async { contact.displayName = name };
+            };
+        }.store(in: &cancellables);
         PresenceStore.instance.bestPresenceEvents.receive(on: dispatcher.queue).sink(receiveValue: { [weak self] event in
             self?.update(presence: event.presence, for: .init(account: event.account, jid: event.jid, type: .buddy));
         }).store(in: &cancellables);
@@ -125,7 +136,7 @@ public class ContactManager {
                 return;
             }
             DispatchQueue.main.async {
-                contact.displayName = name ?? key.jid.stringValue;
+                contact.displayName = (key.type == .buddy ? LocalContactOverrides.shared.link(account: key.account.stringValue, jid: key.jid.stringValue)?.name : nil) ?? name ?? key.jid.stringValue;
             }
         }
     }
@@ -156,7 +167,7 @@ public class ContactManager {
     private func name(for key: Contact.Key) -> String {
         switch key.type {
         case .buddy:
-            return DBRosterStore.instance.item(for: key.account, jid: JID(key.jid))?.name ?? key.jid.stringValue;
+            return LocalContactOverrides.shared.link(account: key.account.stringValue, jid: key.jid.stringValue)?.name ?? DBRosterStore.instance.item(for: key.account, jid: JID(key.jid))?.name ?? key.jid.stringValue;
         case .participant(let id):
             return (DBChatStore.instance.conversation(for: key.account, with: key.jid) as? Channel)?.participant(withId: id)?.nickname ?? id;
         case .occupant(let nickname):

@@ -1232,3 +1232,16 @@
 
 /* Self chat notes */
 "Notes could not be opened. Please try again." = "Notizen konnten nicht geöffnet werden. Bitte versuche es erneut.";
+
+/* Local contact links and bookmark list preferences. */
+"Address book" = "Adressbuch";
+"Use address book" = "Adressbuch verwenden";
+"Link contacts" = "Kontakte verknüpfen";
+"The contact link could not be saved. Please try again." = "Die Kontaktverknüpfung konnte nicht gespeichert werden. Bitte versuche es erneut.";
+"Use selected iPhone contact names and photos locally. No address book upload. CardDAV accounts are configured in iPhone Settings. Existing XMPP names and profiles stay unchanged." = "Ausgewählte Namen und Fotos aus dem iPhone-Adressbuch lokal verwenden. Kein Hochladen des Adressbuchs. CardDAV-Konten werden in den iPhone-Einstellungen eingerichtet. Vorhandene XMPP-Namen und Profile bleiben unverändert.";
+"Choose an XMPP contact, then a contact from your iPhone. Only the selected name and photo are copied locally. To update them, link the contact again. Swipe to remove a link. CardDAV contacts configured in iOS are available here too." = "Wähle zuerst einen XMPP-Kontakt und dann einen iPhone-Kontakt. Nur der ausgewählte Name und das Foto werden lokal kopiert. Zum Aktualisieren erneut verknüpfen. Zum Entfernen nach links wischen. Auch in iOS eingerichtete CardDAV-Kontakte stehen hier zur Auswahl. Die Anzeige lässt sich mit „Adressbuch verwenden“ ein- und ausschalten.";
+"Bookmark settings" = "Lesezeichen-Einstellungen";
+"Sort by account" = "Nach Konto sortieren";
+"Only autojoined rooms" = "Nur automatisch betretene Räume";
+"Show room JID" = "Raum-JID anzeigen";
+"These options change only this list on this iPhone. Autojoin and removal remain available for each room in its context menu. Bookmarks are synchronized by your XMPP server." = "Diese Optionen ändern nur die Liste auf diesem iPhone. Automatisches Betreten und Entfernen bleiben je Raum im Kontextmenü verfügbar. Die Lesezeichen selbst werden über deinen XMPP-Server synchronisiert.";

@@ -19,6 +19,14 @@ Chats label with a gear opening contact settings. Remove the Tigase Meet meeting
 UI, event handler and module registration, retaining standard one-to-one Jingle
 voice/video calls and MUC/MIX text groups.
 
+Contact settings now offer opt-in local iPhone contact linking: choose an XMPP
+contact and then an Apple Contacts/CardDAV contact. Only its selected name and
+small photo are copied locally; no address-book upload or server-profile writes.
+Disable or unlink at any time; select again to refresh the snapshot.
+
+The bookmarks gear offers local account sorting, an autojoined-room filter and
+room-JID visibility. Per-room autojoin flags remain controlled individually.
+
 Updates the same de.xmpp.siskin app, extensions and storage. All preceding Blabber
 branding, header contrast, OMEMO, media-preview and group-push changes are included.
 Verify Siskin.ipa against SHA256SUMS. Apple keys remain outside the repository.

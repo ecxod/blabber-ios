@@ -26,8 +26,15 @@ class ContactsSettingsViewController: UITableViewController {
     let tree: [[SettingsEnum]] = [
         [SettingsEnum.rosterType, SettingsEnum.rosterDisplayHiddenGroup],
         [SettingsEnum.autoSubscribeOnAcceptedSubscriptionRequest, .blockedContacts],
+        [.localContactsEnabled, .linkedContacts],
         ];
     
+    override func viewDidLoad() {
+        super.viewDidLoad();
+        tableView.rowHeight = UITableView.automaticDimension;
+        tableView.estimatedRowHeight = 56;
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
         BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
@@ -47,9 +54,16 @@ class ContactsSettingsViewController: UITableViewController {
             return NSLocalizedString("Display", comment: "section label");
         case 1:
             return NSLocalizedString("General", comment: "section label");
+        case 2:
+            return NSLocalizedString("Address book", comment: "local contacts");
         default:
             return nil;
         }
+    }
+
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        guard section == 2 else { return nil };
+        return NSLocalizedString("Use selected iPhone contact names and photos locally. No address book upload. CardDAV accounts are configured in iPhone Settings. Existing XMPP names and profiles stay unchanged.", comment: "local contacts privacy and source");
     }
     
     
@@ -79,11 +93,41 @@ class ContactsSettingsViewController: UITableViewController {
             return cell;
         case .blockedContacts:
             return tableView.dequeueReusableCell(withIdentifier: "BlockedContactsTableViewCell", for: indexPath);
+        case .localContactsEnabled:
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil);
+            cell.textLabel?.text = NSLocalizedString("Use address book", comment: "enable local names and photos");
+            cell.textLabel?.numberOfLines = 0;
+            let toggle = UISwitch();
+            toggle.isOn = LocalContactOverrides.shared.enabled;
+            toggle.accessibilityIdentifier = "localContactsEnabled";
+            toggle.addTarget(self, action: #selector(localContactsChanged(_:)), for: .valueChanged);
+            cell.accessoryView = toggle;
+            cell.selectionStyle = .none;
+            return cell;
+        case .linkedContacts:
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil);
+            cell.textLabel?.text = NSLocalizedString("Link contacts", comment: "local address book links");
+            cell.accessoryType = .disclosureIndicator;
+            cell.accessibilityIdentifier = "linkLocalContacts";
+            return cell;
         }
     }
     
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath as IndexPath, animated: true);
+        if tree[indexPath.section][indexPath.row] == .linkedContacts {
+            navigationController?.pushViewController(LocalContactsViewController(style: .insetGrouped), animated: true);
+        };
+    }
+
+    @objc private func localContactsChanged(_ toggle: UISwitch) {
+        do { try LocalContactOverrides.shared.setEnabled(toggle.isOn) }
+        catch {
+            toggle.isOn = LocalContactOverrides.shared.enabled;
+            let alert = UIAlertController(title: NSLocalizedString("Address book", comment: "local contacts"), message: NSLocalizedString("The contact link could not be saved. Please try again.", comment: "local link save error"), preferredStyle: .alert);
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button"), style: .default));
+            present(alert, animated: true);
+        };
     }
     
     internal enum SettingsEnum: Int {
@@ -91,6 +135,8 @@ class ContactsSettingsViewController: UITableViewController {
         case rosterDisplayHiddenGroup = 1
         case autoSubscribeOnAcceptedSubscriptionRequest = 2
         case blockedContacts = 3
+        case localContactsEnabled = 4
+        case linkedContacts = 5
     }
 }
 

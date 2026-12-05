@@ -1210,3 +1210,16 @@
 
 /* Self chat notes */
 "Notes could not be opened. Please try again." = "Nie udało się otworzyć notatek. Spróbuj ponownie.";
+
+/* Local contact links and bookmark list preferences. */
+"Address book" = "Address book";
+"Use address book" = "Use address book";
+"Link contacts" = "Link contacts";
+"The contact link could not be saved. Please try again." = "The contact link could not be saved. Please try again.";
+"Use selected iPhone contact names and photos locally. No address book upload. CardDAV accounts are configured in iPhone Settings. Existing XMPP names and profiles stay unchanged." = "Use selected iPhone contact names and photos locally. No address book upload. CardDAV accounts are configured in iPhone Settings. Existing XMPP names and profiles stay unchanged.";
+"Choose an XMPP contact, then a contact from your iPhone. Only the selected name and photo are copied locally. To update them, link the contact again. Swipe to remove a link. CardDAV contacts configured in iOS are available here too." = "Choose an XMPP contact, then a contact from your iPhone. Only the selected name and photo are copied locally. To update them, link the contact again. Swipe to remove a link. CardDAV contacts configured in iOS are available here too.";
+"Bookmark settings" = "Bookmark settings";
+"Sort by account" = "Sort by account";
+"Only autojoined rooms" = "Only autojoined rooms";
+"Show room JID" = "Show room JID";
+"These options change only this list on this iPhone. Autojoin and removal remain available for each room in its context menu. Bookmarks are synchronized by your XMPP server." = "These options change only this list on this iPhone. Autojoin and removal remain available for each room in its context menu. Bookmarks are synchronized by your XMPP server.";

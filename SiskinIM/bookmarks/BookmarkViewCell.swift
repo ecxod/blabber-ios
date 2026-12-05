@@ -44,7 +44,11 @@ public class BookmarkViewCell: UITableViewCell {
             if let bookmark = self.bookmark {
                 avatar = AvatarManager.instance.avatarPublisher(for: .init(account: bookmark.account, jid: bookmark.jid.bareJid, mucNickname: nil));
                 nameLabel.text = bookmark.name;
-                jidLabel.text = bookmark.jid.stringValue;
+                jidLabel.text = BookmarkListPreferences.showJID ? bookmark.jid.stringValue : nil;
+                jidLabel.isHidden = !BookmarkListPreferences.showJID;
+                if BookmarkListPreferences.sortByAccount {
+                    nameLabel.text = "\(bookmark.name) · \(bookmark.account.stringValue)";
+                };
             } else {
                 avatar = nil;
             }

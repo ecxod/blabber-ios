@@ -57,6 +57,8 @@ jobs:
           "$RUNNER_TEMP/attachment-preview-tests"
           swiftc -swift-version 5 SiskinIM/chat/VoiceRecordingState.swift Tests/VoiceRecordingStateTests.swift -o "$RUNNER_TEMP/voice-recording-tests"
           "$RUNNER_TEMP/voice-recording-tests"
+          swiftc -swift-version 5 SiskinIM/util/LocalContactOverrides.swift Tests/LocalContactOverridesTests.swift -o "$RUNNER_TEMP/local-contact-tests"
+          "$RUNNER_TEMP/local-contact-tests"
           swiftc -swift-version 5 Shared/util/crypto/TLSServerTrust.swift Tests/TLSServerTrustTests.swift -o "$RUNNER_TEMP/tls-server-trust-tests"
           "$RUNNER_TEMP/tls-server-trust-tests"
           swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/deployment-policy-tests"
@@ -116,6 +118,8 @@ jobs:
           "$RUNNER_TEMP/attachment-preview-tests"
           swiftc -swift-version 5 SiskinIM/chat/VoiceRecordingState.swift Tests/VoiceRecordingStateTests.swift -o "$RUNNER_TEMP/voice-recording-tests"
           "$RUNNER_TEMP/voice-recording-tests"
+          swiftc -swift-version 5 SiskinIM/util/LocalContactOverrides.swift Tests/LocalContactOverridesTests.swift -o "$RUNNER_TEMP/local-contact-tests"
+          "$RUNNER_TEMP/local-contact-tests"
           swiftc -swift-version 5 Shared/util/crypto/TLSServerTrust.swift Tests/TLSServerTrustTests.swift -o "$RUNNER_TEMP/tls-server-trust-tests"
           "$RUNNER_TEMP/tls-server-trust-tests"
           swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/policy-tests"
@@ -135,6 +139,7 @@ jobs:
           set -o pipefail
           bash Tools/check_registration.sh 2>&1 | tee "$RUNNER_TEMP/registration.log"
       - name: Verify attachment controls and native audio playback in UIKit
+        timeout-minutes: 8
         run: |
           set -o pipefail
           python3 Tools/check_attachment_playback.py 2>&1 | tee "$RUNNER_TEMP/attachment-playback.log"

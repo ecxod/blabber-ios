@@ -65,7 +65,8 @@ public class RosterProviderAbstract<Item: RosterProviderItem> {
     
     init(controller: AbstractRosterViewController) {
         self.controller = controller;
-        DBRosterStore.instance.$items.combineLatest(Settings.$rosterAvailableOnly, PresenceStore.instance.$bestPresences, Settings.$rosterDisplayHiddenGroup).throttle(for: 0.1, scheduler: dispatcher.queue, latest: true).sink(receiveValue: { [weak self] items, available, presences, displayHidden in
+        DBRosterStore.instance.$items.combineLatest(Settings.$rosterAvailableOnly, PresenceStore.instance.$bestPresences, Settings.$rosterDisplayHiddenGroup).combineLatest(LocalContactOverrides.shared.changes).throttle(for: 0.1, scheduler: dispatcher.queue, latest: true).sink(receiveValue: { [weak self] state, _ in
+            let (items, available, presences, displayHidden) = state;
             self?.updateItems(items: Array(items), presences: presences, available: available, displayHidden: displayHidden);
         }).store(in: &cancellables);
         self.$allItems.drop(while: { $0.isEmpty }).combineLatest(self.$queryString).map({ items, query in

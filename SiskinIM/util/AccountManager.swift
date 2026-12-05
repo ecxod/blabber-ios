@@ -187,6 +187,7 @@ open class AccountManager {
     
     static func delete(account: Account) throws {
         try dispatcher.sync {
+            try LocalContactOverrides.shared.remove(account: account.name.stringValue);
             var query = AccountManager.getAccountQuery(account.name.stringValue);
             query.removeValue(forKey: String(kSecMatchLimit));
             query.removeValue(forKey: String(kSecReturnAttributes));

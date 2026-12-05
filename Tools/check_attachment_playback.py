@@ -15,6 +15,7 @@ import time
 
 
 def run(args, **kwargs):
+    print("Runtime check:", " ".join(map(str, args[:5])), flush=True)
     return subprocess.run(args, check=True, timeout=180, **kwargs)
 
 

@@ -1,0 +1,70 @@
+import Foundation
+import Combine
+
+/// Local snapshots selected explicitly with Apple's contact picker. Never roster data.
+final class LocalContactOverrides {
+    struct Link: Codable, Equatable {
+        let account: String;
+        let jid: String;
+        let name: String;
+        let photo: Data?;
+    }
+    private enum ValidationError: Error { case invalidLink }
+    private struct State: Codable {
+        var enabled = false;
+        var links: [Link] = [];
+    }
+    static let shared = LocalContactOverrides(file: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("LocalContacts/links.json"));
+    let changes = CurrentValueSubject<Int, Never>(0);
+    private let file: URL;
+    private let lock = NSLock();
+    private var state: State;
+
+    init(file: URL) {
+        self.file = file;
+        state = (try? JSONDecoder().decode(State.self, from: Data(contentsOf: file))) ?? State();
+    }
+    var enabled: Bool { locked { state.enabled } }
+    var links: [Link] { locked { state.links } }
+    func link(account: String, jid: String, includingDisabled: Bool = false) -> Link? {
+        return locked {
+            guard state.enabled || includingDisabled else { return nil };
+            return state.links.first { $0.account == account && $0.jid == jid };
+        };
+    }
+    func setEnabled(_ value: Bool) throws { try update { $0.enabled = value } }
+    func setLink(_ link: Link) throws {
+        guard !link.account.isEmpty, !link.jid.isEmpty, !link.name.isEmpty,
+              link.name.count <= 500, (link.photo?.count ?? 0) <= 512 * 1024 else {
+            throw ValidationError.invalidLink;
+        };
+        try update {
+            $0.links.removeAll { $0.account == link.account && $0.jid == link.jid };
+            $0.links.append(link);
+        };
+    }
+    func remove(account: String, jid: String? = nil) throws {
+        try update { $0.links.removeAll { $0.account == account && (jid == nil || $0.jid == jid) } };
+    }
+    private func locked<T>(_ action: () throws -> T) rethrows -> T {
+        lock.lock(); defer { lock.unlock() };
+        return try action();
+    }
+    private func update(_ action: (inout State) -> Void) throws {
+        try locked {
+            var next = state;
+            action(&next);
+            let directory = file.deletingLastPathComponent();
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true);
+            let data = try JSONEncoder().encode(next);
+            #if os(iOS)
+            try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]);
+            #else
+            try data.write(to: file, options: .atomic);
+            #endif
+            state = next;
+        };
+        changes.send(changes.value + 1);
+    }
+}

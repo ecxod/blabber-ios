@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BA12C0DE2026120500000035 /* BookmarkListSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000034 /* BookmarkListSettingsViewController.swift */; };
+		BA12C0DE2026120500000033 /* LocalContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000032 /* LocalContactsViewController.swift */; };
+		BA12C0DE2026120500000031 /* LocalContactOverrides.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000030 /* LocalContactOverrides.swift */; };
 		BA12C0DE2026120500000023 /* AttachmentTapInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000022 /* AttachmentTapInteraction.swift */; };
 		BA12C0DE2026120500000021 /* RegistrationXMPPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000020 /* RegistrationXMPPClient.swift */; };
 		BA12C0DE2026120500000015 /* AttachmentContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000014 /* AttachmentContentView.swift */; };
@@ -343,6 +346,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BA12C0DE2026120500000034 /* BookmarkListSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkListSettingsViewController.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120500000032 /* LocalContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalContactsViewController.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120500000030 /* LocalContactOverrides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalContactOverrides.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000022 /* AttachmentTapInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentTapInteraction.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000020 /* RegistrationXMPPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegistrationXMPPClient.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000014 /* AttachmentContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentContentView.swift; sourceTree = "<group>"; };
@@ -899,6 +905,7 @@
 				FE6545631E9E8B67006A14AC /* ServerSelectorTableViewCell.swift */,
 				FE9E136C1F25F5F7005C0EE5 /* ChatSettingsViewController.swift */,
 				FE9E136E1F26049A005C0EE5 /* NotificationSettingsViewController.swift */,
+				BA12C0DE2026120500000032 /* LocalContactsViewController.swift */,
 				FE9E13701F2606E9005C0EE5 /* ContactsSettingsViewController.swift */,
 				FE00157E2019090300490340 /* ExperimentalSettingsViewController.swift */,
 				FE2809802167CE18002F5BD0 /* server_features_list.xml */,
@@ -969,6 +976,7 @@
 				FE0E30FD253714050030F8C5 /* MediaHelper.swift */,
 				FE11D39C26623F2300CC883F /* Array+IndexChanges.swift */,
 				FE11D3D02662B91E00CC883F /* PresenceStore.swift */,
+				BA12C0DE2026120500000030 /* LocalContactOverrides.swift */,
 				FE11D3D926639D1600CC883F /* ContactManager.swift */,
 				FE11D3E526639DEA00CC883F /* VCardManager.swift */,
 				FE1FA7152663AFFD0010333E /* CurrentDatePublisher.swift */,
@@ -1049,6 +1057,7 @@
 		FE7607DA2812BC2B009C2A93 /* bookmarks */ = {
 			isa = PBXGroup;
 			children = (
+				BA12C0DE2026120500000034 /* BookmarkListSettingsViewController.swift */,
 				FE64445D281314ED002D6E8E /* BookmarksController.swift */,
 				FE64445F28131538002D6E8E /* BookmarkViewCell.swift */,
 				FE644461281334ED002D6E8E /* BookmarkItem.swift */,
@@ -1606,6 +1615,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BA12C0DE2026120500000035 /* BookmarkListSettingsViewController.swift in Sources */,
 				FE64445E281314ED002D6E8E /* BookmarksController.swift in Sources */,
 				FEDE93921D09E74100CA60A9 /* VCardEditAddressTableViewCell.swift in Sources */,
 				FEAC71791CECE50400ABABEF /* MucChatOccupantsTableViewController.swift in Sources */,
@@ -1688,6 +1698,7 @@
 				FE0E30FE253714050030F8C5 /* MediaHelper.swift in Sources */,
 				FE11D35426623D6800CC883F /* ConversationInvitation.swift in Sources */,
 				FE9E136F1F26049A005C0EE5 /* NotificationSettingsViewController.swift in Sources */,
+				BA12C0DE2026120500000031 /* LocalContactOverrides.swift in Sources */,
 				FE11D3E126639D3300CC883F /* ContactManager.swift in Sources */,
 				FE31291C222C0D1500A92863 /* AvatarView.swift in Sources */,
 				FE719E7E2274D20D007CEEC9 /* OMEMOFingerprintsController.swift in Sources */,
@@ -1770,6 +1781,7 @@
 				FE3E387A242765E800D3A8E8 /* MixEventHandler.swift in Sources */,
 				FECEF29623B7B076007EC323 /* DownloadStore.swift in Sources */,
 				FE0E30DF2535B9D20030F8C5 /* BaseChatViewController+Share.swift in Sources */,
+				BA12C0DE2026120500000033 /* LocalContactsViewController.swift in Sources */,
 				FE9E13711F2606E9005C0EE5 /* ContactsSettingsViewController.swift in Sources */,
 				FE0AE0B426A9DD6D0010D2E2 /* SetAccountSettingsController.swift in Sources */,
 				FE11D3B4266241BD00CC883F /* Publisher+ThrottledSink.swift in Sources */,

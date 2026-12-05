@@ -622,3 +622,37 @@ The Tigase Meet meeting UI, managers, event handler, module registration and
 storyboard scene are removed. Standard one-to-one Jingle audio/video calls and
 MUC/MIX text groups retain their existing implementation. The upstream Martin
 package remains intact; no Meet module is registered by Blabber.
+
+
+Contact snapshots and bookmark list preferences
+-----------------------------------------------
+
+Contacts > gear includes an opt-in Use address book switch and Link contacts.
+Select an existing XMPP roster entry, then an individual iPhone contact through
+CNContactPickerViewController. The system picker grants the selected data without
+full address-book authorization. Only the chosen display name and a bounded
+256-pixel JPEG thumbnail are stored in the app's local Application Support data,
+protected until first unlock. No phone numbers, emails, addresses, contact-store
+identifiers, CardDAV credentials or entire contact lists are imported or uploaded.
+
+Local names override roster/vCard display names in the contact list, chat list,
+chat headers and information view; local photos override buddy display avatars.
+The real JID remains visible in the contact list and information view. Search and
+sorting use the local display name. Roster names and vCards are never written.
+Group nicknames/avatars and the self-chat Notes title remain independent.
+Disable restores server-derived display while retaining removable links; unlink
+removes only that account/JID snapshot. Account removal deletes its snapshots.
+A persistence failure does not switch the in-memory feature state.
+
+This is explicit linking with local snapshots, not continuous address-book sync.
+Select a contact again to refresh its name/photo. CardDAV contacts are available
+when their account is configured in iOS; Blabber implements no separate CardDAV
+client. The switch is off by default. Storage/persistence tests cover opt-in,
+account isolation, disable/unlink, cleanup and failed-save rollback.
+
+Bookmarks > gear adds local Sort by account, Only autojoined rooms and Show room
+JID options. Default sorting remains by name, all rooms are visible and JIDs are
+shown. Filtering preserves the underlying complete bookmark list and context-menu
+actions target the visible room. It does not change server autojoin flags or
+remove bookmarks. Per-room autojoin/removal stay in the context menu. Returning
+from settings applies the preferences when the list subscribes again.

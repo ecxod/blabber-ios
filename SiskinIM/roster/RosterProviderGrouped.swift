@@ -51,7 +51,7 @@ public class RosterProviderGrouped: RosterProviderAbstract<RosterProviderGrouped
     
     override func newItem(rosterItem item: RosterItem, account: BareJID, presence: Presence?) -> RosterProviderGroupedItem? {
         let groups = item.groups.isEmpty ? [NSLocalizedString("Default ", comment: "default roster group")] : item.groups;
-        return RosterProviderGroupedItem(account: account, jid: item.jid.bareJid, presence: presence, displayName: item.name ?? item.jid.stringValue, groups: groups);
+        return RosterProviderGroupedItem(account: account, jid: item.jid.bareJid, presence: presence, displayName: LocalContactOverrides.shared.link(account: account.stringValue, jid: item.jid.bareJid.stringValue)?.name ?? item.name ?? item.jid.stringValue, groups: groups);
     }
     
     override func updateItems(items: [RosterProviderGroupedItem], order: RosterSortingOrder) {
