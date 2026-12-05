@@ -1,10 +1,11 @@
 # Blabber OpenPGP (OX)
 
 Source implementation of XEP-0373 public-key discovery/publication and the
-XEP-0374 signed-and-encrypted instant-messaging profile. This is a source preview:
-the iOS build, native linker check and device interoperability test are explicitly
-pending the user's next build authorization. No new IPA or TestFlight upload was
-created for this change.
+XEP-0374 signed-and-encrypted instant-messaging profile. The implementation is
+available for beta testing. The production app compiles and signs with Xcode;
+native iOS Simulator checks exercise the actual Swift/C/Go bridge, isolated
+Keychain and production audio player. Real-device and full-client exchange
+checks remain part of TestFlight testing.
 
 ## Implementation
 
@@ -72,6 +73,13 @@ key-backup restore. Wrong passwords/accounts/identities/recipients, missing memb
 keys, tampering, unsigned messages and unsigned correction mismatches fail closed.
 No test accounts, production messages or notifications are sent.
 
+The signed-build workflow also runs `Tools/check_attachment_playback.py`. A
+standard Xcode app wraps the production crypto, Keychain and attachment-player
+sources. Its mandatory runtime result verifies key generation, explicit contact
+trust, authenticated encryption, tamper rejection, retained private-key versions,
+encrypted backup recovery and protected private-key export/import, followed by
+native AAC playback, pause/resume and coordination between chat cells.
+
 Only an authorized Apple workflow runs `Tools/build_openpgp.sh` with Go 1.27.4.
 It builds device/simulator C static archives from pinned Go sources, combines
 simulator slices and creates an XCFramework linked only into the main app.
@@ -82,16 +90,16 @@ not link this library. Source-release tags run Ubuntu tests and skip Apple jobs.
 
 ## Scope and next device checks
 
-XEP-0373 and XEP-0374 remain experimental/deferred specifications. This source
-preview is not a claim of full client interoperability or production readiness.
+XEP-0373 and XEP-0374 remain experimental/deferred specifications. Passing these
+checks does not establish full client interoperability or production readiness.
 Optional secret-key synchronization through a private PEP node and legacy
 XEP-0027 are not implemented. Unsupported encrypted extensions are not applied
 from unsigned outer XML. Offline MUC history needs a real sender JID from the
 server/known occupant; otherwise it remains unverifiable. After key recovery,
 late message corrections may appear as separate recovered messages. Native device
-checks must cover first-time fingerprint verification, key export/restore,
-attachment playback, MUC membership/archived senders and Gajim OX exchange before
-publishing a build to testers.
+checks should cover first-time fingerprint verification, key export/restore,
+attachment playback, MUC membership/archived senders and Gajim OX exchange during
+TestFlight testing.
 
 Primary references:
 https://xmpp.org/extensions/xep-0373.html
