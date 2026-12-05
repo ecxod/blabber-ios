@@ -1245,3 +1245,18 @@
 "Only autojoined rooms" = "Nur automatisch betretene Räume";
 "Show room JID" = "Raum-JID anzeigen";
 "These options change only this list on this iPhone. Autojoin and removal remain available for each room in its context menu. Bookmarks are synchronized by your XMPP server." = "Diese Optionen ändern nur die Liste auf diesem iPhone. Automatisches Betreten und Entfernen bleiben je Raum im Kontextmenü verfügbar. Die Lesezeichen selbst werden über deinen XMPP-Server synchronisiert.";
+
+/* New group privacy, message encryption and image selection. */
+"Private and encrypted" = "Privat und verschlüsselt";
+"Private and unencrypted" = "Privat und unverschlüsselt";
+"Privacy and encryption" = "Privatsphäre und Verschlüsselung";
+"Group image" = "Gruppenbild";
+"Remove image" = "Bild entfernen";
+"Encrypted protects messages and attachments with OMEMO. Unencrypted means no end-to-end encryption. The group name and image are stored on the server." = "Verschlüsselt schützt Nachrichten und Anhänge mit OMEMO. Unverschlüsselt bedeutet ohne Ende-zu-Ende-Verschlüsselung. Gruppenname und Gruppenbild werden auf dem Server gespeichert.";
+"Encrypted private groups require a MUC service." = "Verschlüsselte private Gruppen benötigen einen MUC-Dienst.";
+"A room with this address already exists. Choose another address." = "Ein Raum mit dieser Adresse existiert bereits. Wähle eine andere Adresse.";
+"The server did not confirm the requested private room settings. The group was not opened." = "Der Server hat die angeforderten privaten Raumeinstellungen nicht bestätigt. Die Gruppe wurde nicht geöffnet.";
+"The group image could not be prepared. Please choose another image." = "Das Gruppenbild konnte nicht vorbereitet werden. Bitte wähle ein anderes Bild.";
+"The group was created, but its image could not be saved: %@" = "Die Gruppe wurde erstellt, aber ihr Bild konnte nicht gespeichert werden: %@";
+"Continue without image" = "Ohne Bild fortfahren";
+"Could not create group" = "Gruppe konnte nicht erstellt werden";

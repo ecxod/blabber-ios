@@ -667,3 +667,34 @@ an installed iOS 18 iPhone runtime for this test (latest available as fallback),
 print the chosen runtime, and allow five minutes for initial boot. Cleanup
 failures must not mask the original diagnostic. The signed app still uses the
 required Xcode 26.3 / iOS 26.2 SDK; this changes only the smoke-test destination.
+
+
+Private group creation: explicit protection and a group image
+------------------------------------------------------------
+
+New private groups now offer Private and encrypted (default) or Private and
+unencrypted. Both remain invitation-only. The encrypted choice uses MUC and
+stores RoomOptions.encryption = OMEMO; unencrypted stores an explicit None,
+independently of the global default. Public creation retains its prior default.
+The room is joined/created first, then configured and verified through server
+discovery before it is opened or bookmarked. A pre-existing room is never
+reconfigured or destroyed by this flow. Configuration/verification failure
+aborts and cleans up only the newly created room, without a plaintext fallback.
+Room sending and file preparation also retain an explicit OMEMO choice when
+features/modules are temporarily unavailable, instead of falling back to plain
+messages or files.
+
+The creation form includes a group-image row with a preview, native photo/camera
+selection, crop and removal before submission. The selected image is bounded to
+512 pixels and published as PNG through the room vCard, preserving transparency.
+The local avatar cache is updated only after successful publication. Publication
+failure offers Retry or explicitly Continue without image. Name/image metadata
+are stored on the server; the form explains that OMEMO protects messages and
+attachments rather than that metadata.
+
+GroupCreationChecks in the app-resolved Martin harness validates both protection
+choices, default OMEMO, actual submitted form fields and refusal of missing
+private-room features. The root-only live_private_group_creation_probe checks
+the actual xmpp.de room contract with disposable accounts/rooms: membership-only,
+hidden discovery, real member JIDs, outsider rejection and a vCard image round
+trip. All created test resources are removed afterwards.

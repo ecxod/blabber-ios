@@ -22,7 +22,7 @@
 import UIKit
 import Martin
 
-class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAndComponentControllerDelgate {
+class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAndComponentControllerDelgate, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
  
     @IBOutlet var joinButton: UIBarButtonItem!;
     @IBOutlet var statusView: ChannelJoinStatusView!;
@@ -48,12 +48,18 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
             updateJoinButtonStatus();
         }
     }
+    private var protection: PrivateGroupProtection = .defaultValue;
+    private var groupAvatar: UIImage?;
+    private var requiresMUC: Bool { kind == .adhoc && protection == .encrypted }
+
     private var invitationOnly: Bool = true;
     private var useMix: Bool = false;
     private var needRefresh = false;
     
     override func viewDidLoad() {
         super.viewDidLoad();
+        tableView.rowHeight = UITableView.automaticDimension;
+        tableView.estimatedRowHeight = 56;
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -71,9 +77,30 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = super.tableView(tableView, cellForRowAt: indexPath);
-        if indexPath.section == 1 {
+        if indexPath.section == 0 && indexPath.row == 1 {
+            cell.textLabel?.text = NSLocalizedString("Group image", comment: "new group avatar");
+            cell.accessibilityIdentifier = "groupCreationAvatar";
+            let preview = UIImageView(frame: CGRect(x: 0, y: 0, width: 64, height: 64));
+            preview.image = groupAvatar ?? AvatarManager.instance.defaultGroupchatAvatar;
+            preview.contentMode = .scaleAspectFill;
+            preview.clipsToBounds = true;
+            preview.layer.cornerRadius = 32;
+            cell.accessoryView = preview;
+        }
+        if indexPath.section == 1 && indexPath.row > 0 {
+            let value: PrivateGroupProtection = indexPath.row == 1 ? .encrypted : .unencrypted;
+            cell.textLabel?.text = indexPath.row == 1 ? NSLocalizedString("Private and encrypted", comment: "new private group protection") : NSLocalizedString("Private and unencrypted", comment: "new private group protection");
+            cell.textLabel?.font = UIFont.preferredFont(forTextStyle: .body);
+            cell.textLabel?.adjustsFontForContentSizeCategory = true;
+            cell.textLabel?.numberOfLines = 0;
+            cell.accessoryType = protection == value ? .checkmark : .none;
+            cell.accessibilityIdentifier = indexPath.row == 1 ? "privateGroupEncrypted" : "privateGroupUnencrypted";
+            cell.accessibilityTraits = protection == value ? [.button, .selected] : .button;
+        }
+        if indexPath.section == 1 && indexPath.row == 0 {
             let view = UISwitch();
-            view.isOn = self.invitationOnly;
+            view.isOn = kind == .adhoc || self.invitationOnly;
+            view.isEnabled = kind != .adhoc;
             view.addTarget(self, action: #selector(invitationOnlySwitchChanged(_:)), for: .valueChanged);
             cell.accessoryView = view;
         }
@@ -88,7 +115,7 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
     
     override func numberOfSections(in tableView: UITableView) -> Int {
         let count = super.numberOfSections(in: tableView);
-        if components.map({ $0.type }).contains(.mix) {
+        if components.map({ $0.type }).contains(.mix) && !requiresMUC {
             return count;
         }
         return count - 1;
@@ -102,6 +129,7 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
     }
     
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        if kind == .adhoc && section == 1 { return NSLocalizedString("Privacy and encryption", comment: "new private group settings") };
         if kind == .adhoc && section == 2 {
             return nil;
         }
@@ -109,6 +137,7 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        if section == 1 { return kind == .adhoc ? 3 : 1 };
         if kind == .adhoc && section == 2 {
             return 0;
         }
@@ -123,12 +152,70 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
     }
     
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        if kind == .adhoc && section == 1 {
+            return NSLocalizedString("Encrypted protects messages and attachments with OMEMO. Unencrypted means no end-to-end encryption. The group name and image are stored on the server.", comment: "group creation encryption scope");
+        };
         if kind == .adhoc && section == 2 {
             return nil;
         }
         return super.tableView(tableView, titleForFooterInSection: section);
     }
     
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        return indexPath.section == 0 && indexPath.row == 1 ? 88 : UITableView.automaticDimension;
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true);
+        if indexPath.section == 1 && indexPath.row > 0 && kind == .adhoc {
+            protection = indexPath.row == 1 ? .encrypted : .unencrypted;
+            if requiresMUC { useMix = false };
+            tableView.reloadData();
+            updateJoinButtonStatus();
+        } else if indexPath.section == 0 && indexPath.row == 1 {
+            selectGroupImage(at: indexPath);
+        };
+    }
+
+    private func selectGroupImage(at indexPath: IndexPath) {
+        let menu = UIAlertController(title: NSLocalizedString("Group image", comment: "new group avatar"), message: nil, preferredStyle: .actionSheet);
+        menu.addAction(UIAlertAction(title: NSLocalizedString("Select photo", comment: "button label"), style: .default, handler: { [weak self] _ in self?.pickGroupImage(.photoLibrary) }));
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            menu.addAction(UIAlertAction(title: NSLocalizedString("Take photo", comment: "button label"), style: .default, handler: { [weak self] _ in self?.pickGroupImage(.camera) }));
+        };
+        if groupAvatar != nil {
+            menu.addAction(UIAlertAction(title: NSLocalizedString("Remove image", comment: "new group avatar removal"), style: .destructive, handler: { [weak self] _ in
+                self?.groupAvatar = nil;
+                self?.tableView.reloadRows(at: [IndexPath(row: 1, section: 0)], with: .none);
+            }));
+        };
+        menu.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel));
+        menu.popoverPresentationController?.sourceView = tableView;
+        menu.popoverPresentationController?.sourceRect = tableView.rectForRow(at: indexPath);
+        present(menu, animated: true);
+    }
+    private func pickGroupImage(_ source: UIImagePickerController.SourceType) {
+        let picker = UIImagePickerController();
+        picker.delegate = self;
+        picker.sourceType = source;
+        picker.allowsEditing = true;
+        present(picker, animated: true);
+    }
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { picker.dismiss(animated: true) }
+    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        if let image = (info[.editedImage] ?? info[.originalImage]) as? UIImage {
+            guard image.size.width > 0, image.size.height > 0 else { picker.dismiss(animated: true); return };
+            let ratio = min(1, 512 / max(image.size.width, image.size.height));
+            let size = CGSize(width: image.size.width * ratio, height: image.size.height * ratio);
+            let format = UIGraphicsImageRendererFormat();
+            format.scale = 1;
+            format.opaque = false;
+            groupAvatar = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) };
+            tableView.reloadRows(at: [IndexPath(row: 1, section: 0)], with: .none);
+        };
+        picker.dismiss(animated: true);
+    }
+
     @objc func invitationOnlySwitchChanged(_ sender: UISwitch) {
         invitationOnly = sender.isOn;
     }
@@ -143,7 +230,8 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
             destination.delegate = self;
         }
         if let destination = segue.destination as? ChannelJoinViewController {
-            destination.action = .create(isPublic: kind == .stable, invitationOnly: invitationOnly, description: nil, avatar: nil);
+            destination.action = .create(isPublic: kind == .stable, invitationOnly: kind == .adhoc || invitationOnly, description: nil, avatar: groupAvatar);
+            destination.privateGroupProtection = kind == .adhoc ? protection : nil;
             destination.client = self.client;
             let component = self.components.first(where: { $0.type == (useMix ? .mix : .muc) })!;
             destination.channelJid = BareJID(domain: component.jid.domain);
@@ -198,7 +286,7 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
                 if types.count == 1 {
                     switch types.first! {
                     case .mix:
-                        self.useMix = true;
+                        self.useMix = !self.requiresMUC;
                     case .muc:
                         self.useMix = false;
                     }

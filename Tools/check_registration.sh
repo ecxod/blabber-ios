@@ -19,7 +19,8 @@ export MARTIN_SOURCE
 harness_dir="$RUNNER_TEMP/siskin-registration-regression"
 mkdir -p "$harness_dir/Sources/RegistrationRegression"
 cp Tests/RegistrationHarness/Package.swift "$harness_dir/Package.swift"
-cp Tests/RegistrationHarness/main.swift \
+cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationChecks.swift \
+  SiskinIM/channel/GroupCreationConfiguration.swift \
   Shared/DeploymentPolicy.swift Shared/util/crypto/TLSServerTrust.swift \
   SiskinIM/settings/RegistrationXMPPClient.swift "$harness_dir/Sources/RegistrationRegression/"
 swift run --package-path "$harness_dir" RegistrationRegression --live

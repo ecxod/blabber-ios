@@ -1,11 +1,20 @@
-Blabber: fix the remaining new-account certificate warning.
+Source-only update: private group encryption choice and a group image.
 
-The registration library replaced our configured network connector before login,
-bypassing the preceding TLS fix. Restore the own xmpp.de:5223 network connector
-on every registration attempt/retry and pass an explicit server/hostname validator.
-Keep certificate verification active; valid certificates need no manual exception.
+New private groups offer Private and encrypted (OMEMO, default) or Private and
+unencrypted. Both remain invitation-only. The explicit room setting is retained
+independently of global defaults. Server-confirmed private settings are checked
+before opening/bookmarking the group; existing rooms are not modified by creation.
+Explicit OMEMO rooms do not silently send plaintext when features/modules fail.
 
-Regression checks construct the real registration task against the app's exact
-resolved Martin checkout, validate the actual certificate chain and reject invalid
-chains. A live probe retrieves the registration form without account submission.
-The signed archive includes all preceding Blabber interface and push changes.
+Select/crop a group image from Photos or the camera, preview it or remove it.
+Normalize it to at most 512 pixels, preserving transparency, and publish the PNG
+to the room vCard. Publication errors offer retry or continue without an image.
+
+The live xmpp.de probe passed both room privacy modes, outsider rejection, real
+member JIDs and group-image retrieval; all synthetic resources were removed.
+Storyboard/project/localization checks passed. Native regression tests were added
+for the actual production configuration forms and both choices; they will run
+with the next authorized iOS build.
+
+At the user's request this release contains source only. No iOS archive, IPA or
+TestFlight upload is created. Existing TestFlight build 23 remains unchanged.

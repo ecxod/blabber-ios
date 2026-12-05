@@ -41,6 +41,7 @@ class ChannelJoinViewController: UITableViewController {
     var name: String?;
     var componentType: ChannelsHelper.ComponentType = .mix;
     var passwordRequired: Bool = false;
+    var privateGroupProtection: PrivateGroupProtection?;
     var action: Action = .join
     var password: String?;
     var nickname: String? = nil;
@@ -192,6 +193,11 @@ class ChannelJoinViewController: UITableViewController {
         let client = self.client!;
         switch componentType {
         case .mix:
+            guard isPublic || privateGroupProtection == .unencrypted else {
+                showCreationError(NSLocalizedString("Encrypted private groups require a MUC service.", comment: "unsupported encrypted group transport"));
+                return;
+            };
+
             let mixModule = client.module(.mix);
             self.operationStarted(message: NSLocalizedString("Creating channel…", comment: "channel join view operation label"))
                 
@@ -246,97 +252,115 @@ class ChannelJoinViewController: UITableViewController {
                 })
                 break;
         case .muc:
-            let mucModule = client.module(.muc);
-            let priv = !isPublic;
-            let roomName = isPublic ? channelJid.localPart! : UUID().uuidString;
-
-            let createBookmark = bookmarkCreateSwitch.isOn;
-            let autojoin = createBookmark && bookmarkAutojoinSwitch.isOn;
-            
-            let form = JabberDataElement(type: .submit);
-            form.addField(HiddenField(name: "FORM_TYPE")).value = "http://jabber.org/protocol/muc#roomconfig";
-            form.addField(TextSingleField(name: "muc#roomconfig_roomname", value: name));
-            form.addField(BooleanField(name: "muc#roomconfig_membersonly", value: priv));
-            form.addField(BooleanField(name: "muc#roomconfig_publicroom", value: !priv));
-//            form.addField(TextSingleField(name: "muc#roomconfig_roomdesc", value: channelDescription));
-            form.addField(TextSingleField(name: "muc#roomconfig_whois", value: priv ? "anyone" : "moderators"))
-            let mucServer = self.channelJid.domain;
-            self.operationStarted(message: NSLocalizedString("Creating channel…", comment: "channel join view operation label"))
-            mucModule.setRoomConfiguration(roomJid: JID(BareJID(localPart: roomName, domain: mucServer)), configuration: form, completionHandler: { [weak self] configResult in
-                mucModule.join(roomName: roomName, mucServer: mucServer, nickname: nick).handle({ [weak self] joinResult in
-                    switch joinResult {
-                    case .success(let r):
-                        switch r {
-                        case .created(let room), .joined(let room):
-                            if createBookmark {
-                                client.module(.pepBookmarks).addOrUpdate(bookmark: Bookmarks.Conference(name: name.isEmpty ? room.jid.localPart : name, jid: JID(room.jid), autojoin: autojoin, nick: nick, password: nil));
-                            }
-                            
-                            var features = Set<Room.Feature>();
-                            features.insert(.nonAnonymous);
-                            if priv {
-                                features.insert(.membersOnly);
-                            }
-                            (room as! Room).roomFeatures = features;
-                            let vcard = VCard();
-                            if let binval = avatar?.scaled(maxWidthOrHeight: 512.0)?.jpegData(compressionQuality: 0.8)?.base64EncodedString(options: []) {
-                                vcard.photos = [VCard.Photo(uri: nil, type: "image/jpeg", binval: binval, types: [.home])];
-                            }
-                            client.module(.vcardTemp).publishVCard(vcard, to: room.jid, completionHandler: nil);
-                            if description != nil {
-                                mucModule.setRoomSubject(roomJid: room.jid, newSubject: description);
-                            }
-                            
-                            let finished = {
-                                DispatchQueue.main.async {
-                                    self?.operationEnded();
-                                    self?.dismiss(animated: true, completion: nil);
-                                    self?.onConversationJoined?(room as! Room);
-                                }
-                            }
-                            switch configResult {
-                            case .success(_):
-                                finished();
-                            case .failure(_):
-                                mucModule.setRoomConfiguration(roomJid: JID(room.jid), configuration: form, completionHandler: { configResult in
-                                    switch configResult {
-                                    case .failure(let error):
-                                        DispatchQueue.main.async {
-                                            self?.operationEnded();
-                                            guard let that = self else {
-                                                return;
-                                            }
-                                            let alert = UIAlertController(title: NSLocalizedString("Error occurred", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Room was created and joined but room was not properly configured. Got following error: %@", comment: "alert body"), error.localizedDescription), preferredStyle: .alert);
-                                            alert.addAction(UIAlertAction(title: NSLocalizedString("Destroy", comment: "button label"), style: .destructive, handler: { _ in
-                                                room.context?.module(.muc).destroy(room: room);
-                                                finished();
-                                            }))
-                                            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .default, handler: { _ in
-                                                finished();
-                                            }));
-                                            that.present(alert, animated: true, completion: nil);
-                                        }
-                                    case .success(_):
-                                        finished();
-                                    }
-                                })
-                            }
-                        }
-                    case .failure(let error):
-                        DispatchQueue.main.async {
-                            self?.operationEnded();
-                            guard let that = self else {
-                                return;
-                            }
-                            let alert = UIAlertController(title: NSLocalizedString("Error occurred", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Could not create channel on the server. Got following error: %@", comment: "alert body"), error.localizedDescription), preferredStyle: .alert);
-                            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .default, handler: nil));
-                            that.present(alert, animated: true, completion: nil);
-                        }                        }
-                })
-            })
+            createMuc(name: name, description: description, nick: nick, isPublic: isPublic, avatar: avatar);
         }
     }
-    
+
+    private func createMuc(name: String, description: String?, nick: String, isPublic: Bool, avatar: UIImage?) {
+        let client = self.client!;
+        let module = client.module(.muc);
+        let configuration = GroupCreationConfiguration(isPublic: isPublic, protection: privateGroupProtection ?? .defaultValue);
+        let roomName = isPublic ? channelJid.localPart! : UUID().uuidString;
+        let server = channelJid.domain;
+        let createBookmark = bookmarkCreateSwitch.isOn;
+        let autojoin = createBookmark && bookmarkAutojoinSwitch.isOn;
+        operationStarted(message: NSLocalizedString("Creating channel…", comment: "group creation"));
+        module.join(roomName: roomName, mucServer: server, nickname: nick).handle { [weak self] result in
+            switch result {
+            case .failure(let error):
+                self?.showCreationError(error.localizedDescription);
+            case .success(let joined):
+                // Never reconfigure or destroy a room which already existed.
+                guard case .created(let created) = joined, let room = created as? Room else {
+                    self?.showCreationError(NSLocalizedString("A room with this address already exists. Choose another address.", comment: "new room collision"));
+                    return;
+                };
+                room.updateOptions({ options in
+                    options.name = name;
+                    if !isPublic { options.encryption = configuration.usesOMEMO ? ChatEncryption.omemo : ChatEncryption.none };
+                }, completionHandler: {
+                    module.setRoomConfiguration(roomJid: JID(room.jid), configuration: configuration.form(name: name)) { result in
+                        switch result {
+                        case .failure(let error):
+                            self?.abortCreatedRoom(room, message: error.localizedDescription);
+                        case .success:
+                            client.module(.disco).getInfo(for: JID(room.jid), completionHandler: { result in
+                                switch result {
+                                case .failure(let error):
+                                    self?.abortCreatedRoom(room, message: error.localizedDescription);
+                                case .success(let info):
+                                    guard configuration.accepts(features: info.features) else {
+                                        self?.abortCreatedRoom(room, message: NSLocalizedString("The server did not confirm the requested private room settings. The group was not opened.", comment: "private room verification failed"));
+                                        return;
+                                    };
+                                    room.roomFeatures = Set(info.features.compactMap { Room.Feature(rawValue: $0) });
+                                    let finished = {
+                                        if createBookmark {
+                                            client.module(.pepBookmarks).addOrUpdate(bookmark: Bookmarks.Conference(name: name, jid: JID(room.jid), autojoin: autojoin, nick: nick, password: nil));
+                                        };
+                                        if let subject = description { module.setRoomSubject(roomJid: room.jid, newSubject: subject) };
+                                        DispatchQueue.main.async {
+                                            self?.operationEnded();
+                                            self?.dismiss(animated: true);
+                                            self?.onConversationJoined?(room);
+                                        };
+                                    };
+                                    self?.publishGroupAvatar(avatar, for: room, completion: finished);
+                                }
+                            });
+                        }
+                    };
+                });
+            }
+        };
+    }
+
+    private func publishGroupAvatar(_ image: UIImage?, for room: Room, completion: @escaping () -> Void) {
+        guard let image = image else { completion(); return };
+        guard let data = image.scaled(maxWidthOrHeight: 512)?.pngData(), let client = room.context else {
+            showCreationError(NSLocalizedString("The group image could not be prepared. Please choose another image.", comment: "group avatar preparation failed"));
+            return;
+        };
+        let card = VCard();
+        card.photos = [VCard.Photo(uri: nil, type: "image/png", binval: data.base64EncodedString(), types: [.home])];
+        client.module(.vcardTemp).publishVCard(card, to: room.jid) { [weak self] result in
+            switch result {
+            case .success:
+                let hash = AvatarManager.instance.storeAvatar(data: data);
+                AvatarManager.instance.updateAvatar(hash: hash, forType: .vcardTemp, forJid: room.jid, on: room.account);
+                completion();
+            case .failure(let error):
+                DispatchQueue.main.async {
+                    guard let self = self else { return };
+                    let alert = UIAlertController(title: NSLocalizedString("Group image", comment: "group avatar"),
+                        message: String.localizedStringWithFormat(NSLocalizedString("The group was created, but its image could not be saved: %@", comment: "group avatar publication failed"), error.localizedDescription), preferredStyle: .alert);
+                    alert.addAction(UIAlertAction(title: NSLocalizedString("Retry", comment: "button"), style: .default, handler: { [weak self] _ in
+                        self?.publishGroupAvatar(image, for: room, completion: completion);
+                    }));
+                    alert.addAction(UIAlertAction(title: NSLocalizedString("Continue without image", comment: "group avatar failure choice"), style: .default, handler: { _ in completion() }));
+                    self.present(alert, animated: true);
+                };
+            }
+        };
+    }
+
+    private func abortCreatedRoom(_ room: Room, message: String) {
+        if let module = room.context?.module(.muc) {
+            if !module.destroy(room: room) { module.leave(room: room) };
+        };
+        showCreationError(message);
+    }
+
+    private func showCreationError(_ message: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return };
+            self.operationEnded();
+            let alert = UIAlertController(title: NSLocalizedString("Could not create group", comment: "group creation failure"), message: message, preferredStyle: .alert);
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button"), style: .default));
+            self.present(alert, animated: true);
+        };
+    }
+
     private func join(nick: String, password: String?) {
         let client = self.client!;
         guard (!passwordRequired) || (password != nil) else {

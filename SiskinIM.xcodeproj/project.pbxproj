@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BA12C0DE2026120500000037 /* GroupCreationConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000036 /* GroupCreationConfiguration.swift */; };
 		BA12C0DE2026120500000035 /* BookmarkListSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000034 /* BookmarkListSettingsViewController.swift */; };
 		BA12C0DE2026120500000033 /* LocalContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000032 /* LocalContactsViewController.swift */; };
 		BA12C0DE2026120500000031 /* LocalContactOverrides.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000030 /* LocalContactOverrides.swift */; };
@@ -346,6 +347,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BA12C0DE2026120500000036 /* GroupCreationConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupCreationConfiguration.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000034 /* BookmarkListSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkListSettingsViewController.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000032 /* LocalContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalContactsViewController.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000030 /* LocalContactOverrides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalContactOverrides.swift; sourceTree = "<group>"; };
@@ -1229,6 +1231,7 @@
 				FE3E387F2427B8A900D3A8E8 /* ChannelsHelper.swift */,
 				FE3E38812427BF8600D3A8E8 /* ChannelSelectAccountAndComponentController.swift */,
 				FE3E38832427E34300D3A8E8 /* ChannelJoinViewController.swift */,
+				BA12C0DE2026120500000036 /* GroupCreationConfiguration.swift */,
 				FE3E38872428D9DB00D3A8E8 /* ChannelCreateViewController.swift */,
 				FE3E388B2429FAC500D3A8E8 /* ChannelSettingsViewController.swift */,
 				FE3E388D242A251E00D3A8E8 /* ChannelEditInfoController.swift */,
@@ -1772,6 +1775,7 @@
 				FEDE93901D09BB8300CA60A9 /* VCardEditPhoneTableViewCell.swift in Sources */,
 				FE507A221CDB7B3B001A015C /* AvatarStatusView.swift in Sources */,
 				FE719E782271B439007CEEC9 /* MessageEncryption.swift in Sources */,
+				BA12C0DE2026120500000037 /* GroupCreationConfiguration.swift in Sources */,
 				FE3E38882428D9DB00D3A8E8 /* ChannelCreateViewController.swift in Sources */,
 				FE3DCCEE1FE18334008B6C8B /* CertificateErrorAlert.swift in Sources */,
 				FE75A0102375F338001E78D9 /* PushEventHandler.swift in Sources */,

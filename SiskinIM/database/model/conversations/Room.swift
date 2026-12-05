@@ -265,12 +265,13 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
     }
     
     public func sendMessage(text: String, correctedMessageOriginId: String?) {
-        let encryption = self.features.contains(.omemo) ? self.options.encryption ?? Settings.messageEncryption : .none;
+        let encryption = self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
         
         let message = self.createMessage(text: text);
         message.lastMessageCorrectionId = correctedMessageOriginId;
         
-        if encryption == .omemo, let omemoModule = context?.modulesManager.module(.omemo) {
+        if encryption == .omemo {
+            guard features.contains(.omemo), let omemoModule = context?.modulesManager.module(.omemo) else { return };
             guard let members = self.members else {
                 return;
             }
@@ -314,12 +315,12 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             completionHandler(.failure(.noAccessError));
             return;
         }
-        let encryption = self.features.contains(.omemo) ? self.options.encryption ?? Settings.messageEncryption : .none;
+        let encryption = self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
         switch encryption {
         case .none:
             completionHandler(.success((originalURL, false, nil)));
         case .omemo:
-            guard let omemoModule: OMEMOModule = self.context?.module(.omemo), let data = try? Data(contentsOf: originalURL) else {
+            guard features.contains(.omemo), let omemoModule: OMEMOModule = self.context?.module(.omemo), let data = try? Data(contentsOf: originalURL) else {
                 completionHandler(.failure(.unknownError));
                 return;
             }
@@ -352,10 +353,14 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             return;
         }
         
-        let encryption = self.features.contains(.omemo) ? self.options.encryption ?? Settings.messageEncryption : .none;
+        let encryption = self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
         
         let message = self.createMessage(text: uploadedUrl);
-        if encryption == .omemo, let omemoModule = context?.modulesManager.module(.omemo) {
+        if encryption == .omemo {
+            guard features.contains(.omemo), let omemoModule = context?.modulesManager.module(.omemo) else {
+                completionHandler?();
+                return;
+            };
             guard let members = self.members else {
                 completionHandler?();
                 return;

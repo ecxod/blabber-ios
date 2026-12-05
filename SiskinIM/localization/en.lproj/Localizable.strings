@@ -1245,3 +1245,18 @@
 "Only autojoined rooms" = "Only autojoined rooms";
 "Show room JID" = "Show room JID";
 "These options change only this list on this iPhone. Autojoin and removal remain available for each room in its context menu. Bookmarks are synchronized by your XMPP server." = "These options change only this list on this iPhone. Autojoin and removal remain available for each room in its context menu. Bookmarks are synchronized by your XMPP server.";
+
+/* New group privacy, message encryption and image selection. */
+"Private and encrypted" = "Private and encrypted";
+"Private and unencrypted" = "Private and unencrypted";
+"Privacy and encryption" = "Privacy and encryption";
+"Group image" = "Group image";
+"Remove image" = "Remove image";
+"Encrypted protects messages and attachments with OMEMO. Unencrypted means no end-to-end encryption. The group name and image are stored on the server." = "Encrypted protects messages and attachments with OMEMO. Unencrypted means no end-to-end encryption. The group name and image are stored on the server.";
+"Encrypted private groups require a MUC service." = "Encrypted private groups require a MUC service.";
+"A room with this address already exists. Choose another address." = "A room with this address already exists. Choose another address.";
+"The server did not confirm the requested private room settings. The group was not opened." = "The server did not confirm the requested private room settings. The group was not opened.";
+"The group image could not be prepared. Please choose another image." = "The group image could not be prepared. Please choose another image.";
+"The group was created, but its image could not be saved: %@" = "The group was created, but its image could not be saved: %@";
+"Continue without image" = "Continue without image";
+"Could not create group" = "Could not create group";

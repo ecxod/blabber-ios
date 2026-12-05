@@ -2,6 +2,8 @@ import Foundation
 import Security
 import Martin
 
+GroupCreationChecks.run();
+
 struct NoNetworkTLSProvider: NetworkProcessorProvider {
     let providedFeatures: [ConnectorFeature] = [.TLS];
     func supply() -> SocketConnector.NetworkProcessor { fatalError("Regression must not open a socket") }

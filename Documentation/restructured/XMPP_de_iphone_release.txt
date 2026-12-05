@@ -1,32 +1,19 @@
-Blabber: reliable audio controls, personal notes and simpler contact settings.
+Blabber: private group encryption choice and a group image at creation.
 
-Fix the reproducible build-19 audio playback crash caused by calling an optional
-UITableViewCell gesture callback that is absent at runtime. A dedicated delegate
-keeps play/pause and waveform touches with their controls. The release checks
-exercise production AAC playback in a small UIKit simulator app.
+Choose Private and encrypted (OMEMO, default) or Private and unencrypted when
+creating a private group. Both remain invitation-only. Save the choice explicitly
+for that room so it does not depend on the global default. Verify server-confirmed
+private room settings before opening or bookmarking the new group. A failed
+configuration does not open a plaintext room or change an existing room.
 
-Add Chats > + > Notes to myself using the own account JID, retaining normal
-history, encryption and attachments. Suppress self calls, receipts, block actions
-and push notifications. The own push server also filters self messages; a live
-synthetic-account test verifies the xmpp.de round trip and cleans up afterwards.
+Choose/crop a group image from Photos or the camera, preview it, or remove it
+before creation. Publish a bounded PNG to the room vCard and update the local
+avatar cache after confirmation. A publication error offers retry or an explicit
+choice to continue without an image. The form explains that room name/image are
+server metadata while OMEMO encrypts messages and attachments.
 
-Restore the own TLS connector after the registration library resets its options.
-Use explicit server/hostname verification; valid certificates need no manual
-exception. The real registration task and a live form retrieval are checked.
-
-Replace the location arrow with a map pin. Replace the contact header's left
-Chats label with a gear opening contact settings. Remove the Tigase Meet meeting
-UI, event handler and module registration, retaining standard one-to-one Jingle
-voice/video calls and MUC/MIX text groups.
-
-Contact settings now offer opt-in local iPhone contact linking: choose an XMPP
-contact and then an Apple Contacts/CardDAV contact. Only its selected name and
-small photo are copied locally; no address-book upload or server-profile writes.
-Disable or unlink at any time; select again to refresh the snapshot.
-
-The bookmarks gear offers local account sorting, an autojoined-room filter and
-room-JID visibility. Per-room autojoin flags remain controlled individually.
-
-Updates the same de.xmpp.siskin app, extensions and storage. All preceding Blabber
-branding, header contrast, OMEMO, media-preview and group-push changes are included.
-Verify Siskin.ipa against SHA256SUMS. Apple keys remain outside the repository.
+Regression checks cover actual room configuration forms and both protection
+choices against the app's resolved Martin library. A live disposable-account
+probe covers room privacy, member JIDs, outsider rejection and avatar retrieval.
+All preceding Blabber fixes and settings are included. App IDs/storage are kept.
+Verify Siskin.ipa against SHA256SUMS. Signing keys remain outside the repository.
