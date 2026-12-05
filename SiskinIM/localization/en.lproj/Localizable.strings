@@ -1393,3 +1393,18 @@
 "Publishing…" = "Publishing…";
 "Publish" = "Publish";
 "Avatar" = "Avatar";
+
+/* Private local message and mirrored public group search */
+"Search locally stored messages" = "Search locally stored messages";
+"No matching messages" = "No matching messages";
+"Message search is currently unavailable." = "Message search is currently unavailable.";
+"Search stays on this iPhone. The newest 200 matches are shown. Tap a result to jump to the message." = "Search stays on this iPhone. The newest 200 matches are shown. Tap a result to jump to the message.";
+"Search messages" = "Search messages";
+"Loading our group directory…" = "Loading our group directory…";
+"%d public groups · Snapshot: %@" = "%d public groups · Snapshot: %@";
+"Cached" = "Cached";
+"Our group directory is temporarily unavailable." = "Our group directory is temporarily unavailable.";
+"Public groups indexed by search.jabber.network, mirrored by xmpp.de approximately weekly. Searching happens on your iPhone; no search terms are sent. Up to 200 matches are shown." = "Public groups indexed by search.jabber.network, mirrored by xmpp.de approximately weekly. Searching happens on your iPhone; no search terms are sent. Up to 200 matches are shown.";
+"Search public XMPP groups" = "Search public XMPP groups";
+"Open group" = "Open group";
+"Connect an account before joining a group." = "Connect an account before joining a group.";

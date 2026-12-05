@@ -51,7 +51,63 @@ public class BookmarksController: UITableViewController {
         gear.accessibilityLabel = NSLocalizedString("Bookmark settings", comment: "bookmark list preferences");
         gear.accessibilityIdentifier = "bookmarkSettingsButton";
         navigationItem.leftBarButtonItem = gear;
+        let directory = PublicRoomSearchController()
+        let search = UISearchController(searchResultsController: directory)
+        search.searchResultsUpdater = directory
+        search.searchBar.placeholder = NSLocalizedString("Search public XMPP groups", comment: "group search placeholder")
+        search.searchBar.searchTextField.backgroundColor = .secondarySystemBackground
+        search.searchBar.searchTextField.textColor = .label
+        navigationItem.searchController = search
+        navigationItem.hidesSearchBarWhenScrolling = false
+        definesPresentationContext = true
+        directory.onSelect = { [weak self, weak search] room in
+            guard let self = self else { return }
+            search?.dismiss(animated: true) { [weak self] in self?.showDirectoryRoom(room) }
+        }
         setColors();
+    }
+
+    private func showDirectoryRoom(_ room: PublicRoomDirectory.Room) {
+        let details = UIAlertController(title: room.name.isEmpty ? room.address : room.name, message: room.address + "\n\n" + room.description, preferredStyle: .alert)
+        details.addAction(UIAlertAction(title: NSLocalizedString("Open group", comment: "group search action"), style: .default) { [weak self] _ in
+            self?.chooseDirectoryAccount(room)
+        })
+        details.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        present(details, animated: true)
+    }
+
+    private func chooseDirectoryAccount(_ room: PublicRoomDirectory.Room) {
+        let accounts = AccountManager.getAccounts().filter { XmppService.instance.getClient(for: $0)?.isConnected == true }
+        guard !accounts.isEmpty else {
+            let alert = UIAlertController(title: NSLocalizedString("Account", comment: ""), message: NSLocalizedString("Connect an account before joining a group.", comment: "group join account"), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+            present(alert, animated: true); return
+        }
+        if accounts.count == 1 { joinDirectoryRoom(room, account: accounts[0]); return }
+        let picker = UIAlertController(title: NSLocalizedString("Account", comment: ""), message: nil, preferredStyle: .actionSheet)
+        for account in accounts {
+            picker.addAction(UIAlertAction(title: account.stringValue, style: .default) { [weak self] _ in self?.joinDirectoryRoom(room, account: account) })
+        }
+        picker.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        picker.popoverPresentationController?.sourceView = view
+        picker.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        present(picker, animated: true)
+    }
+
+    private func joinDirectoryRoom(_ room: PublicRoomDirectory.Room, account: BareJID) {
+        guard let client = XmppService.instance.getClient(for: account), client.isConnected else { return }
+        let jid = BareJID(room.address)
+        if let conversation = DBChatStore.instance.conversation(for: account, with: jid) {
+            open(conversation: conversation); return
+        }
+        let controller = UIStoryboard(name: "MIX", bundle: nil).instantiateViewController(withIdentifier: "ChannelJoinViewController") as! ChannelJoinViewController
+        controller.client = client
+        controller.channelJid = jid
+        controller.name = room.name
+        controller.componentType = .muc
+        controller.onConversationJoined = { [weak self] conversation in self?.open(conversation: conversation) }
+        controller.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: controller, action: #selector(ChannelJoinViewController.cancelClicked(_:)))
+        present(UINavigationController(rootViewController: controller), animated: true)
     }
 
     @objc private func openBookmarkSettings() {

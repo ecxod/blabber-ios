@@ -1,0 +1,3 @@
+# Hourly due-date check; actual successful refresh interval is randomized to 5-9 days.
+# No client search terms or XMPP accounts are passed to the upstream service.
+17 * * * * www-data /usr/bin/python3 /opt/xmpp-room-directory/sync_rooms.py --output /var/web/xmpp-de/public/api/public-rooms/rooms.json --state /var/lib/xmpp-room-directory/schedule.json --scheduled >> /var/log/xmpp-room-directory.log 2>&1

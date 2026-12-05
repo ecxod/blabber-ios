@@ -142,6 +142,10 @@ class ChatsListViewController: UITableViewController {
         super.viewDidLoad();
         
         tableView.dataSource = self;
+        MessageSearchResultsController.install(on: self) { [weak self] entry in
+            guard let self = self, let conversation = DBChatStore.instance.conversation(for: entry.conversation.account, with: entry.conversation.jid) else { return }
+            MessageSearchResultsController.finishSelection(on: self) { [weak self] in self?.openConversation(conversation, messageID: entry.id) }
+        }
         navigationItem.title = NSLocalizedString("Chats", comment: "main header title");
         setColors();
 
@@ -536,7 +540,7 @@ class ChatsListViewController: UITableViewController {
         openConversation(item);
     }
 
-    private func openConversation(_ item: Conversation) {
+    private func openConversation(_ item: Conversation, messageID: Int? = nil) {
         var identifier: String!;
         var controller: UIViewController? = nil;
         switch item {
@@ -556,6 +560,7 @@ class ChatsListViewController: UITableViewController {
             
         if let baseChatViewController = destination as? BaseChatViewController {
             baseChatViewController.conversation = item;
+            baseChatViewController.initialMessageID = messageID
         }
         destination?.hidesBottomBarWhenPushed = true;
                 

@@ -35,6 +35,7 @@ class ConversationLogController: UIViewController, ConversationDataSourceDelegat
     let dataSource = ConversationDataSource();
 
     var conversation: Conversation!;
+    var initialMessageID: Int?
         
     weak var conversationLogDelegate: ConversationLogDelegate?;
 
@@ -74,7 +75,10 @@ class ConversationLogController: UIViewController, ConversationDataSourceDelegat
             newestVisibleDateSubject.onlyGreater().throttledSink(for: 0.5, scheduler: DispatchQueue.main, receiveValue: { date in
                 DBChatHistoryStore.instance.markAsRead(for: conversation, before: date);
             });
-            dataSource.loadItems(.unread(overhead: 50));
+            if let id = initialMessageID {
+                initialMessageID = nil
+                dataSource.loadItems(.with(id: id, overhead: 50))
+            } else { dataSource.loadItems(.unread(overhead: 50)) }
             NotificationManager.instance.dismissAllNotifications(on: conversation.account, with: conversation.jid);
         }
         

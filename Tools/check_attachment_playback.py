@@ -32,6 +32,8 @@ if arch not in {'x86_64', 'arm64'}:
 sources = [
     'Tests/AttachmentPlaybackSmoke/main.swift',
     'Tests/AttachmentPlaybackSmoke/OpenPGPChecks.swift',
+    'Tests/AttachmentPlaybackSmoke/MessageSearchChecks.swift',
+    'SiskinIM/search/MessageSearchQuery.swift',
     'SiskinIM/openpgp/OpenPGPCrypto.swift',
     'SiskinIM/openpgp/OpenPGPKeyStore.swift',
     'SiskinIM/conversation/AttachmentTapInteraction.swift',
@@ -66,7 +68,8 @@ audio = output / 'audio.m4a'
 shutil.copyfile(root / 'Tests/fixtures/chat-media/quiet-loud.m4a', audio)
 project = create_project(output, [root / name for name in sources], audio,
                          Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/simulator.a',
-                         Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/headers', info, entitlements)
+                         Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/headers', info, entitlements,
+                         resources=[root / 'SiskinIM/message-search-index.sql'])
 run(['xcodebuild', '-project', str(project), '-scheme', 'AttachmentPlaybackSmoke', '-configuration', 'Debug',
      '-sdk', 'iphonesimulator', '-destination', 'generic/platform=iOS Simulator',
      '-derivedDataPath', str(output / 'derived'), 'ARCHS=' + arch, 'ONLY_ACTIVE_ARCH=YES',

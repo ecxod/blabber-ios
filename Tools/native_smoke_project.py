@@ -18,7 +18,7 @@ def _pbx(value):
     return json.dumps(str(value))
 
 
-def create_project(output, sources, audio, library, headers, info, entitlements):
+def create_project(output, sources, audio, library, headers, info, entitlements, resources=()):
     output = Path(output)
     objects = {}
     def add(identifier, **fields):
@@ -34,13 +34,20 @@ def create_project(output, sources, audio, library, headers, info, entitlements)
         source_builds.append(add(str(path) + ':build', isa='PBXBuildFile', fileRef=ref))
     audio_ref = add('audio', isa='PBXFileReference', lastKnownFileType='audio.aac', name='audio.m4a', path=str(Path(audio).resolve()), sourceTree='<absolute>')
     audio_build = add('audio:build', isa='PBXBuildFile', fileRef=audio_ref)
+    resource_refs = [audio_ref]
+    resource_builds = [audio_build]
+    for path in resources:
+        path = Path(path).resolve()
+        ref = add(str(path), isa='PBXFileReference', lastKnownFileType='text', path=str(path), sourceTree='<absolute>')
+        resource_refs.append(ref)
+        resource_builds.append(add(str(path) + ':resource-build', isa='PBXBuildFile', fileRef=ref))
     library_ref = add('go-library', isa='PBXFileReference', lastKnownFileType='archive.ar', path=str(Path(library).resolve()), sourceTree='<absolute>')
     library_build = add('go-library:build', isa='PBXBuildFile', fileRef=library_ref)
     product = add('app', isa='PBXFileReference', explicitFileType='wrapper.application', path='AttachmentPlaybackSmoke.app', sourceTree='BUILT_PRODUCTS_DIR')
     products = add('products', isa='PBXGroup', children=[product], name='Products', sourceTree='<group>')
-    group = add('root-group', isa='PBXGroup', children=source_files + [audio_ref, library_ref, products], sourceTree='<group>')
+    group = add('root-group', isa='PBXGroup', children=source_files + resource_refs + [library_ref, products], sourceTree='<group>')
     source_phase = add('sources', isa='PBXSourcesBuildPhase', buildActionMask=2147483647, files=source_builds, runOnlyForDeploymentPostprocessing=0)
-    resource_phase = add('resources', isa='PBXResourcesBuildPhase', buildActionMask=2147483647, files=[audio_build], runOnlyForDeploymentPostprocessing=0)
+    resource_phase = add('resources', isa='PBXResourcesBuildPhase', buildActionMask=2147483647, files=resource_builds, runOnlyForDeploymentPostprocessing=0)
     framework_phase = add('frameworks', isa='PBXFrameworksBuildPhase', buildActionMask=2147483647, files=[library_build], runOnlyForDeploymentPostprocessing=0)
     settings = {
         'PRODUCT_NAME': 'AttachmentPlaybackSmoke', 'PRODUCT_BUNDLE_IDENTIFIER': 'de.xmpp.siskin.attachment-smoke',
@@ -53,7 +60,7 @@ def create_project(output, sources, audio, library, headers, info, entitlements)
         'HEADER_SEARCH_PATHS': [str(Path(headers).resolve())],
         'ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES': 'YES',
         'LD_RUNPATH_SEARCH_PATHS': ['$(inherited)', '@executable_path/Frameworks', '/usr/lib/swift'],
-        'OTHER_LDFLAGS': ['$(inherited)', '-framework', 'CoreFoundation', '-framework', 'Security', '-lresolv'],
+        'OTHER_LDFLAGS': ['$(inherited)', '-framework', 'CoreFoundation', '-framework', 'Security', '-lresolv', '-lsqlite3'],
     }
     config = add('debug-config', isa='XCBuildConfiguration', buildSettings=settings, name='Debug')
     config_list = add('configs', isa='XCConfigurationList', buildConfigurations=[config], defaultConfigurationIsVisible=0, defaultConfigurationName='Debug')

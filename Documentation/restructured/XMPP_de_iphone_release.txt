@@ -54,6 +54,23 @@ This focused editor does not write arbitrary PEP nodes or change crypto keys.
 Jitsi Meet uses Prosody MUC/Jicofo/Videobridge signalling rather than requiring
 PEP; integrating Jitsi itself remains future work, separate from this avatar UI.
 
+
+Add message-search bars to Chats and each conversation. Search only locally
+stored/decrypted text, return the newest 200 matches with account and excerpt,
+and jump to the selected message. Quote and bound literal FTS words instead of
+interpreting operators; empty punctuation-only input is harmless. Build a local
+FTS5 index on demand from existing history with transactional setup and triggers
+for edits, deletions and recovered/decrypted messages. Keep database user_version
+unchanged so older TestFlight builds can still open the existing history.
+
+Bookmarks now search the public XMPP room directory through our own static
+snapshot at https://xmpp.de/api/public-rooms/rooms.json.gz. All search filtering
+stays on the iPhone. Only the server fetches the complete documented upstream
+list, approximately weekly with randomized 5–9 day intervals. Clients cache the
+last snapshot for offline search and show its date and source. No external room
+is contacted until the user chooses to open/join it. The initial server snapshot
+contains 2,244 public groups; this is an index, not every XMPP room or person.
+
 Please test audio/video calls in both directions with Blabber Android and
 Conversations. The known dropped-candidate/audio-session paths are corrected;
 full device-to-device interoperability still needs this TestFlight check.

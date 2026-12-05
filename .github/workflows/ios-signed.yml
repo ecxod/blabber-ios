@@ -33,6 +33,10 @@ jobs:
           go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
       - name: Test OpenPGP recovery against colliding unrelated history
         run: python -m unittest discover -s Tests/openpgp -v
+      - name: Test complete directory snapshots and preservation on upstream errors
+        run: python -m unittest discover -s Backend/tests/directory -v
+      - name: Test local message index, account boundaries and corrections
+        run: python -m unittest discover -s Tests/search -v
       - name: Test distribution profile boundaries and per-target signing
         run: python -m unittest discover -s Tests/signing -v
       - name: Install gateway dependencies

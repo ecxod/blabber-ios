@@ -1,0 +1,7 @@
+Options -Indexes
+AddType application/json .json .gz
+AddEncoding gzip .gz
+<IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=86400"
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

@@ -97,6 +97,7 @@ class ConversationDataSource {
     public var defaultPageSize = 80;
     
     private var state: State = .uninitialized;
+    private var pendingSearchFocus: ConversationLoadType?
     
     var count: Int {
         return store.count;
@@ -177,8 +178,10 @@ class ConversationDataSource {
     // should be called from the main dispatch queue!!
     func loadItems(_ type: ConversationLoadType) {
         // do not load if load is already in progress..
-        guard state != .loading, let conversation = self.delegate?.conversation else {
-            return;
+        guard let conversation = self.delegate?.conversation else { return }
+        guard state != .loading else {
+            if case .with = type { pendingSearchFocus = type }
+            return
         }
         let initialLoad = self.state == .uninitialized;
         state = .loading;
@@ -186,6 +189,10 @@ class ConversationDataSource {
             let items: [ConversationEntry] = conversation.loadItems(type);
             self.add(items: items, scrollTo: .from(loadType: type), initial: initialLoad, completionHandler: {
                 self.state = .loaded;
+                if let focus = self.pendingSearchFocus {
+                    self.pendingSearchFocus = nil
+                    DispatchQueue.main.async { self.loadItems(focus) }
+                }
             });
         }
     }

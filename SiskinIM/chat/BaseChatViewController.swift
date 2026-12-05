@@ -46,6 +46,9 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
             }
         }
     }
+    var initialMessageID: Int? {
+        didSet { conversationLogController?.initialMessageID = initialMessageID }
+    }
         
     private(set) var correctedMessageOriginId: String?;
     
@@ -92,6 +95,12 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        MessageSearchResultsController.install(on: self, account: conversation.account, jid: conversation.jid) { [weak self] entry in
+            guard let self = self else { return }
+            MessageSearchResultsController.finishSelection(on: self) { [weak self] in
+                self?.conversationLogController?.dataSource.loadItems(.with(id: entry.id, overhead: 50))
+            }
+        }
         chatViewInputBar.placeholder = String.localizedStringWithFormat(NSLocalizedString("from %@…", comment: "conversation view input field placeholder"), conversation.account.stringValue);
 
         navigationItem.leftBarButtonItem = splitViewController?.displayModeButtonItem;
@@ -244,6 +253,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         if let destination = segue.destination as? ConversationLogController {
             self.conversationLogController = destination;
+            destination.initialMessageID = initialMessageID
         }
     }
     

@@ -295,6 +295,11 @@
 		CA11D1A62026120500000022 /* GroupNameAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000021 /* GroupNameAppearance.swift */; };
 		CA11D1A62026120500000024 /* GroupNameAppearanceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */; };
 		CA11D1A62026120500000026 /* PEPProfileViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000025 /* PEPProfileViewController.swift */; };
+		5EA2C4000000000000000002 /* MessageSearchQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA2C4000000000000000001 /* MessageSearchQuery.swift */; };
+		5EA2C4000000000000000004 /* MessageSearchResultsController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA2C4000000000000000003 /* MessageSearchResultsController.swift */; };
+		5EA2C4000000000000000006 /* PublicRoomDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA2C4000000000000000005 /* PublicRoomDirectory.swift */; };
+		5EA2C4000000000000000008 /* PublicRoomSearchController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA2C4000000000000000007 /* PublicRoomSearchController.swift */; };
+		5EA2C400000000000000000A /* message-search-index.sql in Resources */ = {isa = PBXBuildFile; fileRef = 5EA2C4000000000000000009 /* message-search-index.sql */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -698,6 +703,11 @@
 		CA11D1A62026120500000021 /* GroupNameAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ui/GroupNameAppearance.swift; sourceTree = "<group>"; };
 		CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ui/GroupNameAppearanceViewController.swift; sourceTree = "<group>"; };
 		CA11D1A62026120500000025 /* PEPProfileViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = settings/PEPProfileViewController.swift; sourceTree = "<group>"; };
+		5EA2C4000000000000000001 /* MessageSearchQuery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = search/MessageSearchQuery.swift; sourceTree = "<group>"; };
+		5EA2C4000000000000000003 /* MessageSearchResultsController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = search/MessageSearchResultsController.swift; sourceTree = "<group>"; };
+		5EA2C4000000000000000005 /* PublicRoomDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = search/PublicRoomDirectory.swift; sourceTree = "<group>"; };
+		5EA2C4000000000000000007 /* PublicRoomSearchController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = search/PublicRoomSearchController.swift; sourceTree = "<group>"; };
+		5EA2C4000000000000000009 /* message-search-index.sql */ = {isa = PBXFileReference; lastKnownFileType = text; path = "message-search-index.sql"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1189,6 +1199,11 @@
 				CA11D1A62026120500000021 /* GroupNameAppearance.swift */,
 				CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */,
 				CA11D1A62026120500000025 /* PEPProfileViewController.swift */,
+				5EA2C4000000000000000001 /* MessageSearchQuery.swift */,
+				5EA2C4000000000000000003 /* MessageSearchResultsController.swift */,
+				5EA2C4000000000000000005 /* PublicRoomDirectory.swift */,
+				5EA2C4000000000000000007 /* PublicRoomSearchController.swift */,
+				5EA2C4000000000000000009 /* message-search-index.sql */,
 				FE94E5241CCBA74F00FAE755 /* AppDelegate.swift */,
 				FE94E52D1CCBA74F00FAE755 /* Assets.xcassets */,
 				FE94E5321CCBA74F00FAE755 /* Info.plist */,
@@ -1551,6 +1566,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9C2480EF1CAF94B931C075F9 /* OpenPGP-Licenses.txt in Resources */,
+				5EA2C400000000000000000A /* message-search-index.sql in Resources */,
 				CA11D1A62026120500000014 /* Sentry-LICENSE.txt in Resources */,
 				464D169DA8F24CB7B46E8D43 /* MainApp PrivacyInfo.xcprivacy in Resources */,
 				FEE2D19126866503007AEE74 /* db-schema-13.sql in Resources */,
@@ -1820,6 +1836,10 @@
 				CA11D1A62026120500000022 /* GroupNameAppearance.swift in Sources */,
 				CA11D1A62026120500000024 /* GroupNameAppearanceViewController.swift in Sources */,
 				CA11D1A62026120500000026 /* PEPProfileViewController.swift in Sources */,
+				5EA2C4000000000000000002 /* MessageSearchQuery.swift in Sources */,
+				5EA2C4000000000000000004 /* MessageSearchResultsController.swift in Sources */,
+				5EA2C4000000000000000006 /* PublicRoomDirectory.swift in Sources */,
+				5EA2C4000000000000000008 /* PublicRoomSearchController.swift in Sources */,
 				FE94E5251CCBA74F00FAE755 /* AppDelegate.swift in Sources */,
 				FEF80DB21CDBBBFE005645A7 /* AccountSettingsViewController.swift in Sources */,
 				FEDE00A8266BE4740019CC1C /* NotificationManager.swift in Sources */,

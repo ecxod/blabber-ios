@@ -45,7 +45,7 @@ extension Query {
     static let messagesFindUnsent = Query("SELECT ch.account as account, ch.jid as jid, ch.item_type as item_type, ch.data as data, ch.stanza_id as stanza_id, ch.encryption as encryption, ch.markable FROM chat_history ch WHERE ch.account = :account AND ch.state = \(ConversationEntryState.outgoing(.unsent).rawValue) ORDER BY timestamp ASC");
     static let messagesFindForChat = Query("SELECT id, author_nickname, author_jid, recipient_nickname, participant_id, timestamp, item_type, data, state, preview, encryption, fingerprint, error, appendix, correction_timestamp, markable FROM chat_history WHERE account = :account AND jid = :jid AND (:showLinkPreviews OR item_type IN (\(ItemType.message.rawValue), \(ItemType.messageRetracted.rawValue), \(ItemType.attachment.rawValue), \(ItemType.invitation.rawValue), \(ItemType.location.rawValue))) ORDER BY timestamp DESC LIMIT :limit OFFSET :offset");
     static let messageFindPositionInChat = Query("SELECT count(id) FROM chat_history WHERE account = :account AND jid = :jid AND id <> :msgId AND (:showLinkPreviews OR item_type IN (\(ItemType.message.rawValue), \(ItemType.attachment.rawValue), \(ItemType.invitation.rawValue), \(ItemType.location.rawValue))) AND timestamp > (SELECT timestamp FROM chat_history WHERE id = :msgId)");
-    static let messageSearchHistory = Query("SELECT chat_history.id as id, chat_history.account as account, chat_history.jid as jid, author_nickname, author_jid, participant_id,  chat_history.timestamp as timestamp, item_type, chat_history.data as data, state, preview, chat_history.encryption as encryption, fingerprint, markable FROM chat_history INNER JOIN chat_history_fts_index ON chat_history.id = chat_history_fts_index.rowid LEFT JOIN chats ON chats.account = chat_history.account AND chats.jid = chat_history.jid WHERE (chats.id IS NOT NULL OR chat_history.author_nickname is NULL) AND chat_history_fts_index MATCH :query AND (:account IS NULL OR chat_history.account = :account) AND (:jid IS NULL OR chat_history.jid = :jid) AND item_type = \(ItemType.message.rawValue) ORDER BY chat_history.timestamp DESC");
+    static let messageSearchHistory = Query("SELECT h.* FROM chat_history h INNER JOIN blabber_message_fts ON h.id = blabber_message_fts.rowid WHERE (h.author_nickname IS NULL OR EXISTS (SELECT 1 FROM chats c WHERE c.account = h.account AND c.jid = h.jid)) AND blabber_message_fts MATCH :query AND (:account IS NULL OR h.account = :account) AND (:jid IS NULL OR h.jid = :jid) AND h.item_type = \(ItemType.message.rawValue) ORDER BY h.timestamp DESC LIMIT 200");
     static let messagesDeleteChatHistory = Query("DELETE FROM chat_history WHERE account = :account AND (:jid IS NULL OR jid = :jid)");
     static let messagesFindChatAttachments = Query("SELECT id, author_nickname, author_jid, recipient_nickname, participant_id, timestamp, item_type, data, state, preview, encryption, fingerprint, error, appendix, correction_timestamp, markable FROM chat_history WHERE account = :account AND jid = :jid AND item_type = \(ItemType.attachment.rawValue) ORDER BY timestamp DESC");
     private static let messageRetractionStateMapping: [ConversationEntryState: ConversationEntryState] = [
@@ -899,14 +899,23 @@ class DBChatHistoryStore {
         })
     }
 
-    open func searchHistory(for account: BareJID? = nil, with jid: JID? = nil, search: String, completionHandler: @escaping ([ConversationEntry])->Void) {
-        let tokens = search.unicodeScalars.split(whereSeparator: { (c) -> Bool in
-            return CharacterSet.punctuationCharacters.contains(c) || CharacterSet.whitespacesAndNewlines.contains(c);
-        }).map({ (s) -> String in
-            return String(s) + "*";
-        });
-        let query = tokens.joined(separator: " + ");
-        let items = try! Database.main.reader({ database in
+    open func searchHistory(for account: BareJID? = nil, with jid: JID? = nil, search: String, completionHandler: @escaping (Result<[ConversationEntry], Error>)->Void) {
+        guard let query = MessageSearchQuery.expression(search) else { completionHandler(.success([])); return }
+        do {
+        // Additive and on demand: preserve the database version so an older
+        // TestFlight build remains able to open the existing history.
+        try Database.main.writer({ database in
+            let exists = try database.count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'blabber_message_fts'", cached: false)
+            if exists == 0 {
+                guard let url = Bundle.main.url(forResource: "message-search-index", withExtension: "sql") else {
+                    throw NSError(domain: "MessageSearch", code: 1)
+                }
+                try database.withTransaction { writer in
+                    try writer.executeQueries(String(contentsOf: url, encoding: .utf8))
+                }
+            }
+        })
+        let items = try Database.main.reader({ database in
             try database.select(query: .messageSearchHistory, params: ["account": account, "jid": jid, "query": query]).mapAll({ cursor -> ConversationEntry? in
                 guard let account: BareJID = cursor["account"], let jid: BareJID = cursor["jid"] else {
                     return nil;
@@ -914,7 +923,8 @@ class DBChatHistoryStore {
                 return self.itemFrom(cursor: cursor, for: ConversationKeyItem(account: account, jid: jid));
             })
         });
-        completionHandler(items);
+        completionHandler(.success(items));
+        } catch { completionHandler(.failure(error)) }
     }
 
     public func loadAttachments(for conversation: ConversationKey, completionHandler: @escaping ([ConversationEntry])->Void) {
