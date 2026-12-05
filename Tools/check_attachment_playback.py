@@ -57,10 +57,12 @@ shutil.copyfile(root / 'Tests/fixtures/chat-media/quiet-loud.m4a', app / 'audio.
 entitlements = output / 'smoke.entitlements'
 entitlements.write_bytes(plistlib.dumps({
     'application-identifier': 'B7N29972VM.' + bundle,
+    'get-task-allow': True,
     'com.apple.developer.team-identifier': 'B7N29972VM',
     'keychain-access-groups': ['B7N29972VM.de.xmpp.siskin.openpgp'],
 }))
 run(['codesign', '--force', '--sign', '-', '--entitlements', str(entitlements), str(app)])
+run(['codesign', '--verify', '--deep', '--strict', str(app)])
 devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))['devices']
 candidates = [(runtime, d) for runtime, entries in devices.items() for d in entries
               if 'iOS' in runtime and d.get('isAvailable') and 'iPhone' in d['name']]
@@ -85,7 +87,24 @@ try:
     data = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
     result = data / 'Documents' / 'result.txt'
     result.unlink(missing_ok=True)
-    run(['xcrun', 'simctl', 'launch', identifier, bundle])
+    # A cold CoreSimulator may report booted before SpringBoard accepts its
+    # first launch request. Retry only a rejected service request; the actual
+    # crypto/audio PASS result is still mandatory on every accepted launch.
+    for attempt in range(3):
+        launched = subprocess.run(['xcrun', 'simctl', 'launch', identifier, bundle],
+                                 capture_output=True, text=True, timeout=180)
+        print(launched.stdout, flush=True)
+        if launched.returncode == 0:
+            break
+        print(launched.stderr, flush=True)
+        if attempt == 2 or 'FBSOpenApplicationServiceErrorDomain' not in launched.stderr:
+            subprocess.run(['codesign', '-dvv', str(app)], timeout=30)
+            subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '4m',
+                            '--style', 'compact', '--predicate',
+                            'process == "AttachmentPlaybackSmoke" OR process == "SpringBoard" OR process == "amfid" OR process == "runningboardd"'], timeout=45)
+            raise SystemExit('Simulator rejected the native test app launch')
+        time.sleep(8)
+
     for _ in range(60):
         if result.exists():
             message = result.read_text()

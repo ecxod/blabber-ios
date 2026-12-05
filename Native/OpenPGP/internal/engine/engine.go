@@ -374,8 +374,8 @@ func encrypt(r Request) (Response, error) {
 	if len(recipients) != 0 {
 		return Response{}, errors.New("Encrypt to both the recipient and the sender's own keys")
 	}
-	pad := make([]byte, 32)
-	if _, err := rand.Read(pad); err != nil {
+	pad, err := randomPadding(rand.Reader)
+	if err != nil {
 		return Response{}, err
 	}
 	p := payload{Body: &textBody{Text: r.Body}}
@@ -385,7 +385,7 @@ func encrypt(r Request) (Response, error) {
 	if r.Correction != "" {
 		p.Correction = &correction{ID: r.Correction}
 	}
-	plain, err := xml.Marshal(signcrypt{To: addresses, Time: []timestamp{{time.Now().UTC().Format(time.RFC3339)}}, Padding: base64.StdEncoding.EncodeToString(pad), Payload: []payload{p}})
+	plain, err := xml.Marshal(signcrypt{To: addresses, Time: []timestamp{{time.Now().UTC().Format(time.RFC3339)}}, Padding: pad, Payload: []payload{p}})
 	if err != nil {
 		return Response{}, err
 	}
@@ -541,4 +541,17 @@ func checkPublicBackup(keys []Key) error {
 		}
 	}
 	return nil
+}
+
+// XEP-0373 recommends padding with both random contents and random length.
+func randomPadding(random io.Reader) (string, error) {
+	var size [1]byte
+	if _, err := io.ReadFull(random, size[:]); err != nil {
+		return "", err
+	}
+	pad := make([]byte, 16+int(size[0]))
+	if _, err := io.ReadFull(random, pad); err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(pad), nil
 }

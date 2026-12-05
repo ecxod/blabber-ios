@@ -177,3 +177,20 @@ func TestImportedMailKeyGetsExplicitXMPPIdentity(t *testing.T) {
 	}
 	call(t, Request{Operation: "inspect", Account: "alice@xmpp.de", Key: imported.PublicKey})
 }
+
+func TestRandomPaddingBoundsAndReadFailures(t *testing.T) {
+	small, err := randomPadding(bytes.NewReader(make([]byte, 17)))
+	if err != nil || len(small) != 24 {
+		t.Fatal("Minimum padding incorrect", err)
+	}
+	large, err := randomPadding(bytes.NewReader(append([]byte{255}, make([]byte, 271)...)))
+	if err != nil || len(large) != 364 {
+		t.Fatal("Maximum padding incorrect", err)
+	}
+	if _, err := randomPadding(bytes.NewReader(nil)); err == nil {
+		t.Fatal("Ignored entropy source failure")
+	}
+	if _, err := randomPadding(bytes.NewReader([]byte{255})); err == nil {
+		t.Fatal("Accepted incomplete random padding")
+	}
+}
