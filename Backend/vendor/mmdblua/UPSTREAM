@@ -1,0 +1,4 @@
+https://github.com/daurnimator/mmdblua
+Commit: 8adec2ef6a8bb5254171ed860850c31202b9d00e
+License: MIT (LICENSE.md)
+Pure Lua reader; Lua 5.3+ needs no additional dependencies.

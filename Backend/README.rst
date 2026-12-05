@@ -157,3 +157,34 @@ group identity, nickname and mutable-content metadata. It uses only an invalid
 APNs token and cleans up the room, accounts and push registration. Both this
 probe and the existing direct-message/VoIP probe passed on obsi. Actual alerts
 on a physical iPhone still need testing with its real token.
+
+
+Registration notification country suffix
+----------------------------------------
+
+``mod_registration_geoip.lua`` adds ``$countrysuffix`` to the existing
+``mod_watchregistrations`` event before it formats its message. It uses only the
+local GeoLite2-Country.mmdb country name, never a city/coordinate or HTTP lookup.
+The host template is ``User $username ($username@$host) just registered on $host
+from IP $ip$countrysuffix``. Known countries produce e.g. `` from Germany``;
+missing/private/unknown IPs, administrative registrations and unavailable data
+produce an empty suffix. Recipients and registration behavior are unchanged.
+
+On obsi, the existing database is ``/var/lib/GeoIP/GeoLite2-Country.mmdb``. The
+module reloads it hourly; a temporarily failed refresh retains its last working
+snapshot. Pure-Lua mmdblua (MIT, pinned in ``vendor/mmdblua/UPSTREAM``) is installed
+as ``/usr/local/share/lua/5.4/mmdb/init.lua``. No additional daemon, network API or
+registration-IP history is introduced. Existing GeoIP database updates remain.
+
+The xmpp.de host enables ``registration_geoip`` and sets the notification template;
+the module is installed in the configured custom plugin directory
+``/var/lib/prosody/custom_plugins/share/lua/5.4/``. Validate with ``prosodyctl check
+config``, reload config, load/reload ``registration_geoip xmpp.de`` and reload
+``watchregistrations xmpp.de``. No Prosody restart or client disconnection is
+required. Backups are under ``/var/backups/xmpp-push/registration-geoip-*``.
+
+CI runs ``lua5.4 Backend/tests/registration_geoip_unit.lua`` with mock database
+records. The real server-side reader/IP/database contract is checked with
+``lua5.4 Backend/tests/registration_geoip_probe.lua PATH_TO_MODULE``. That probe
+neither creates accounts nor sends notifications. GeoIP gives the country
+associated with an IP, without establishing the person's physical location.
