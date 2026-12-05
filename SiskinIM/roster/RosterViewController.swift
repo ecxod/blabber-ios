@@ -80,11 +80,11 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection);
         guard isViewLoaded else { return };
-        updateNavBarColors();
+        setColors();
     }
     
     func updateNavBarColors() {
-        availabilityFilterSelector?.selectedSegmentTintColor = UIColor.white.withAlphaComponent(0.94);
+        availabilityFilterSelector?.selectedSegmentTintColor = BlabberHeaderStyle.selectedFieldBackground;
         availabilityFilterSelector?.backgroundColor = UIColor.black.withAlphaComponent(0.08);
         availabilityFilterSelector?.setTitleTextAttributes([.foregroundColor: BlabberHeaderStyle.foreground], for: .selected);
         availabilityFilterSelector?.setTitleTextAttributes([.foregroundColor: BlabberHeaderStyle.foreground], for: .normal);

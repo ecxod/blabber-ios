@@ -2,8 +2,21 @@ import UIKit
 
 /// Shared styling for list, settings and conversation headers, including search.
 enum BlabberHeaderStyle {
-    static let background = UIColor(red: 1.0, green: 0.59, blue: 0.22, alpha: 1.0)
-    static let foreground = UIColor(red: 0.14, green: 0.15, blue: 0.16, alpha: 1.0)
+    static let background = UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0.58, green: 0.29, blue: 0.08, alpha: 1)
+        }
+        return UIColor(red: 1.0, green: 0.59, blue: 0.22, alpha: 1)
+    }
+    static let foreground = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .white : UIColor(red: 0.14, green: 0.15, blue: 0.16, alpha: 1)
+    }
+    static let selectedFieldBackground = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor.white.withAlphaComponent(0.10) : UIColor.white.withAlphaComponent(0.94)
+    }
+    static let fieldBackground = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor.black.withAlphaComponent(0.20) : UIColor.white.withAlphaComponent(0.94)
+    }
 
     static func apply(to navigationBar: UINavigationBar?) {
         guard let navigationBar = navigationBar else { return }
@@ -23,13 +36,13 @@ enum BlabberHeaderStyle {
     }
 
     static func apply(to searchBar: UISearchBar) {
-        searchBar.barStyle = .default
+        searchBar.barStyle = searchBar.traitCollection.userInterfaceStyle == .dark ? .black : .default
         searchBar.isTranslucent = false
         searchBar.barTintColor = background
         searchBar.backgroundColor = background
         searchBar.tintColor = foreground
         searchBar.searchTextField.textColor = foreground
-        searchBar.searchTextField.backgroundColor = UIColor.white.withAlphaComponent(0.94)
+        searchBar.searchTextField.backgroundColor = fieldBackground
         searchBar.searchTextField.leftView?.tintColor = foreground
         searchBar.searchTextField.attributedPlaceholder = NSAttributedString(
             string: searchBar.placeholder ?? NSLocalizedString("Search", comment: "search field placeholder"),
@@ -37,7 +50,7 @@ enum BlabberHeaderStyle {
         searchBar.setScopeBarButtonTitleTextAttributes([.foregroundColor: foreground], for: .normal)
         searchBar.setScopeBarButtonTitleTextAttributes([.foregroundColor: foreground], for: .selected)
         let selected = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { context in
-            UIColor.white.setFill()
+            selectedFieldBackground.resolvedColor(with: searchBar.traitCollection).setFill()
             context.fill(CGRect(x: 0, y: 0, width: 1, height: 1))
         }
         searchBar.setScopeBarButtonBackgroundImage(selected, for: .selected)

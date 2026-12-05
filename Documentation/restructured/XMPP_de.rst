@@ -546,3 +546,15 @@ trust switch in a separate header; the fingerprint has the full row width below.
 The fixed 34 point fingerprint height and 49 point switch-width constraint are
 removed. Rows size automatically, including on narrow screens and at larger text
 sizes, while the switch remains inside the layout margins.
+
+
+Dark-mode header contrast
+--------------------------
+
+Header title, navigation controls, contact filters (Chats / All / Available) and
+search text use dynamic white foreground in dark mode. The shared orange header
+uses a deeper orange in dark mode so white text remains readable; light-mode
+orange and charcoal text retain their colors. Selected pills and search fields
+also receive dynamic backgrounds, avoiding white text on a white field. Search
+scope images are regenerated for the current appearance, and the contacts view
+reapplies the full header style when its appearance changes.

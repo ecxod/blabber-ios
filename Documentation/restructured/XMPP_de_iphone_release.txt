@@ -48,3 +48,6 @@ hidden addresses or unavailable complete lists.
 OMEMO fingerprints: use one regular San Francisco system font everywhere, allow
 full wrapping and growing rows, and keep each trust switch in its own header
 inside the screen. Identity bytes and trust behavior remain unchanged.
+
+Dark mode: white header/filter/search text with contrasting orange and pill
+backgrounds, including Chats / All / Available and changes of appearance.
