@@ -24,6 +24,13 @@ final class OpenPGPKeyStore {
     private struct State: Codable {
         var accounts: [String: Account] = [:];
         var publicKeys: [PublicKey] = [];
+        var removedKeys: [RemovedKey]?;
+    }
+    private struct RemovedKey: Codable {
+        var account: String;
+        var jid: String;
+        var fingerprint: String;
+        var advertised: Bool;
     }
     private let lock = NSRecursiveLock();
     private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenPGP/keys.json");
@@ -57,6 +64,52 @@ final class OpenPGPKeyStore {
     }
     func active(account: String) -> String? { locked { state.accounts[account]?.active } }
     func fingerprints(account: String) -> [String] { locked { state.accounts[account]?.fingerprints ?? [] } }
+    func removedFingerprints(account: String, jid: String) -> Set<String> {
+        locked { Set((state.removedKeys ?? []).filter { $0.account == account && $0.jid == jid }.map { $0.fingerprint }) };
+    }
+    /// Remove one identity and every retained version of its private subkeys.
+    /// The active key must be changed explicitly before it can be deleted.
+    func remove(account: String, jid: String, fingerprint: String, includingPrivateKey: Bool = false) throws {
+        try locked {
+            let privateKey = jid == account && (state.accounts[account]?.fingerprints.contains(fingerprint) ?? false);
+            guard !privateKey || includingPrivateKey else { throw OpenPGPCrypto.Failure("Confirm deletion of the private key first.") };
+            guard !privateKey || state.accounts[account]?.active != fingerprint else {
+                throw OpenPGPCrypto.Failure("Select another active private key before deleting this key.");
+            };
+            let previous = state;
+            let versions = privateKey ? [fingerprint] + (state.accounts[account]?.archivedVersions ?? []).filter { $0.hasPrefix(fingerprint + "@") } : [];
+            // Hold recoverable copies only while committing this local deletion.
+            var deleted: [(String, Data)] = [];
+            do {
+                for version in versions {
+                    var q = try query(account: account, fingerprint: version);
+                    q[kSecReturnData as String] = true;
+                    var item: CFTypeRef?;
+                    let read = SecItemCopyMatching(q as CFDictionary, &item);
+                    guard read == errSecSuccess || read == errSecItemNotFound else { throw OpenPGPCrypto.Failure("Could not read the private key for deletion.") };
+                    let status = SecItemDelete(try query(account: account, fingerprint: version) as CFDictionary);
+                    guard status == errSecSuccess || status == errSecItemNotFound else { throw OpenPGPCrypto.Failure("Could not delete the private key from Keychain.") };
+                    if let data = item as? Data { deleted.append((version, data)) };
+                };
+                state.accounts[account]?.fingerprints.removeAll { privateKey && $0 == fingerprint };
+                state.accounts[account]?.archivedVersions?.removeAll { privateKey && $0.hasPrefix(fingerprint + "@") };
+                state.publicKeys.removeAll { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint };
+                state.removedKeys = (state.removedKeys ?? []).filter { !($0.account == account && $0.jid == jid && $0.fingerprint == fingerprint) };
+                state.removedKeys?.append(RemovedKey(account: account, jid: jid, fingerprint: fingerprint, advertised: false));
+                try save();
+            } catch {
+                state = previous;
+                for (version, data) in deleted {
+                    if var q = try? query(account: account, fingerprint: version) {
+                        q[kSecValueData as String] = data;
+                        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+                        SecItemAdd(q as CFDictionary, nil);
+                    };
+                };
+                throw error;
+            };
+        };
+    }
     func secrets(account: String) throws -> [Data] {
         let versions = locked { (state.accounts[account]?.archivedVersions ?? []) + (state.accounts[account]?.fingerprints ?? []) };
         return try versions.map { try secret(account: account, fingerprint: $0) };
@@ -106,6 +159,7 @@ final class OpenPGPKeyStore {
             if !item.fingerprints.contains(fingerprint) { item.fingerprints.append(fingerprint) };
             if activate && result.canEncrypt { item.active = fingerprint };
             state.accounts[account] = item;
+            state.removedKeys?.removeAll { $0.account == account && $0.jid == account && $0.fingerprint == fingerprint };
             retainPublicVersions(account: account, jid: account, fingerprint: fingerprint, replacing: pub);
             for i in state.publicKeys.indices where state.publicKeys[i].account == account && state.publicKeys[i].jid == account && state.publicKeys[i].fingerprint == fingerprint { state.publicKeys[i].trusted = true };
             state.publicKeys.append(PublicKey(account: account, jid: account, fingerprint: fingerprint, data: pub, trusted: true, advertised: result.canEncrypt, canEncrypt: result.canEncrypt));
@@ -114,11 +168,18 @@ final class OpenPGPKeyStore {
     }
     func discover(_ results: [OpenPGPCrypto.Response], account: String, jid: String) throws {
         try locked {
+            for index in (state.removedKeys ?? []).indices where state.removedKeys?[index].account == account && state.removedKeys?[index].jid == jid {
+                state.removedKeys?[index].advertised = false;
+            };
             for index in state.publicKeys.indices where state.publicKeys[index].account == account && state.publicKeys[index].jid == jid {
                 state.publicKeys[index].advertised = false;
             };
             for result in results {
                 guard let fingerprint = result.fingerprint, let data = result.publicKey else { throw OpenPGPCrypto.Failure("Invalid public key discovery result") };
+                if let index = state.removedKeys?.firstIndex(where: { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint }) {
+                    state.removedKeys?[index].advertised = true;
+                    continue;
+                };
                 let old = state.publicKeys.first { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint };
                 retainPublicVersions(account: account, jid: jid, fingerprint: fingerprint, replacing: data);
                 state.publicKeys.append(PublicKey(account: account, jid: jid, fingerprint: fingerprint, data: data, trusted: old?.trusted ?? false, advertised: true, canEncrypt: result.canEncrypt));
@@ -130,6 +191,7 @@ final class OpenPGPKeyStore {
         guard let fingerprint = result.fingerprint, let data = result.publicKey else { throw OpenPGPCrypto.Failure("Invalid public key") };
         try locked {
             let old = state.publicKeys.first { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint };
+            state.removedKeys?.removeAll { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint };
             retainPublicVersions(account: account, jid: jid, fingerprint: fingerprint, replacing: data);
             state.publicKeys.append(PublicKey(account: account, jid: jid, fingerprint: fingerprint, data: data, trusted: old?.trusted ?? false, advertised: old?.advertised ?? false, canEncrypt: result.canEncrypt));
             try save();
@@ -161,10 +223,16 @@ final class OpenPGPKeyStore {
         };
     }
     func recipients(account: String, jid: String) throws -> [OpenPGPCrypto.Key] {
-        let keys = self.keys(account: account, jid: jid).filter { $0.advertised };
-        guard !keys.isEmpty, keys.allSatisfy({ $0.trusted && $0.canEncrypt }) else {
-            throw OpenPGPCrypto.Failure("Fetch and verify all OpenPGP fingerprints for this contact before sending.");
+        return try locked {
+            // Never silently omit one of a contact's advertised device keys.
+            guard jid == account || !(state.removedKeys ?? []).contains(where: { $0.account == account && $0.jid == jid && $0.advertised }) else {
+                throw OpenPGPCrypto.Failure("This contact still publishes a deleted key. Import it again or ask the contact to remove it.");
+            };
+            let keys = self.keys(account: account, jid: jid).filter { $0.advertised };
+            guard !keys.isEmpty, keys.allSatisfy({ $0.trusted && $0.canEncrypt }) else {
+                throw OpenPGPCrypto.Failure("Fetch and verify all OpenPGP fingerprints for this contact before sending.");
+            };
+            return keys.map { .init(jid: jid, data: $0.data) };
         };
-        return keys.map { .init(jid: jid, data: $0.data) };
     }
 }

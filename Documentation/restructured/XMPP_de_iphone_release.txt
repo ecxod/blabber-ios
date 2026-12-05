@@ -1,4 +1,20 @@
-Blabber: OpenPGP / OX encryption and durable key backups.
+Blabber: clear OpenPGP key management, public-key import and explicit deletion.
+
+Show whether a fingerprint has a private key on this iPhone or is public-only.
+Import public keys from Settings > Chats > OpenPGP keys and backups or from a
+contact, with an XMPP-address and fingerprint preview. Private-key import already
+includes the matching public key. Retrieve public keys automatically via XMPP PEP
+or use the explicit Fetch public keys action.
+
+Tap a fingerprint > Delete key to remove it. Inactive private-key deletion needs
+typed confirmation and removes all local versions of that key; the active private
+key is protected. Deleted entries do not reappear after discovery. Own deleted
+keys are removed from the published key list when connected. Other devices can
+publish them again. Contacts still advertising a deleted key must remove it, or
+you must reimport and verify it before sending. Private-key backups remain vital.
+Reject private files in public import and ambiguous files with multiple keys.
+Native regression checks cover active-key protection, complete Keychain deletion,
+account isolation, rediscovery and reimport without silently restoring trust.
 
 Add OpenPGP (OX, XEP-0373/0374) as an explicit option for direct chats, notes and
 private non-anonymous groups. Generate or import keys in Settings > Chats >

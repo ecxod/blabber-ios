@@ -125,7 +125,8 @@ class MessageEventHandler: XmppServiceExtension {
             guard case .connected(let resumed) = state, !resumed, let client = client else {
                 return;
             }
-            if OpenPGPKeyStore.shared.active(account: client.userBareJid.stringValue) != nil {
+            if OpenPGPKeyStore.shared.active(account: client.userBareJid.stringValue) != nil ||
+                !OpenPGPKeyStore.shared.removedFingerprints(account: client.userBareJid.stringValue, jid: client.userBareJid.stringValue).isEmpty {
                 OpenPGPService.shared.publishOwn(client: client) { _ in };
             };
             MessageEventHandler.scheduleMessageSync(for: client.userBareJid);

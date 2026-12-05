@@ -100,7 +100,7 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
             Self.check(play2.accessibilityLabel == "Pause", "Second attachment did not start");
             Self.check(play1.accessibilityLabel == "Listen", "Starting another attachment must pause the first");
             second.attachment.prepareForReuse();
-            Self.finish("PASS: Native OpenPGP Swift/C/Go encryption, tamper rejection, isolated Keychain, historic keys and backup restore; UIKit delegate exists independently of UITableViewCell; controls retain touches; production AAC player starts, pauses, resumes and coordinates cell reuse");
+            Self.finish("PASS: Native OpenPGP Swift/C/Go encryption, tamper rejection, isolated Keychain, historic keys, backup restore, confirmed deletion and public-only imports; UIKit delegate exists independently of UITableViewCell; controls retain touches; production AAC player starts, pauses, resumes and coordinates cell reuse");
         };
     }
 }

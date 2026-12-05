@@ -42,6 +42,24 @@ The latter decrypts to the documented JSON envelope `blabber-openpgp-backup-1`,
 with account, base64 binary keys and previously verified contact keys. Restore it in the same XMPP account.
 Use a separate safe copy of the backup password (at least 12 characters).
 
+Public-key file import is available both here and in a contact's OpenPGP screen.
+Choose the owner's XMPP address and check the previewed primary fingerprint. The
+file must contain exactly one public key with a valid self-signed XMPP identity;
+private files and ambiguous exports with several key blocks are rejected. The
+import does not trust a new fingerprint automatically or create a private key.
+Importing a private key already includes its corresponding public key.
+
+Tap a fingerprint and choose **Delete key…** to remove a key locally and forget
+its verification. Deleting a private key additionally requires typing `DELETE`
+and removes its old private-subkey versions; the active private key is protected
+until another key is explicitly selected. Deleted entries stay hidden on later
+discovery until explicitly reimported. An own deleted key is removed from the
+published PEP metadata list on the next successful publication/connection; other
+devices may announce it again. Its public data node is retained for archives.
+If a contact still advertises a deleted device key, sending fails rather than
+silently excluding that device. Reimport and verify it again, or ask its owner
+to stop publishing it. Explicitly reimporting a key clears its local deletion.
+
 Private keys use a separate device-only Keychain group granted only to the main
 app. The existing distribution profile already permits this group; build preflight
 checks it explicitly. Keys are never uploaded automatically.

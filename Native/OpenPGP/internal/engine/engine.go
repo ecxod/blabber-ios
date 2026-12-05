@@ -109,10 +109,22 @@ func identity(key *crypto.Key, jid string, when int64) error {
 	return nil
 }
 
+func readSingleKey(data []byte) (*crypto.Key, error) {
+	// The armor reader stops after its first block. Do not silently import a
+	// different key when a file contains several concatenated ASCII exports.
+	if bytes.HasPrefix(bytes.TrimSpace(data), []byte("-----BEGIN PGP ")) {
+		blocks := bytes.Count(data, []byte("-----BEGIN PGP "))
+		if blocks != 1 {
+			return nil, errors.New("Choose a file containing exactly one OpenPGP key.")
+		}
+	}
+	return crypto.NewKey(data)
+}
+
 func unlocked(data []byte, password string) (*crypto.Key, error) {
-	key, err := crypto.NewKey(data)
+	key, err := readSingleKey(data)
 	if err != nil {
-		return nil, errors.New("Invalid OpenPGP key")
+		return nil, errors.New("Invalid OpenPGP key. Choose a file containing exactly one key.")
 	}
 	if !key.IsPrivate() {
 		return nil, errors.New("A private OpenPGP key is required")
@@ -177,11 +189,14 @@ func Process(r Request) (Response, error) {
 		response.SecretKey, err = key.Serialize()
 		return response, err
 	case "inspect":
-		key, err := crypto.NewKey(r.Key)
+		key, err := readSingleKey(r.Key)
 		if err != nil {
-			return Response{}, errors.New("Invalid OpenPGP public key")
+			return Response{}, errors.New("Invalid public key. Choose a file containing exactly one public key.")
 		}
 		defer key.ClearPrivateParams()
+		if key.IsPrivate() {
+			return Response{}, errors.New("This file contains a private key. Use Import private key for your own key.")
+		}
 		if err := identity(key, r.Account, 0); err != nil {
 			return Response{}, err
 		}

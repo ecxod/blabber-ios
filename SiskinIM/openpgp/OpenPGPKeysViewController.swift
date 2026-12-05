@@ -8,7 +8,14 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     private let contact: BareJID?;
     private var keys: [OpenPGPKeyStore.PublicKey] = [];
     private var busy = false;
-    private var importingBackup = false;
+    private enum ImportKind { case privateKey, publicKey(BareJID), backup }
+    private var importing: ImportKind = .privateKey;
+    private enum Action: String {
+        case generate = "Generate OpenPGP key", importPrivate = "Import private key", importPublic = "Import public key"
+        case exportPrivate = "Export active private key", backup = "Back up all private keys", restore = "Restore key backup"
+        case publish = "Publish public keys", useDefault = "Use OpenPGP as default", licenses = "Open source licenses", fetch = "Fetch public keys"
+    }
+    private var actions: [Action] { own ? [.generate, .importPrivate, .importPublic, .fetch, .exportPrivate, .backup, .restore, .publish, .useDefault, .licenses] : [.fetch, .importPublic, .licenses] }
     private var exportedFile: URL?;
     private var observer: NSObjectProtocol?;
     private let store = OpenPGPKeyStore.shared;
@@ -36,7 +43,7 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     }
     override func numberOfSections(in tableView: UITableView) -> Int { 3 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        switch section { case 0: return 1; case 1: return keys.count; default: return own ? 8 : 3 }
+        switch section { case 0: return 1; case 1: return keys.count; default: return actions.count }
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         return [NSLocalizedString("Account", comment: ""), NSLocalizedString("OpenPGP fingerprints", comment: ""), NSLocalizedString("Key management", comment: "")][section];
@@ -62,14 +69,15 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
             }.joined(separator: " ");
             cell.textLabel?.font = UIFont.systemFont(ofSize: 15, weight: .regular);
             let active = own && key.fingerprint == store.active(account: key.account);
-            cell.detailTextLabel?.text = [active ? NSLocalizedString("Active private key", comment: "") : nil,
+            let privateKey = own && store.fingerprints(account: key.account).contains(key.fingerprint);
+            let kind = active ? "Active private key" : (privateKey ? "Private key on this iPhone" : "Public key only");
+            cell.detailTextLabel?.text = [NSLocalizedString(kind, comment: ""),
                 key.trusted ? NSLocalizedString("Verified", comment: "") : NSLocalizedString("Not verified", comment: ""),
                 key.advertised ? nil : NSLocalizedString("Archive key", comment: ""),
                 key.canEncrypt ? nil : NSLocalizedString("Cannot encrypt new messages", comment: "")].compactMap { $0 }.joined(separator: " · ");
             cell.accessoryType = key.trusted ? .checkmark : .none;
         } else {
-            let actions = own ? ["Generate OpenPGP key", "Import private key", "Export active private key", "Back up all private keys", "Restore key backup", "Publish public keys", "Use OpenPGP as default", "Open source licenses"] : ["Fetch public keys", "Import public key", "Open source licenses"];
-            cell.textLabel?.text = NSLocalizedString(actions[indexPath.row], comment: "");
+            cell.textLabel?.text = NSLocalizedString(actions[indexPath.row].rawValue, comment: "");
             cell.accessoryType = .disclosureIndicator;
         };
         cell.isUserInteractionEnabled = !busy;
@@ -85,37 +93,35 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         };
         if indexPath.section == 1 { selectKey(keys[indexPath.row]); return };
         guard indexPath.section == 2 else { return };
-        if (own && indexPath.row == 7) || (!own && indexPath.row == 2) { licenses(); return };
-        if !own {
-            if indexPath.row == 0 { fetch() } else { pickFile(backup: false) };
-            return;
-        };
-        switch indexPath.row {
-        case 0:
+        let action = actions[indexPath.row];
+        switch action {
+        case .licenses: licenses();
+        case .fetch: fetch();
+        case .importPublic: publicKeyOwner();
+        case .generate:
             confirm(NSLocalizedString("Generate another key? Keep a backup of all existing keys to read old messages.", comment: "")) {
                 self.work { try self.store.addSecret(OpenPGPCrypto.execute(.init(operation: "generate", account: account.stringValue)), account: account.stringValue); return nil };
             };
-        case 1: pickFile(backup: false);
-        case 2, 3:
+        case .importPrivate: pickFile(.privateKey);
+        case .exportPrivate, .backup:
             password(confirm: true) { password in
                 self.work {
                     let result: OpenPGPCrypto.Response;
-                    if indexPath.row == 2 {
+                    if action == .exportPrivate {
                         result = try OpenPGPCrypto.execute(.init(operation: "exportSecret", key: self.store.activeSecret(account: account.stringValue), password: password));
                     } else {
                         result = try OpenPGPCrypto.execute(.init(operation: "backup", account: account.stringValue, secretKeys: self.store.secrets(account: account.stringValue), publicKeys: self.store.trustedPublicKeys(account: account.stringValue), password: password));
                     };
                     guard let data = result.data else { throw OpenPGPCrypto.Failure("Empty key backup") };
-                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("Blabber-" + UUID().uuidString + (indexPath.row == 2 ? ".asc" : ".pgp"));
+                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("Blabber-" + UUID().uuidString + (action == .exportPrivate ? ".asc" : ".pgp"));
                     try data.write(to: url, options: [.atomic, .completeFileProtection]); return url;
                 };
             };
-        case 4: pickFile(backup: true);
-        case 5: publish();
-        case 6:
+        case .restore: pickFile(.backup);
+        case .publish: publish();
+        case .useDefault:
             guard store.active(account: account.stringValue) != nil else { show(OpenPGPCrypto.Failure("Create or import an OpenPGP key first.")); return };
             Settings.messageEncryption = .openpgp; reload();
-        default: break;
         }
     }
     private func licenses() {
@@ -139,7 +145,59 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                 do { try self.store.activate(account: key.account, fingerprint: key.fingerprint) } catch { self.show(error) };
             });
         };
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Delete key…", comment: ""), style: .destructive) { _ in self.confirmDeletion(key) });
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel));
+        present(alert, animated: true);
+    }
+    private func confirmDeletion(_ key: OpenPGPKeyStore.PublicKey) {
+        let privateKey = own && store.fingerprints(account: key.account).contains(key.fingerprint);
+        if privateKey && store.active(account: key.account) == key.fingerprint {
+            show(OpenPGPCrypto.Failure("Select another active private key before deleting this key.")); return;
+        };
+        let explanation = privateKey
+            ? "Delete this private key and all of its old versions from this iPhone? Without a backup, messages encrypted to this key may become unreadable."
+            : "Delete this public key and its verification from this iPhone? Importing it again will require a new fingerprint comparison.";
+        let scope = own
+            ? "This key will also be removed from your published key list when the account connects. Another device can publish it again."
+            : "If the contact still publishes this key, sending stays blocked until you import and verify it again or the contact removes it.";
+        let message = [key.jid, key.fingerprint, NSLocalizedString(explanation, comment: ""), NSLocalizedString(scope, comment: "")].joined(separator: "\n\n");
+        let alert = UIAlertController(title: NSLocalizedString("Delete key", comment: ""), message: message, preferredStyle: .alert);
+        if privateKey { alert.addTextField { $0.placeholder = NSLocalizedString("Type DELETE to confirm", comment: ""); $0.autocapitalizationType = .allCharacters; $0.autocorrectionType = .no } };
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel));
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Delete key", comment: ""), style: .destructive) { _ in
+            if privateKey && alert.textFields?.first?.text != "DELETE" { self.show(OpenPGPCrypto.Failure("Type DELETE to confirm private key deletion.")); return };
+            self.work({
+                try self.store.remove(account: key.account, jid: key.jid, fingerprint: key.fingerprint, includingPrivateKey: privateKey);
+                return nil;
+            }, onSuccess: {
+                if self.own, let client = XmppService.instance.getClient(for: BareJID(key.account)), client.isConnected { self.publishDeletion(client: client) };
+            });
+        });
+        present(alert, animated: true);
+    }
+    private func publishDeletion(client: XMPPClient) {
+        busy = true; reload();
+        OpenPGPService.shared.publishOwn(client: client) { result in
+            DispatchQueue.main.async {
+                self.busy = false; self.reload();
+                if case .failure = result { self.show(OpenPGPCrypto.Failure("Deleted locally. The published key list could not be updated yet; try Publish public keys when connected.")) };
+            };
+        };
+    }
+    private func publicKeyOwner() {
+        if let contact = contact { pickFile(.publicKey(contact)); return };
+        let alert = UIAlertController(title: NSLocalizedString("Import public key", comment: ""), message: NSLocalizedString("Enter the XMPP address of the key owner. You can import your own public key or a contact's public key.", comment: ""), preferredStyle: .alert);
+        alert.addTextField { $0.placeholder = "name@xmpp.de"; $0.keyboardType = .emailAddress; $0.autocapitalizationType = .none; $0.autocorrectionType = .no };
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel));
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Continue", comment: ""), style: .default) { _ in
+            let value = alert.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "";
+            let parts = value.split(separator: "@", omittingEmptySubsequences: false);
+            let jid = BareJID(value);
+            let forbidden = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "/<>"));
+            guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty, value == jid.stringValue,
+                  value.rangeOfCharacter(from: forbidden) == nil else { self.show(OpenPGPCrypto.Failure("Enter a bare XMPP address such as name@xmpp.de.")); return };
+            self.pickFile(.publicKey(jid));
+        });
         present(alert, animated: true);
     }
     private func fetch() {
@@ -158,8 +216,8 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
             };
         };
     }
-    private func pickFile(backup: Bool) {
-        importingBackup = backup;
+    private func pickFile(_ kind: ImportKind) {
+        importing = kind;
         let picker = UIDocumentPickerViewController(documentTypes: ["public.data", "public.text"], in: .import);
         picker.delegate = self; present(picker, animated: true);
     }
@@ -176,16 +234,13 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         do {
             guard (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= 16 * 1024 * 1024 else { throw OpenPGPCrypto.Failure("Key file is too large") };
             let data = try Data(contentsOf: url);
-            if !own {
-                work {
-                    let result = try OpenPGPCrypto.execute(.init(operation: "inspect", account: self.contact!.stringValue, key: data));
-                    try self.store.importPublic(result, account: account.stringValue, jid: self.contact!.stringValue);
-                    return nil;
-                }; return;
+            let kind = importing;
+            if case .publicKey(let jid) = kind {
+                previewPublicKey(data: data, account: account, jid: jid); return;
             };
             password(confirm: false) { password in
                 self.work {
-                    if self.importingBackup {
+                    if case .backup = kind {
                         let result = try OpenPGPCrypto.execute(.init(operation: "restore", account: account.stringValue, password: password, data: data));
                         for key in result.secretKeys ?? [] { try self.store.addSecret(OpenPGPCrypto.execute(.init(operation: "importSecret", account: account.stringValue, key: key)), account: account.stringValue) };
                         for key in result.publicKeys ?? [] {
@@ -202,6 +257,29 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                 };
             };
         } catch { show(error) };
+    }
+    private func previewPublicKey(data: Data, account: BareJID, jid: BareJID) {
+        busy = true; reload();
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let result = try OpenPGPCrypto.execute(.init(operation: "inspect", account: jid.stringValue, key: data));
+                guard let fingerprint = result.fingerprint else { throw OpenPGPCrypto.Failure("Invalid public key") };
+                DispatchQueue.main.async {
+                    self.busy = false; self.reload();
+                    let message = [jid.stringValue, fingerprint, NSLocalizedString("Import this public key? Verify its fingerprint separately before using it. No private key is imported.", comment: "")].joined(separator: "\n\n");
+                    self.confirm(message) {
+                        self.work({
+                            try self.store.importPublic(result, account: account.stringValue, jid: jid.stringValue);
+                            OpenPGPArchiveStore.shared.retry(account: account.stringValue); return nil;
+                        }, onSuccess: {
+                            if self.contact == nil && jid != account {
+                                self.navigationController?.pushViewController(OpenPGPKeysViewController(account: account, contact: jid), animated: true);
+                            };
+                        });
+                    };
+                };
+            } catch { DispatchQueue.main.async { self.busy = false; self.reload(); self.show(error) } };
+        };
     }
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cleanupExport() }
     private func cleanupExport() { if let url = exportedFile { try? FileManager.default.removeItem(at: url) }; exportedFile = nil }
@@ -222,13 +300,15 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         alert.addAction(UIAlertAction(title: NSLocalizedString("Continue", comment: ""), style: .default) { _ in action() });
         present(alert, animated: true);
     }
-    private func work(_ task: @escaping () throws -> URL?) {
+    private func work(_ task: @escaping () throws -> URL?) { work(task, onSuccess: nil) }
+    private func work(_ task: @escaping () throws -> URL?, onSuccess: (() -> Void)?) {
         busy = true; reload();
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 let export = try task();
                 DispatchQueue.main.async {
                     self.busy = false; self.reload();
+                    onSuccess?();
                     if let export = export {
                         self.exportedFile = export;
                         let picker = UIDocumentPickerViewController(urls: [export], in: .exportToService); picker.delegate = self;

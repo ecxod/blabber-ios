@@ -1310,3 +1310,28 @@
 "Backup does not belong to this XMPP account" = "Backup does not belong to this XMPP account";
 "Open source licenses" = "Open source licenses";
 "OpenPGP public keys" = "OpenPGP public keys";
+
+/* OpenPGP public import and explicit key deletion */
+"Private key on this iPhone" = "Private key on this iPhone";
+"Public key only" = "Public key only";
+"Delete key…" = "Delete key…";
+"Delete key" = "Delete key";
+"Confirm deletion of the private key first." = "Confirm deletion of the private key first.";
+"Select another active private key before deleting this key." = "Select another active private key before deleting this key.";
+"Could not read the private key for deletion." = "Could not read the private key for deletion.";
+"Could not delete the private key from Keychain." = "Could not delete the private key from Keychain.";
+"Delete this private key and all of its old versions from this iPhone? Without a backup, messages encrypted to this key may become unreadable." = "Delete this private key and all of its old versions from this iPhone? Without a backup, messages encrypted to this key may become unreadable.";
+"Delete this public key and its verification from this iPhone? Importing it again will require a new fingerprint comparison." = "Delete this public key and its verification from this iPhone? Importing it again will require a new fingerprint comparison.";
+"This key will also be removed from your published key list when the account connects. Another device can publish it again." = "This key will also be removed from your published key list when the account connects. Another device can publish it again.";
+"If the contact still publishes this key, sending stays blocked until you import and verify it again or the contact removes it." = "If the contact still publishes this key, sending stays blocked until you import and verify it again or the contact removes it.";
+"Type DELETE to confirm" = "Type DELETE to confirm";
+"Type DELETE to confirm private key deletion." = "Type DELETE to confirm private key deletion.";
+"Deleted locally. The published key list could not be updated yet; try Publish public keys when connected." = "Deleted locally. The published key list could not be updated yet; try Publish public keys when connected.";
+"Enter the XMPP address of the key owner. You can import your own public key or a contact's public key." = "Enter the XMPP address of the key owner. You can import your own public key or a contact's public key.";
+"Enter a bare XMPP address such as name@xmpp.de." = "Enter a bare XMPP address such as name@xmpp.de.";
+"Import this public key? Verify its fingerprint separately before using it. No private key is imported." = "Import this public key? Verify its fingerprint separately before using it. No private key is imported.";
+"This contact still publishes a deleted key. Import it again or ask the contact to remove it." = "This contact still publishes a deleted key. Import it again or ask the contact to remove it.";
+"Invalid OpenPGP key. Choose a file containing exactly one key." = "Invalid OpenPGP key. Choose a file containing exactly one key.";
+"Invalid public key. Choose a file containing exactly one public key." = "Invalid public key. Choose a file containing exactly one public key.";
+"This file contains a private key. Use Import private key for your own key." = "This file contains a private key. Use Import private key for your own key.";
+"OpenPGP key has no matching xmpp: identity" = "OpenPGP key has no matching xmpp: identity";

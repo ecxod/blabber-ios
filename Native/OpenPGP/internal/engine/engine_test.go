@@ -178,6 +178,48 @@ func TestImportedMailKeyGetsExplicitXMPPIdentity(t *testing.T) {
 	call(t, Request{Operation: "inspect", Account: "alice@xmpp.de", Key: imported.PublicKey})
 }
 
+func TestPublicImportAndAmbiguousKeyFiles(t *testing.T) {
+	alice := call(t, Request{Operation: "generate", Account: "alice@xmpp.de"})
+	bob := call(t, Request{Operation: "generate", Account: "bob@xmpp.de"})
+	armor := func(data []byte) []byte {
+		key, err := crypto.NewKey(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer key.ClearPrivateParams()
+		text, err := key.Armor()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return []byte(text)
+	}
+	public := call(t, Request{Operation: "inspect", Account: "alice@xmpp.de", Key: armor(alice.PublicKey)})
+	if public.Fingerprint != alice.Fingerprint || len(public.SecretKey) != 0 {
+		t.Fatal("Public import changed the fingerprint or returned secret material")
+	}
+	for _, data := range [][]byte{alice.SecretKey, armor(alice.SecretKey)} {
+		if _, err := Process(Request{Operation: "inspect", Account: "alice@xmpp.de", Key: data}); err == nil {
+			t.Fatal("Public import accepted a private-key file")
+		}
+	}
+	for _, operation := range []string{"inspect", "importSecret"} {
+		var first, second []byte
+		if operation == "inspect" {
+			first, second = alice.PublicKey, bob.PublicKey
+		} else {
+			first, second = alice.SecretKey, bob.SecretKey
+		}
+		for _, data := range [][]byte{append(armor(first), armor(second)...), append(append([]byte(nil), first...), second...)} {
+			if _, err := Process(Request{Operation: operation, Account: "alice@xmpp.de", Key: data, AddIdentity: true}); err == nil {
+				t.Fatal("Ambiguous key file silently selected its first key", operation)
+			}
+		}
+	}
+	if _, err := Process(Request{Operation: "inspect", Account: "bob@xmpp.de", Key: alice.PublicKey}); err == nil {
+		t.Fatal("Public key was bound to the wrong XMPP identity")
+	}
+}
+
 func TestRandomPaddingBoundsAndReadFailures(t *testing.T) {
 	small, err := randomPadding(bytes.NewReader(make([]byte, 17)))
 	if err != nil || len(small) != 24 {

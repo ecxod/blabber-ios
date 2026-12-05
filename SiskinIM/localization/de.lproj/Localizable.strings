@@ -1310,3 +1310,28 @@
 "Backup does not belong to this XMPP account" = "Diese Sicherung gehört zu einem anderen XMPP-Konto.";
 "Open source licenses" = "Open-Source-Lizenzen";
 "OpenPGP public keys" = "Öffentliche OpenPGP-Schlüssel";
+
+/* OpenPGP public import and explicit key deletion */
+"Private key on this iPhone" = "Privater Schlüssel auf diesem iPhone";
+"Public key only" = "Nur öffentlicher Schlüssel";
+"Delete key…" = "Schlüssel löschen …";
+"Delete key" = "Schlüssel löschen";
+"Confirm deletion of the private key first." = "Bestätige zuerst ausdrücklich das Löschen des privaten Schlüssels.";
+"Select another active private key before deleting this key." = "Wähle zuerst einen anderen aktiven privaten Schlüssel, bevor du diesen Schlüssel löschst.";
+"Could not read the private key for deletion." = "Der private Schlüssel konnte zum Löschen nicht gelesen werden.";
+"Could not delete the private key from Keychain." = "Der private Schlüssel konnte nicht aus dem Schlüsselbund gelöscht werden.";
+"Delete this private key and all of its old versions from this iPhone? Without a backup, messages encrypted to this key may become unreadable." = "Diesen privaten Schlüssel samt allen alten Versionen von diesem iPhone löschen? Ohne Sicherung können damit verschlüsselte Nachrichten unlesbar werden.";
+"Delete this public key and its verification from this iPhone? Importing it again will require a new fingerprint comparison." = "Diesen öffentlichen Schlüssel samt seiner Bestätigung von diesem iPhone löschen? Nach einem erneuten Import muss der Fingerabdruck wieder verglichen werden.";
+"This key will also be removed from your published key list when the account connects. Another device can publish it again." = "Der Schlüssel wird auch aus deiner veröffentlichten Schlüsselliste entfernt, sobald das Konto verbunden ist. Ein anderes Gerät kann ihn erneut veröffentlichen.";
+"If the contact still publishes this key, sending stays blocked until you import and verify it again or the contact removes it." = "Falls der Kontakt diesen Schlüssel weiter veröffentlicht, bleibt das Senden gesperrt, bis du ihn erneut importierst und bestätigst oder der Kontakt ihn entfernt.";
+"Type DELETE to confirm" = "Zur Bestätigung DELETE eingeben";
+"Type DELETE to confirm private key deletion." = "Gib DELETE ein, um das Löschen des privaten Schlüssels zu bestätigen.";
+"Deleted locally. The published key list could not be updated yet; try Publish public keys when connected." = "Lokal gelöscht. Die veröffentlichte Schlüsselliste konnte noch nicht aktualisiert werden. Versuche bei bestehender Verbindung „Öffentliche Schlüssel veröffentlichen“.";
+"Enter the XMPP address of the key owner. You can import your own public key or a contact's public key." = "Gib die XMPP-Adresse des Schlüsselinhabers ein. Du kannst deinen eigenen öffentlichen Schlüssel oder den eines Kontakts importieren.";
+"Enter a bare XMPP address such as name@xmpp.de." = "Gib eine XMPP-Adresse ohne Ressourcen-Zusatz ein, zum Beispiel name@xmpp.de.";
+"Import this public key? Verify its fingerprint separately before using it. No private key is imported." = "Diesen öffentlichen Schlüssel importieren? Vergleiche vor der Verwendung den Fingerabdruck über einen anderen Weg. Es wird kein privater Schlüssel importiert.";
+"This contact still publishes a deleted key. Import it again or ask the contact to remove it." = "Dieser Kontakt veröffentlicht weiterhin einen gelöschten Schlüssel. Importiere ihn erneut oder bitte den Kontakt, ihn zu entfernen.";
+"Invalid OpenPGP key. Choose a file containing exactly one key." = "Ungültiger OpenPGP-Schlüssel. Wähle eine Datei, die genau einen Schlüssel enthält.";
+"Invalid public key. Choose a file containing exactly one public key." = "Ungültiger öffentlicher Schlüssel. Wähle eine Datei, die genau einen öffentlichen Schlüssel enthält.";
+"This file contains a private key. Use Import private key for your own key." = "Diese Datei enthält einen privaten Schlüssel. Nutze für deinen eigenen Schlüssel „Privaten Schlüssel importieren“.";
+"OpenPGP key has no matching xmpp: identity" = "Der Schlüssel enthält keine passende, selbst signierte xmpp:-Identität. Der Inhaber muss seinen Schlüssel zuerst für diese XMPP-Adresse einrichten und als OX-Schlüssel veröffentlichen.";

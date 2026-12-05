@@ -120,7 +120,6 @@ final class OpenPGPService {
     }
     func publishOwn(client: XMPPClient, completion: @escaping (Result<Void, Error>) -> Void) {
         let account = client.userBareJid.stringValue;
-        guard store.active(account: account) != nil else { completion(.failure(OpenPGPCrypto.Failure("Create or import an OpenPGP key first."))); return };
         // Fetch first, so publishing this device never silently removes another
         // device's announced key. A missing node is normal on first publication.
         items(client: client, jid: client.userBareJid, node: Self.metadata) { previous in
@@ -149,7 +148,11 @@ final class OpenPGPService {
                         try result.get();
                         let list = Element(name: "public-keys-list", xmlns: Self.namespace);
                         let local = Set(self.store.fingerprints(account: account));
-                        for item in existing where !local.contains(item.getAttribute("v4-fingerprint")?.uppercased() ?? "") { list.addChild(item) };
+                        let removed = self.store.removedFingerprints(account: account, jid: account);
+                        for item in existing {
+                            let fingerprint = item.getAttribute("v4-fingerprint")?.uppercased() ?? "";
+                            if !local.contains(fingerprint) && !removed.contains(fingerprint) { list.addChild(item) };
+                        };
                         for key in own {
                             list.addChild(Element(name: "pubkey-metadata", attributes: ["v4-fingerprint": key.fingerprint, "date": ISO8601DateFormatter().string(from: Date())]));
                         };
@@ -177,6 +180,7 @@ final class OpenPGPService {
     }
     func encrypt(message: Message, client: XMPPClient, recipients: [BareJID], completion: @escaping (Result<Message, Error>) -> Void) {
         let account = client.userBareJid.stringValue;
+        guard store.active(account: account) != nil else { completion(.failure(OpenPGPCrypto.Failure("Create or import an OpenPGP key first."))); return };
         guard let destination = message.to?.bareJid.stringValue, !recipients.isEmpty else { completion(.failure(OpenPGPCrypto.Failure("No OpenPGP recipients"))); return };
         let targets = Array(Set(recipients + [client.userBareJid]));
         guard targets.count <= 256 else { completion(.failure(OpenPGPCrypto.Failure("Too many OpenPGP recipients"))); return };

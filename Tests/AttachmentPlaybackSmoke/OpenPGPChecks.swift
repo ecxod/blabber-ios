@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 /// Production Swift/C/Go bridge and Keychain, using local synthetic identities.
 enum OpenPGPChecks {
@@ -46,6 +47,61 @@ enum OpenPGPChecks {
         let exported = try OpenPGPCrypto.execute(.init(operation: "exportSecret", key: store.activeSecret(account: alice), password: password));
         let roundTrip = try OpenPGPCrypto.execute(.init(operation: "importSecret", account: alice, key: exported.data, password: password));
         SmokeApp.check(roundTrip.fingerprint == fingerprint, "Standard protected private-key export/import changed its fingerprint");
+        try deletionAndPublicImport(store: store, account: alice, original: imported, contact: bob, contactKey: b);
         _ = bPublic;
+    }
+    private static func deletionAndPublicImport(store: OpenPGPKeyStore, account: String, original: OpenPGPCrypto.Response, contact: String, contactKey: OpenPGPCrypto.Response) throws {
+        let fingerprint = original.fingerprint!;
+        let before = try store.activeSecret(account: account);
+        var rejected = false;
+        do { try store.remove(account: account, jid: account, fingerprint: fingerprint, includingPrivateKey: true) } catch { rejected = true };
+        let afterRejectedDeletion = try store.activeSecret(account: account);
+        SmokeApp.check(rejected && afterRejectedDeletion == before, "Active private key deletion was not blocked");
+        let retired = try OpenPGPCrypto.execute(.init(operation: "generate", account: account));
+        let updated = try OpenPGPCrypto.execute(.init(operation: "importSecret", account: account + ".alias", key: retired.secretKey, addIdentity: true));
+        try store.addSecret(retired, account: account, activate: false);
+        try store.addSecret(updated, account: account, activate: false);
+        let retiredFingerprint = retired.fingerprint!;
+        let retained = try store.secrets(account: account).count;
+        rejected = false;
+        do { try store.remove(account: account, jid: account, fingerprint: retiredFingerprint) } catch { rejected = true };
+        SmokeApp.check(rejected, "Private key deletion bypassed explicit confirmation");
+        try store.remove(account: account, jid: account, fingerprint: retiredFingerprint, includingPrivateKey: true);
+        SmokeApp.check(try store.secrets(account: account).count == retained - 2, "Deletion left historic private subkey versions behind");
+        let historic = retiredFingerprint + "@" + SHA256.hash(data: retired.secretKey!).map { String(format: "%02x", $0) }.joined();
+        for version in [retiredFingerprint, historic] {
+            let leftover = try? store.secret(account: account, fingerprint: version);
+            SmokeApp.check(leftover == nil, "Deleted private material remains readable in Keychain");
+        };
+        let afterOtherDeletion = try store.activeSecret(account: account);
+        SmokeApp.check(store.active(account: account) == fingerprint && afterOtherDeletion == before, "Deleting another key changed the active private key");
+        try store.discover([original, retired], account: account, jid: account);
+        SmokeApp.check(!store.keys(account: account, jid: account).contains(where: { $0.fingerprint == retiredFingerprint }), "Deleted own key returned after discovery");
+        SmokeApp.check(store.removedFingerprints(account: account, jid: account).contains(retiredFingerprint), "Deleted key could be published again by this device");
+        // Deleting one of two advertised contact keys must not silently encrypt
+        // to an incomplete device set, nor restore its former trust on reimport.
+        let other = try OpenPGPCrypto.execute(.init(operation: "generate", account: contact));
+        try store.discover([contactKey, other], account: account, jid: contact);
+        try store.trust(account: account, jid: contact, fingerprint: other.fingerprint!, value: true);
+        try store.remove(account: account, jid: contact, fingerprint: contactKey.fingerprint!);
+        try store.discover([contactKey, other], account: account, jid: contact);
+        rejected = false;
+        do { _ = try store.recipients(account: account, jid: contact) } catch { rejected = true };
+        SmokeApp.check(rejected && store.keys(account: account, jid: contact).count == 1, "Deleted advertised contact key was silently ignored or redisplayed");
+        let publicKey = try OpenPGPCrypto.execute(.init(operation: "inspect", account: contact, key: contactKey.publicKey));
+        try store.importPublic(publicKey, account: account, jid: contact);
+        SmokeApp.check(!store.keys(account: account, jid: contact).first(where: { $0.fingerprint == contactKey.fingerprint })!.trusted, "Reimport restored deleted trust automatically");
+        SmokeApp.check(!store.fingerprints(account: account).contains(contactKey.fingerprint!), "Public import created a private Keychain entry");
+        let unexpectedSecret = try? store.secret(account: account, fingerprint: contactKey.fingerprint!);
+        SmokeApp.check(unexpectedSecret == nil, "Public import stored private material");
+        try store.discover([contactKey, other], account: account, jid: contact);
+        try store.trust(account: account, jid: contact, fingerprint: contactKey.fingerprint!, value: true);
+        SmokeApp.check(try store.recipients(account: account, jid: contact).count == 2, "Verified public reimport did not restore the full recipient set");
+        // The same public key belonging to another local account is untouched.
+        try store.importPublic(publicKey, account: contact, jid: contact);
+        try store.remove(account: account, jid: contact, fingerprint: contactKey.fingerprint!);
+        SmokeApp.check(store.keys(account: contact, jid: contact).count == 1, "Deletion crossed an account boundary");
+        try store.importPublic(retired, account: account, jid: account);
+        SmokeApp.check(!store.removedFingerprints(account: account, jid: account).contains(retiredFingerprint), "Explicit own public reimport did not undo deletion");
     }
 }
