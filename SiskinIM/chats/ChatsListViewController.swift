@@ -143,8 +143,8 @@ class ChatsListViewController: UITableViewController {
         
         tableView.dataSource = self;
         MessageSearchResultsController.install(on: self) { [weak self] entry in
-            guard let self = self, let conversation = DBChatStore.instance.conversation(for: entry.conversation.account, with: entry.conversation.jid) else { return }
-            MessageSearchResultsController.finishSelection(on: self) { [weak self] in self?.openConversation(conversation, messageID: entry.id) }
+            guard let self = self else { return }
+            MessageSearchResultsController.finishSelection(on: self) { [weak self] in self?.openSearchResult(entry) }
         }
         navigationItem.title = NSLocalizedString("Chats", comment: "main header title");
         setColors();
@@ -538,6 +538,19 @@ class ChatsListViewController: UITableViewController {
             return;
         }
         openConversation(item);
+    }
+
+    private func openSearchResult(_ entry: ConversationEntry) {
+        if let conversation = DBChatStore.instance.conversation(for: entry.conversation.account, with: entry.conversation.jid) {
+            openConversation(conversation, messageID: entry.id)
+        } else if let client = XmppService.instance.getClient(for: entry.conversation.account) {
+            // A closed direct chat can retain local history. Reopen it only
+            // after the user explicitly selects that historical search result.
+            switch DBChatStore.instance.createChat(for: client, with: entry.conversation.jid) {
+            case .created(let chat), .found(let chat): openConversation(chat, messageID: entry.id)
+            case .none: break
+            }
+        }
     }
 
     private func openConversation(_ item: Conversation, messageID: Int? = nil) {

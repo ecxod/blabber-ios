@@ -6,6 +6,7 @@ final class PublicRoomSearchController: UITableViewController, UISearchResultsUp
     private var results: [PublicRoomDirectory.Room] = []
     private var query = ""
     private var status = ""
+    private var lastRefresh = Date.distantPast
     var onSelect: ((PublicRoomDirectory.Room) -> Void)?
 
     override func viewDidLoad() {
@@ -13,6 +14,14 @@ final class PublicRoomSearchController: UITableViewController, UISearchResultsUp
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 90
         status = NSLocalizedString("Loading our group directory…", comment: "group search status")
+        reloadDirectory()
+    }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if Date().timeIntervalSince(lastRefresh) >= 86400 { reloadDirectory() }
+    }
+    private func reloadDirectory() {
+        lastRefresh = Date()
         PublicRoomDirectory.load { [weak self] result, cached in
             guard let self = self else { return }
             switch result {
@@ -22,6 +31,7 @@ final class PublicRoomSearchController: UITableViewController, UISearchResultsUp
                 if cached { self.status += " · " + NSLocalizedString("Cached", comment: "directory cache status") }
             case .failure:
                 self.status = NSLocalizedString("Our group directory is temporarily unavailable.", comment: "directory error")
+                self.lastRefresh = Date().addingTimeInterval(-86400 + 60)
             }
             self.filter()
         }
