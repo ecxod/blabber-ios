@@ -73,6 +73,20 @@ public enum ConversationEntrySender: Hashable {
             return true;
         }
     }
+
+    func nameStyleIdentity(in conversation: ConversationKey, outgoing: Bool) -> String {
+        var jid: String?
+        var nickname = self.nickname ?? ""
+        switch self {
+        case .occupant(_, let author), .participant(_, _, let author): jid = author?.stringValue
+        default: break
+        }
+        if jid == nil, !outgoing, let room = DBChatStore.instance.conversation(for: conversation.account, with: conversation.jid) as? Room {
+            jid = room.occupant(nickname: nickname)?.jid?.bareJid.stringValue
+        }
+        if case .participant(let id, _, _) = self, jid == nil { nickname = id }
+        return GroupNameAppearance.identity(account: conversation.account.stringValue, room: conversation.jid.stringValue, nickname: nickname, jid: jid, isMe: outgoing)
+    }
     
     static func me(conversation: ConversationKey) -> ConversationEntrySender {
         return .me(nickname: AccountManager.getAccount(for: conversation.account)?.nickname ?? conversation.account.stringValue);

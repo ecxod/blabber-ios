@@ -66,6 +66,12 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
             stack.topAnchor.constraint(equalTo: identityFooter.topAnchor, constant: 16),
             stack.bottomAnchor.constraint(equalTo: identityFooter.bottomAnchor, constant: -20)
         ]);
+        let nameColors = UIButton(type: .system)
+        nameColors.setTitle(NSLocalizedString("My name colors", comment: "group name settings"), for: .normal)
+        nameColors.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        nameColors.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
+        nameColors.addTarget(self, action: #selector(editMyNameColors), for: .touchUpInside)
+        stack.addArrangedSubview(nameColors)
         let fields: [(String, UITextView, String)] = [
             ("Group JID", groupJIDText, "groupJIDValue"),
             ("Owner JIDs", ownerJIDsText, "groupOwnerJIDs"),
@@ -91,6 +97,11 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         };
         identityFooter.frame = CGRect(x: 0, y: 0, width: tableView.bounds.width, height: 1);
         tableView.tableFooterView = identityFooter;
+    }
+
+    @objc private func editMyNameColors() {
+        let identity = GroupNameAppearance.identity(account: room.account.stringValue, room: room.jid.stringValue, nickname: room.nickname, jid: room.account.stringValue, isMe: true)
+        navigationController?.pushViewController(GroupNameAppearanceViewController(account: room.account.stringValue, identity: identity, nickname: room.nickname), animated: true)
     }
 
     override func viewDidLayoutSubviews() {

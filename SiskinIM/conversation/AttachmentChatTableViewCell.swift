@@ -27,6 +27,20 @@ import AVFoundation
 class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteractionDelegate {
     
     @IBOutlet var customView: UIView!;
+
+    override func layoutMessageContent(in bubble: UIView, views: [UIView], constraints: [NSLayoutConstraint]) {
+        let stack = UIStackView(arrangedSubviews: [customView!, makeMetadataFooter()])
+        stack.axis = .vertical
+        stack.spacing = 6
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        bubble.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 8),
+            stack.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -6),
+            stack.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -12)
+        ])
+    }
     
     override var backgroundColor: UIColor? {
         didSet {

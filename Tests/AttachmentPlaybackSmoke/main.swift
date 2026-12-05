@@ -77,6 +77,18 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
         recreated.setConversation(account: "one@example.test", peer: "friend@example.test")
         Self.check(keyboard.textInputContextIdentifier == firstContext && recreated.textInputContextIdentifier == firstContext, "Reopened chats must restore the same keyboard context")
         Self.check(!(firstContext?.contains("example.test") ?? true), "Keyboard context must not expose JIDs")
+        for theme in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: theme)
+            for person in 0..<512 {
+                let colors = GroupNameAppearance.colors(account: "synthetic@example.test", identity: "synthetic-\(person)", traits: traits)
+                Self.check(GroupNameAppearance.contrast(colors.foreground, colors.background) >= 4.5, "Every automatic name color must remain readable in both themes")
+            }
+        }
+        let poor = GroupNameAppearance.Colors(foreground: .red, background: .systemPink)
+        for preserve in [true, false] {
+            let corrected = GroupNameAppearance.readable(poor, preserveForeground: preserve)
+            Self.check(GroupNameAppearance.contrast(corrected.foreground, corrected.background) >= 4.5, "Manual red/pink choices must receive a readable contrast correction")
+        }
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try OpenPGPChecks.run();

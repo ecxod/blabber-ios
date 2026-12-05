@@ -28,6 +28,20 @@ Give every account/conversation its own stable, hashed native keyboard context.
 UIKit remembers the last chosen keyboard language/layout when switching between
 chats and reopening a chat; manual language switching remains available.
 
+
+Group messages show the author beside the timestamp in a compact footer,
+including outgoing group messages and attachments. Use a stable automatic color
+per identity, matching the participant list and group conversation previews.
+Known JIDs are used when available; anonymous rooms fall back to room/nickname.
+Group properties > My name colors selects text and name-background colors,
+with a native iOS color picker (preset fallback on iOS 13) and automatic reset.
+Colors are local to this device. Both automatic themes and manual color pairs
+maintain at least 4.5:1 contrast; incompatible choices adjust the other color.
+The name background applies directly behind the name, not to the bubble/chat.
+
+Chats settings also expose System, Light and Dark appearance using the existing
+app-only appearance setting. This does not change the phone's system theme.
+
 Please test audio/video calls in both directions with Blabber Android and
 Conversations. The known dropped-candidate/audio-session paths are corrected;
 full device-to-device interoperability still needs this TestFlight check.

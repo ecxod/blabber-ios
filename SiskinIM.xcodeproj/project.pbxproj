@@ -292,6 +292,8 @@
 		CA11D1A62026120500000008 /* CallCandidateBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000007 /* CallCandidateBuffer.swift */; };
 		CA11D1A62026120500000014 /* Sentry-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000013 /* Sentry-LICENSE.txt */; };
 		CA11D1A62026120500000016 /* ConversationKeyboardTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000015 /* ConversationKeyboardTextView.swift */; };
+		CA11D1A62026120500000022 /* GroupNameAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000021 /* GroupNameAppearance.swift */; };
+		CA11D1A62026120500000024 /* GroupNameAppearanceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -692,6 +694,8 @@
 		CA11D1A62026120500000007 /* CallCandidateBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/CallCandidateBuffer.swift; sourceTree = "<group>"; };
 		CA11D1A62026120500000013 /* Sentry-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = diagnostics/Sentry-LICENSE.txt; sourceTree = "<group>"; };
 		CA11D1A62026120500000015 /* ConversationKeyboardTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = chat/ConversationKeyboardTextView.swift; sourceTree = "<group>"; };
+		CA11D1A62026120500000021 /* GroupNameAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ui/GroupNameAppearance.swift; sourceTree = "<group>"; };
+		CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ui/GroupNameAppearanceViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1180,6 +1184,8 @@
 				CA11D1A62026120500000007 /* CallCandidateBuffer.swift */,
 				CA11D1A62026120500000013 /* Sentry-LICENSE.txt */,
 				CA11D1A62026120500000015 /* ConversationKeyboardTextView.swift */,
+				CA11D1A62026120500000021 /* GroupNameAppearance.swift */,
+				CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */,
 				FE94E5241CCBA74F00FAE755 /* AppDelegate.swift */,
 				FE94E52D1CCBA74F00FAE755 /* Assets.xcassets */,
 				FE94E5321CCBA74F00FAE755 /* Info.plist */,
@@ -1808,6 +1814,8 @@
 				CA11D1A62026120500000006 /* DiagnosticsSettingsViewController.swift in Sources */,
 				CA11D1A62026120500000008 /* CallCandidateBuffer.swift in Sources */,
 				CA11D1A62026120500000016 /* ConversationKeyboardTextView.swift in Sources */,
+				CA11D1A62026120500000022 /* GroupNameAppearance.swift in Sources */,
+				CA11D1A62026120500000024 /* GroupNameAppearanceViewController.swift in Sources */,
 				FE94E5251CCBA74F00FAE755 /* AppDelegate.swift in Sources */,
 				FEF80DB21CDBBBFE005645A7 /* AccountSettingsViewController.swift in Sources */,
 				FEDE00A8266BE4740019CC1C /* NotificationManager.swift in Sources */,

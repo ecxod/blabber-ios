@@ -161,6 +161,12 @@ jobs:
         env:
           IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
         run: python3 Tools/configure_signing.py
+      - name: Resolve pinned packages and test native call diagnostic filtering
+        run: |
+          set -o pipefail
+          xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages" 2>&1 | tee "$RUNNER_TEMP/call-diagnostics.log"
+          python3 Tools/check_call_diagnostics.py 2>&1 | tee -a "$RUNNER_TEMP/call-diagnostics.log"
       - uses: actions/setup-go@v6
         with:
           go-version: '1.27.4'
@@ -194,12 +200,6 @@ jobs:
           python3 Tools/check_attachment_playback.py 2>&1 | tee "$RUNNER_TEMP/attachment-playback.log"
       - name: Sign checksum-verified SDK packages with origin timestamps
         run: python3 Tools/sign_sdk_packages.py
-      - name: Resolve pinned packages and test native call diagnostic filtering
-        run: |
-          set -o pipefail
-          xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
-            -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages" 2>&1 | tee "$RUNNER_TEMP/call-diagnostics.log"
-          python3 Tools/check_call_diagnostics.py 2>&1 | tee -a "$RUNNER_TEMP/call-diagnostics.log"
       - name: Archive app and both extensions
         run: |
           set -o pipefail

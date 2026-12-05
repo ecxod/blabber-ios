@@ -90,6 +90,20 @@ class ChatsListTableViewCell: UITableViewCell {
     }
     
     private var cancellables: Set<AnyCancellable> = [];
+
+    override func awakeFromNib() {
+        super.awakeFromNib()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshNameColors), name: GroupNameAppearance.changed, object: nil)
+    }
+    deinit { NotificationCenter.default.removeObserver(self) }
+    @objc private func refreshNameColors() {
+        guard let conversation = conversation else { return }
+        set(lastActivity: conversation.lastActivity, account: conversation.account)
+    }
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        refreshNameColors()
+    }
     private var conversation: Conversation? {
         didSet {
             cancellables.removeAll();
@@ -175,6 +189,20 @@ class ChatsListTableViewCell: UITableViewCell {
                     lastMessageLabel.attributedText = prefix;
                 } else {
                     lastMessageLabel.attributedText = msg;
+                }
+            }
+            if let room = conversation as? Room {
+                let sender: String?
+                let direction: MessageDirection
+                switch lastActivity {
+                case .message(_, let d, let s), .attachment(_, let d, let s), .invitation(_, let d, let s), .location(_, let d, let s): sender = s; direction = d
+                }
+                if let sender = sender, let attributed = lastMessageLabel.attributedText {
+                    let text = NSMutableAttributedString(attributedString: attributed)
+                    let prefix = NSRange(location: 0, length: min((sender as NSString).length, text.length))
+                    let identity = GroupNameAppearance.identity(account: account.stringValue, room: room.jid.stringValue, nickname: sender, jid: room.occupant(nickname: sender)?.jid?.bareJid.stringValue, isMe: direction == .outgoing)
+                    text.addAttributes(GroupNameAppearance.attributes(account: account.stringValue, identity: identity, traits: traitCollection), range: prefix)
+                    lastMessageLabel.attributedText = text
                 }
             }
         } else {

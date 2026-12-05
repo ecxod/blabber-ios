@@ -58,6 +58,8 @@ class MucChatOccupantsTableViewCell: UITableViewCell {
     }
     
     private var cancellables: Set<AnyCancellable> = [];
+    private var nameStyleAccount: String?
+    private var nameStyleIdentity: String?
     
     private var occupant: MucOccupant? {
         didSet {
@@ -84,13 +86,28 @@ class MucChatOccupantsTableViewCell: UITableViewCell {
     
     override func awakeFromNib() {
         super.awakeFromNib()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshNameStyle), name: GroupNameAppearance.changed, object: nil)
         // Initialization code
     }
     
     func set(occupant: MucOccupant, in room: Room) {
         self.occupant = occupant;
         self.avatarObj = occupant.avatar;
+        let identity = GroupNameAppearance.identity(account: room.account.stringValue, room: room.jid.stringValue, nickname: occupant.nickname, jid: occupant.jid?.bareJid.stringValue, isMe: occupant.nickname == room.nickname)
+        nameStyleAccount = room.account.stringValue
+        nameStyleIdentity = identity
+        GroupNameAppearance.apply(to: nicknameLabel, account: room.account.stringValue, identity: identity)
     }
+
+    @objc private func refreshNameStyle() {
+        guard let account = nameStyleAccount, let identity = nameStyleIdentity else { return }
+        GroupNameAppearance.apply(to: nicknameLabel, account: account, identity: identity)
+    }
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        refreshNameStyle()
+    }
+    deinit { NotificationCenter.default.removeObserver(self) }
 
 }
 

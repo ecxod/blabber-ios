@@ -30,7 +30,8 @@ class ChatSettingsViewController: UITableViewController {
             [SettingsEnum.sendMessageOnReturn, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption],
                 [SettingsEnum.media],
                 [.openpgpKeys],
-                [.microphonePermission, .cameraPermission]
+                [.microphonePermission, .cameraPermission],
+                [.appearance]
                 ];
         }();
 
@@ -66,6 +67,8 @@ class ChatSettingsViewController: UITableViewController {
             return NSLocalizedString("Attachments", comment: "section label")
         case 4:
             return NSLocalizedString("Microphone and camera permissions", comment: "section label")
+        case 5:
+            return NSLocalizedString("Appearance", comment: "section label")
         default:
             return nil;
         }
@@ -78,6 +81,12 @@ class ChatSettingsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .appearance:
+            let cell = UITableViewCell(style: .value1, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString("App appearance", comment: "app-only theme setting")
+            cell.detailTextLabel?.text = Settings.appearance.description
+            cell.accessoryType = .disclosureIndicator
+            return cell
         case .microphonePermission, .cameraPermission:
             let camera = setting == .cameraPermission
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
@@ -162,6 +171,10 @@ class ChatSettingsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true);
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .appearance:
+            let controller = TablePickerViewController<Appearance>(style: .grouped, message: NSLocalizedString("Only changes Blabber. Your iPhone's appearance stays unchanged.", comment: "app theme explanation"), options: [.auto, .light, .dark], value: Settings.appearance)
+            controller.sink(to: \.appearance, on: Settings)
+            navigationController?.pushViewController(controller, animated: true)
         case .openpgpKeys:
             navigationController?.pushViewController(OpenPGPKeysViewController(), animated: true);
         case .messageEncryption:
@@ -184,6 +197,7 @@ class ChatSettingsViewController: UITableViewController {
         case openpgpKeys
         case microphonePermission
         case cameraPermission
+        case appearance
     }
     
 }

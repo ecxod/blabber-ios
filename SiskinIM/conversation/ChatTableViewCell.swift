@@ -30,17 +30,8 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
     var id: Int = 0;
 
     override func layoutMessageContent(in bubble: UIView, views: [UIView], constraints: [NSLayoutConstraint]) {
-        if timestampView == nil { timestampView = UILabel() };
-        if stateView == nil { stateView = UILabel() };
-        timestampView?.font = UIFont.preferredFont(forTextStyle: .caption2);
-        stateView?.font = UIFont.preferredFont(forTextStyle: .caption2);
-        let footer = UIStackView(arrangedSubviews: [UIView(), timestampView!, stateView!]);
-        footer.axis = .horizontal;
-        footer.spacing = 4;
-        timestampView?.setContentCompressionResistancePriority(.required, for: .horizontal);
-        stateView?.setContentCompressionResistancePriority(.required, for: .horizontal);
+        let footer = makeMetadataFooter()
         var content: [UIView] = [];
-        if let nicknameView = nicknameView { content.append(nicknameView) };
         content.append(messageTextView);
         content.append(footer);
         let stack = UIStackView(arrangedSubviews: content);
@@ -64,7 +55,7 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
         let timestampWidth = timestampView?.intrinsicContentSize.width ?? 0;
         let stateWidth = stateView?.intrinsicContentSize.width ?? 0;
         let nicknameWidth = nicknameView?.isHidden == false ? (nicknameView?.intrinsicContentSize.width ?? 0) : 0;
-        let contentWidth = max(max(80, ceil(bounds.width) + 24), max(timestampWidth + stateWidth + 32, nicknameWidth + 24));
+        let contentWidth = max(max(80, ceil(bounds.width) + 24), timestampWidth + stateWidth + nicknameWidth + 40);
         return min(maximum, contentWidth);
     }
     

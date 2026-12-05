@@ -74,6 +74,8 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
     };
     
     private var cancellables: Set<AnyCancellable> = [];
+    private var nameStyleAccount: String?
+    private var nameStyleIdentity: String?
         
     func formatTimestamp(_ ts: Date) -> String {
         let flags: Set<Calendar.Component> = [.day, .year];
@@ -130,6 +132,38 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         nicknameView?.textColor = UIColor.secondaryLabel;
         nicknameView?.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: UIFont(descriptor: UIFont.preferredFont(forTextStyle: .footnote).fontDescriptor.withSymbolicTraits(.traitBold)!, size: 0));
         installMessageBubble();
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshNameStyle), name: GroupNameAppearance.changed, object: nil)
+    }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
+
+    @objc private func refreshNameStyle() {
+        guard let label = nicknameView, let account = nameStyleAccount, let identity = nameStyleIdentity else { return }
+        GroupNameAppearance.apply(to: label, account: account, identity: identity)
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        refreshNameStyle()
+    }
+
+    func makeMetadataFooter() -> UIStackView {
+        if nicknameView == nil { nicknameView = UILabel() }
+        if timestampView == nil { timestampView = UILabel() }
+        if stateView == nil { stateView = UILabel() }
+        nicknameView?.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11, weight: .semibold))
+        nicknameView?.numberOfLines = 1
+        nicknameView?.lineBreakMode = .byTruncatingTail
+        nicknameView?.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        timestampView?.font = .preferredFont(forTextStyle: .caption2)
+        stateView?.font = .preferredFont(forTextStyle: .caption2)
+        timestampView?.setContentCompressionResistancePriority(.required, for: .horizontal)
+        stateView?.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let footer = UIStackView(arrangedSubviews: [nicknameView!, UIView(), timestampView!, stateView!])
+        footer.axis = .horizontal
+        footer.alignment = .firstBaseline
+        footer.spacing = 4
+        return footer
     }
 
     private func installMessageBubble() {
@@ -315,8 +349,15 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
             self.tintColor = stateView?.tintColor;
         }
         
-        nicknameView?.isHidden = !item.sender.isGroupchat || outgoing || (nicknameView?.text?.isEmpty ?? true);
-        nicknameView?.textColor = BaseChatTableViewCell.metadataColor;
+        nicknameView?.isHidden = !item.sender.isGroupchat || (nicknameView?.text?.isEmpty ?? true);
+        nameStyleAccount = nil
+        nameStyleIdentity = nil
+        nicknameView?.backgroundColor = .clear
+        if item.sender.isGroupchat {
+            nameStyleAccount = item.conversation.account.stringValue
+            nameStyleIdentity = item.sender.nameStyleIdentity(in: item.conversation, outgoing: outgoing)
+            refreshNameStyle()
+        } else { nicknameView?.textColor = BaseChatTableViewCell.metadataColor }
         self.stateView?.textColor = item.state.isError && item.state.direction == .incoming ? UIColor.red : BaseChatTableViewCell.metadataColor;
         self.timestampView?.textColor = item.state.isError && item.state.direction == .incoming ? UIColor.red : BaseChatTableViewCell.metadataColor;
         setNeedsLayout();

@@ -1365,3 +1365,19 @@
 "Microphone" = "Mikrofon";
 "Camera" = "Kamera";
 "Open Settings" = "Einstellungen öffnen";
+
+/* Group name colors and app-only appearance */
+"My name colors" = "Meine Namensfarben";
+"Name color" = "Namensfarbe";
+"Name background" = "Hintergrund des Namens";
+"Automatic colors" = "Automatische Farben";
+"Name colors are stored on this device. Automatic colors stay consistent for each participant. Text and background always have at least 4.5:1 contrast; the other color is adjusted when necessary. These colors do not change the message bubble." = "Namensfarben werden auf diesem Gerät gespeichert. Automatische Farben bleiben pro Teilnehmer gleich. Schrift und Hintergrund haben immer mindestens 4,5:1 Kontrast; die Gegenfarbe wird bei Bedarf angepasst. Die Nachrichtenblase bleibt davon unberührt.";
+"App appearance" = "App-Darstellung";
+"Only changes Blabber. Your iPhone's appearance stays unchanged." = "Ändert nur Blabber. Die Darstellung deines iPhones bleibt unverändert.";
+"Choose color" = "Farbe auswählen";
+"Blue" = "Blau";
+"Green" = "Grün";
+"Orange" = "Orange";
+"Purple" = "Violett";
+"Black" = "Schwarz";
+"White" = "Weiß";
