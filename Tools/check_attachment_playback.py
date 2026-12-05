@@ -39,6 +39,7 @@ sources = [
     'SiskinIM/conversation/AttachmentMediaKind.swift',
     'SiskinIM/conversation/AttachmentPreviewLoader.swift',
     'SiskinIM/chat/VoiceRecordingState.swift',
+    'SiskinIM/chat/ConversationKeyboardTextView.swift',
     'SiskinIM/ui/BlabberIconStyle.swift',
 ]
 bundle = 'de.xmpp.siskin.attachment-smoke'

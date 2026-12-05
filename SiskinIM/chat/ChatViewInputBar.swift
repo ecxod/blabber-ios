@@ -67,7 +67,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         textStorage.addLayoutManager(layoutManager);
         layoutManager.addTextContainer(textContainer);
         
-        let view = UITextView(frame: .zero, textContainer: textContainer);
+        let view = ConversationKeyboardTextView(frame: .zero, textContainer: textContainer);
         view.isOpaque = false;
         view.backgroundColor = UIColor.secondarySystemBackground;
         view.translatesAutoresizingMaskIntoConstraints = false;

@@ -65,6 +65,18 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
         window.rootViewController = controller;
         self.window = window;
         window.makeKeyAndVisible();
+        let keyboard = ConversationKeyboardTextView()
+        keyboard.setConversation(account: "one@example.test", peer: "friend@example.test")
+        let firstContext = keyboard.textInputContextIdentifier
+        keyboard.setConversation(account: "one@example.test", peer: "other@example.test")
+        Self.check(keyboard.textInputContextIdentifier != firstContext, "Different chats need separate keyboard contexts")
+        keyboard.setConversation(account: "two@example.test", peer: "friend@example.test")
+        Self.check(keyboard.textInputContextIdentifier != firstContext, "Keyboard contexts must isolate accounts")
+        keyboard.setConversation(account: "one@example.test", peer: "friend@example.test")
+        let recreated = ConversationKeyboardTextView()
+        recreated.setConversation(account: "one@example.test", peer: "friend@example.test")
+        Self.check(keyboard.textInputContextIdentifier == firstContext && recreated.textInputContextIdentifier == firstContext, "Reopened chats must restore the same keyboard context")
+        Self.check(!(firstContext?.contains("example.test") ?? true), "Keyboard context must not expose JIDs")
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try OpenPGPChecks.run();

@@ -24,6 +24,10 @@ Chats settings show microphone and camera permission switches. A first grant
 uses Apple's native permission prompt. Existing granted/denied access opens
 Blabber's iOS settings; the switch always reflects actual system permission.
 
+Give every account/conversation its own stable, hashed native keyboard context.
+UIKit remembers the last chosen keyboard language/layout when switching between
+chats and reopening a chat; manual language switching remains available.
+
 Please test audio/video calls in both directions with Blabber Android and
 Conversations. The known dropped-candidate/audio-session paths are corrected;
 full device-to-device interoperability still needs this TestFlight check.
