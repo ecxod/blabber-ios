@@ -1350,3 +1350,18 @@
 "This OpenPGP message could not yet be verified or decrypted." = "This OpenPGP message could not yet be verified or decrypted.";
 "Without encryption" = "Without encryption";
 "PGP is unavailable: this contact has no public key in PEP. You can import the public key manually. This chat is now set to Without encryption; the message has not been sent." = "PGP is unavailable: this contact has no public key in PEP. You can import the public key manually. This chat is now set to Without encryption; the message has not been sent.";
+
+/* Call diagnostics and iOS device permissions */
+"Call diagnostics" = "Call diagnostics";
+"Send call diagnostics" = "Send call diagnostics";
+"Send diagnostic test" = "Send diagnostic test";
+"Diagnostic test queued" = "Diagnostic test queued";
+"Check project 47 on sentry.zp1.net for diagnosticTest. Delivery requires a network connection." = "Check project 47 on sentry.zp1.net for diagnosticTest. Delivery requires a network connection.";
+"Sends technical call states and error codes to our server sentry.zp1.net. No messages, contact addresses, keys, passwords, audio or video are included. Automatic screen and network recording are disabled. Crash reports remain available through TestFlight." = "Sends technical call states and error codes to our server sentry.zp1.net. No messages, contact addresses, keys, passwords, audio or video are included. Automatic screen and network recording are disabled. Crash reports remain available through TestFlight.";
+"Microphone and camera permissions" = "Microphone and camera permissions";
+"The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings." = "The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings.";
+"iOS permissions" = "iOS permissions";
+"Microphone and camera permissions are managed by iOS. Open Blabber's system settings to change them." = "Microphone and camera permissions are managed by iOS. Open Blabber's system settings to change them.";
+"Microphone" = "Microphone";
+"Camera" = "Camera";
+"Open Settings" = "Open Settings";

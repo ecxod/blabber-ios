@@ -20,6 +20,7 @@
 //
 
 import UIKit
+import AVFoundation
 
 class ChatSettingsViewController: UITableViewController {
 
@@ -28,9 +29,24 @@ class ChatSettingsViewController: UITableViewController {
             [SettingsEnum.recentsMessageLinesNo],
             [SettingsEnum.sendMessageOnReturn, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption],
                 [SettingsEnum.media],
-                [.openpgpKeys]
+                [.openpgpKeys],
+                [.microphonePermission, .cameraPermission]
                 ];
         }();
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshPermissions), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        tableView.reloadData()
+    }
+
+    @objc private func refreshPermissions() { tableView.reloadData() }
+
+    deinit { NotificationCenter.default.removeObserver(self) }
     
     override func numberOfSections(in tableView: UITableView) -> Int {
         return tree.count;
@@ -48,14 +64,32 @@ class ChatSettingsViewController: UITableViewController {
             return NSLocalizedString("Messages", comment: "section label")
         case 2:
             return NSLocalizedString("Attachments", comment: "section label")
+        case 4:
+            return NSLocalizedString("Microphone and camera permissions", comment: "section label")
         default:
             return nil;
         }
+    }
+
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        section == 4 ? NSLocalizedString("The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings.", comment: "permissions explanation") : nil
     }
     
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .microphonePermission, .cameraPermission:
+            let camera = setting == .cameraPermission
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString(camera ? "Camera" : "Microphone", comment: "permission label")
+            let toggle = UISwitch()
+            toggle.tag = camera ? 1 : 0
+            toggle.accessibilityIdentifier = camera ? "cameraPermission" : "microphonePermission"
+            toggle.isOn = AVCaptureDevice.authorizationStatus(for: camera ? .video : .audio) == .authorized
+            toggle.addTarget(self, action: #selector(permissionChanged(_:)), for: .valueChanged)
+            cell.accessoryView = toggle
+            cell.selectionStyle = .none
+            return cell
         case .recentsMessageLinesNo:
             let cell = tableView.dequeueReusableCell(withIdentifier: "RecentsMessageLinesNoTableViewCell", for: indexPath ) as! StepperTableViewCell;
             cell.bind({ cell in
@@ -103,6 +137,26 @@ class ChatSettingsViewController: UITableViewController {
             return cell;
         }
     }
+
+    @objc private func permissionChanged(_ sender: UISwitch) {
+        let media: AVMediaType = sender.tag == 1 ? .video : .audio
+        let status = AVCaptureDevice.authorizationStatus(for: media)
+        // Never display an app-local preference as if iOS had revoked access.
+        sender.isOn = status == .authorized
+        if status == .notDetermined {
+            sender.isEnabled = false
+            AVCaptureDevice.requestAccess(for: media) { [weak self] _ in
+                DispatchQueue.main.async { self?.tableView.reloadData() }
+            }
+        } else {
+            let alert = UIAlertController(title: NSLocalizedString("iOS permissions", comment: "alert title"), message: NSLocalizedString("Microphone and camera permissions are managed by iOS. Open Blabber's system settings to change them.", comment: "permissions explanation"), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("Open Settings", comment: "button"), style: .default) { _ in
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            })
+            alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button"), style: .cancel))
+            present(alert, animated: true)
+        }
+    }
     
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true);
@@ -128,6 +182,8 @@ class ChatSettingsViewController: UITableViewController {
         case messageEncryption
         case media
         case openpgpKeys
+        case microphonePermission
+        case cameraPermission
     }
     
 }

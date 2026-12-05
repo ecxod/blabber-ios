@@ -42,6 +42,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "main");
     
     func application(_ application: UIApplication, willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        CallDiagnostics.start()
         BGTaskScheduler.shared.register(forTaskWithIdentifier: backgroundRefreshTaskIdentifier, using: nil) { (task) in
             self.handleAppRefresh(task: task as! BGAppRefreshTask);
         }

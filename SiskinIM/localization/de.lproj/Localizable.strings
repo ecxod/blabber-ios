@@ -1350,3 +1350,18 @@
 "This OpenPGP message could not yet be verified or decrypted." = "Diese OpenPGP-Nachricht konnte noch nicht geprüft oder entschlüsselt werden.";
 "Without encryption" = "Ohne Verschlüsselung";
 "PGP is unavailable: this contact has no public key in PEP. You can import the public key manually. This chat is now set to Without encryption; the message has not been sent." = "PGP nicht möglich: Der Kontakt hat keinen öffentlichen Schlüssel im PEP. Du kannst ihn manuell importieren. Für diesen Chat ist jetzt „Ohne Verschlüsselung“ gewählt; die Nachricht wurde noch nicht gesendet.";
+
+/* Call diagnostics and iOS device permissions */
+"Call diagnostics" = "Anrufdiagnose";
+"Send call diagnostics" = "Anrufdiagnosen senden";
+"Send diagnostic test" = "Diagnose-Testmeldung senden";
+"Diagnostic test queued" = "Diagnose-Testmeldung vorgemerkt";
+"Check project 47 on sentry.zp1.net for diagnosticTest. Delivery requires a network connection." = "Die Testmeldung erscheint als diagnosticTest in Projekt 47 auf sentry.zp1.net. Für die Übertragung ist eine Netzwerkverbindung erforderlich.";
+"Sends technical call states and error codes to our server sentry.zp1.net. No messages, contact addresses, keys, passwords, audio or video are included. Automatic screen and network recording are disabled. Crash reports remain available through TestFlight." = "Sendet technische Anrufzustände und Fehlercodes an unseren Server sentry.zp1.net. Nachrichten, Kontaktadressen, Schlüssel, Passwörter sowie Audio- und Videoinhalte werden nicht übertragen. Automatische Bildschirm- und Netzwerkaufzeichnungen sind deaktiviert. Absturzberichte bleiben über TestFlight verfügbar.";
+"Microphone and camera permissions" = "Mikrofon- und Kamerafreigaben";
+"The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings." = "Die Schalter zeigen die tatsächlichen iOS-Freigaben. Den ersten Zugriff kannst du hier erlauben. Bestehende Freigaben änderst du in den iOS-Einstellungen der App.";
+"iOS permissions" = "iOS-Freigaben";
+"Microphone and camera permissions are managed by iOS. Open Blabber's system settings to change them." = "Mikrofon- und Kamerafreigaben werden von iOS verwaltet. Öffne die Systemeinstellungen von Blabber, um sie zu ändern.";
+"Microphone" = "Mikrofon";
+"Camera" = "Kamera";
+"Open Settings" = "Einstellungen öffnen";

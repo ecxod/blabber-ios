@@ -194,6 +194,12 @@ jobs:
           python3 Tools/check_attachment_playback.py 2>&1 | tee "$RUNNER_TEMP/attachment-playback.log"
       - name: Sign checksum-verified SDK packages with origin timestamps
         run: python3 Tools/sign_sdk_packages.py
+      - name: Resolve pinned packages and test native call diagnostic filtering
+        run: |
+          set -o pipefail
+          xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages" 2>&1 | tee "$RUNNER_TEMP/call-diagnostics.log"
+          python3 Tools/check_call_diagnostics.py 2>&1 | tee -a "$RUNNER_TEMP/call-diagnostics.log"
       - name: Archive app and both extensions
         run: |
           set -o pipefail
@@ -254,7 +260,7 @@ jobs:
             --notes-file "$GITHUB_WORKSPACE/Documentation/restructured/XMPP_de_iphone_release.txt"
       - name: Annotate archive or export errors
         if: failure()
-        run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log" "$RUNNER_TEMP/registration.log" "$RUNNER_TEMP/attachment-playback.log" "$RUNNER_TEMP/openpgp-native.log"
+        run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log" "$RUNNER_TEMP/registration.log" "$RUNNER_TEMP/attachment-playback.log" "$RUNNER_TEMP/openpgp-native.log" "$RUNNER_TEMP/call-diagnostics.log"
       - name: Save build logs
         if: always()
         uses: actions/upload-artifact@v7.0.2
@@ -266,6 +272,7 @@ jobs:
             ${{ runner.temp }}/registration.log
             ${{ runner.temp }}/attachment-playback.log
             ${{ runner.temp }}/openpgp-native.log
+            ${{ runner.temp }}/call-diagnostics.log
           if-no-files-found: ignore
       - name: Remove private signing material
         if: always()

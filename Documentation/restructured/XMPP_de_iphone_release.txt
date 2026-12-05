@@ -1,37 +1,29 @@
-Blabber: automatic OpenPGP and encryption controls beside the composer.
+Blabber: call diagnostics and iOS microphone/camera permissions.
 
-Fetch public keys from XMPP PEP and accept valid publications automatically.
-Sending and receiving no longer require a manual fingerprint comparison. New
-devices and new published keys are accepted without a confirmation step; an
-optional personal comparison is displayed separately and preserved in backups.
-Keys must still match their XMPP owner and signatures are verified by the app.
+Send a bounded technical call trace to our own GlitchTip instance at
+sentry.zp1.net, project 47. Diagnose CallKit actions, XMPP service discovery,
+accepted STUN/TURN counts, SDP phases, ICE states/candidate types, audio-session
+activation and audio byte counters. A report is also queued if connection setup
+has not completed after 30 seconds. No message bodies, JIDs, IP candidates,
+SDP, credentials, keys, audio or video enter these reports. A new event filter
+rebuilds reports from an allowlist and removes ambient user/request/UI context.
 
-Select OpenPGP, OMEMO or Without encryption beside the text input. If the peer
-has no PEP public key and no manually imported key, select Without encryption
-for this chat and show a short notice. Keep the draft unsent: the mode change
-does not automatically send it in plaintext. Network failures, unusable keys
-and deliberately deleted keys do not trigger this fallback. Import a public key
-directly from the selector to use OpenPGP even without a PEP publication.
+Settings > Call diagnostics can disable reporting or queue a synthetic test.
+Automatic network/UI/session tracking, session replay and SDK crash memory
+capture are disabled. Apple's existing TestFlight crash reports remain separate.
+The static Sentry SDK is pinned to 8.57.0 to retain iOS 13 compatibility; the
+current SDK major requires iOS 15. No administrative Sentry token is embedded.
 
-Public-key import previews the owner and fingerprint; importing a private key
-already includes its public part. Distinguish private keys on this iPhone from
-public-only keys. Tap a fingerprint to delete it. The active private key is
-protected; deleting other private keys requires typing DELETE and removes old
-local versions too. Back up private keys first. Deleted entries stay excluded
-until explicit reimport; published own-key metadata is updated when connected.
+Forward CallKit audio activation/deactivation to WebRTC and let CallKit control
+the audio session. Buffer early remote ICE candidates until the remote SDP is
+installed; keep local candidates until session initiation/acceptance is ready.
+Previously these candidates could be discarded during negotiation. Audio setup
+errors now return a failed call setup instead of terminating the app.
 
-Remove sender names from direct-chat and note bubbles; group bubbles keep them.
-A hamburger menu at the top right opens audio and video calls.
+Chats settings show microphone and camera permission switches. A first grant
+uses Apple's native permission prompt. Existing granted/denied access opens
+Blabber's iOS settings; the switch always reflects actual system permission.
 
-Protect attachment bytes with AES-GCM for OpenPGP as well as OMEMO. Preserve the
-mode selected at upload start for its message wrapper even if the composer mode
-changes during upload. Preserve the chosen cipher when retrying corrections.
-
-OpenPGP (OX, XEP-0373/0374) supports direct chats, notes and private non-anonymous
-groups. It differs from legacy XEP-0027 PGP used by Blabber Android 3.1.5; both
-ends need OX. Private keys remain in the main app Keychain, with password-protected
-key export and full key backups. Keep message history and media separately too.
-OX has no Forward Secrecy. No Proton or Tigase key service is used.
-
-Please test automatic first-contact exchange, imports/backups, group membership,
-the composer controls and media playback. Verify Siskin.ipa against SHA256SUMS.
+Please test audio/video calls in both directions with Blabber Android and
+Conversations. The known dropped-candidate/audio-session paths are corrected;
+full device-to-device interoperability still needs this TestFlight check.

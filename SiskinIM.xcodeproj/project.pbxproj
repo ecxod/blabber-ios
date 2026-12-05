@@ -285,6 +285,12 @@
 		CA0796FDDBD843A2A0C07CAB /* Share PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 28928A556B83442E831E4BD9 /* Share PrivacyInfo.xcprivacy */; };
 		7396BBCA05B3427397194AB0 /* NotificationService PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1C4174923CE42A4A2D3A49D /* NotificationService PrivacyInfo.xcprivacy */; };
 		5332089713EC4869950D38AC /* Shared PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D5FD3D60B9244673953B7BA8 /* Shared PrivacyInfo.xcprivacy */; };
+		CA11D1A62026120500000002 /* CallDiagnosticTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000001 /* CallDiagnosticTrace.swift */; };
+		CA11D1A62026120500000004 /* CallDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000003 /* CallDiagnostics.swift */; };
+		CA11D1A62026120500000006 /* DiagnosticsSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000005 /* DiagnosticsSettingsViewController.swift */; };
+		CA11D1A62026120500000010 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = CA11D1A62026120500000011 /* Sentry */; };
+		CA11D1A62026120500000008 /* CallCandidateBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000007 /* CallCandidateBuffer.swift */; };
+		CA11D1A62026120500000014 /* Sentry-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000013 /* Sentry-LICENSE.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -679,6 +685,11 @@
 		D5FD3D60B9244673953B7BA8 /* Shared PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/Shared/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 		A9B93A9DE0B04BB29EEB45FA /* OpenSSL PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/OpenSSL/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 		F76D1008619140F3953FF9CF /* WebRTC PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = Privacy/WebRTC/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
+		CA11D1A62026120500000001 /* CallDiagnosticTrace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/CallDiagnosticTrace.swift; sourceTree = "<group>"; };
+		CA11D1A62026120500000003 /* CallDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/CallDiagnostics.swift; sourceTree = "<group>"; };
+		CA11D1A62026120500000005 /* DiagnosticsSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/DiagnosticsSettingsViewController.swift; sourceTree = "<group>"; };
+		CA11D1A62026120500000007 /* CallCandidateBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/CallCandidateBuffer.swift; sourceTree = "<group>"; };
+		CA11D1A62026120500000013 /* Sentry-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = diagnostics/Sentry-LICENSE.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -715,6 +726,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA11D1A62026120500000010 /* Sentry in Frameworks */,
 				C137DEE734A72CEEBAADF622 /* BlabberOpenPGP.xcframework in Frameworks */,
 				FE1A34A7258CD3EE0058B86A /* WebRTC.xcframework in Frameworks */,
 				FE5079F01CD3CA91001A015C /* Security.framework in Frameworks */,
@@ -1160,6 +1172,11 @@
 				FEE49DD12426879400900BBB /* groupchat */,
 				FE4071E221E2603400F09B58 /* voip */,
 				FE86C4481F7BFF93009E3CB8 /* SiskinIM-Bridging-Header.h */,
+				CA11D1A62026120500000001 /* CallDiagnosticTrace.swift */,
+				CA11D1A62026120500000003 /* CallDiagnostics.swift */,
+				CA11D1A62026120500000005 /* DiagnosticsSettingsViewController.swift */,
+				CA11D1A62026120500000007 /* CallCandidateBuffer.swift */,
+				CA11D1A62026120500000013 /* Sentry-LICENSE.txt */,
 				FE94E5241CCBA74F00FAE755 /* AppDelegate.swift */,
 				FE94E52D1CCBA74F00FAE755 /* Assets.xcassets */,
 				FE94E5321CCBA74F00FAE755 /* Info.plist */,
@@ -1398,6 +1415,7 @@
 			);
 			name = "Siskin IM";
 			packageProductDependencies = (
+				CA11D1A62026120500000011 /* Sentry */,
 			);
 			productName = SiskinIM;
 			productReference = FE94E5211CCBA74F00FAE755 /* Siskin.app */;
@@ -1472,6 +1490,7 @@
 			);
 			mainGroup = FE94E5181CCBA74F00FAE755;
 			packageReferences = (
+				CA11D1A62026120500000012 /* sentry-cocoa */,
 				FEA5189D2661573F00523EF2 /* XCRemoteSwiftPackageReference "tigase-sqlite3.swift" */,
 				FEA518C0266165A100523EF2 /* XCRemoteSwiftPackageReference "tigase-logging.swift" */,
 				FE392E01289AF3B4006AA914 /* XCRemoteSwiftPackageReference "MartinOMEMO" */,
@@ -1520,6 +1539,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9C2480EF1CAF94B931C075F9 /* OpenPGP-Licenses.txt in Resources */,
+				CA11D1A62026120500000014 /* Sentry-LICENSE.txt in Resources */,
 				464D169DA8F24CB7B46E8D43 /* MainApp PrivacyInfo.xcprivacy in Resources */,
 				FEE2D19126866503007AEE74 /* db-schema-13.sql in Resources */,
 				FEE2D18C268664FF007AEE74 /* db-schema-2.sql in Resources */,
@@ -1780,6 +1800,10 @@
 				FE507A151CDB7B3B001A015C /* ChatsListTableViewCell.swift in Sources */,
 				FE9EA16B23BF9DB2008C401A /* ChatAttachementsCellView.swift in Sources */,
 				FEF19F102348A046005CFE9A /* PresenceRosterEventHandler.swift in Sources */,
+				CA11D1A62026120500000002 /* CallDiagnosticTrace.swift in Sources */,
+				CA11D1A62026120500000004 /* CallDiagnostics.swift in Sources */,
+				CA11D1A62026120500000006 /* DiagnosticsSettingsViewController.swift in Sources */,
+				CA11D1A62026120500000008 /* CallCandidateBuffer.swift in Sources */,
 				FE94E5251CCBA74F00FAE755 /* AppDelegate.swift in Sources */,
 				FEF80DB21CDBBBFE005645A7 /* AccountSettingsViewController.swift in Sources */,
 				FEDE00A8266BE4740019CC1C /* NotificationManager.swift in Sources */,
@@ -2530,6 +2554,11 @@
 				minimumVersion = 1.0.0;
 			};
 		};
+		CA11D1A62026120500000012 /* sentry-cocoa */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa.git";
+			requirement = { kind = exactVersion; version = 8.57.0; };
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -2547,6 +2576,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FEA518C0266165A100523EF2 /* XCRemoteSwiftPackageReference "tigase-logging.swift" */;
 			productName = TigaseLogging;
+		};
+		CA11D1A62026120500000011 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA11D1A62026120500000012 /* sentry-cocoa */;
+			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

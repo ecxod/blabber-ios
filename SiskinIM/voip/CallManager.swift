@@ -90,6 +90,10 @@ class CallManager: NSObject, CXProviderDelegate {
         pushRegistry = PKPushRegistry(queue: nil);
         super.init();
         provider.setDelegate(self, queue: nil);
+        #if !targetEnvironment(simulator)
+        RTCAudioSession.sharedInstance().useManualAudio = true
+        RTCAudioSession.sharedInstance().isAudioEnabled = false
+        #endif
         
         pushRegistry.delegate = self;
         pushRegistry.desiredPushTypes = [.voIP];
@@ -196,6 +200,18 @@ class CallManager: NSObject, CXProviderDelegate {
         }
     }
     
+    func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+        RTCAudioSession.sharedInstance().audioSessionDidActivate(audioSession)
+        RTCAudioSession.sharedInstance().isAudioEnabled = true
+        for call in activeCalls.compactMap({ $0 as? Call }) { call.diagnostics.record(.audioActivated) }
+    }
+
+    func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+        RTCAudioSession.sharedInstance().isAudioEnabled = false
+        RTCAudioSession.sharedInstance().audioSessionDidDeactivate(audioSession)
+        for call in activeCalls.compactMap({ $0 as? Call }) { call.diagnostics.record(.audioDeactivated) }
+    }
+
     func providerDidReset(_ provider: CXProvider) {
         self.logger.debug("provider did reset!");
     }
@@ -208,11 +224,16 @@ class CallManager: NSObject, CXProviderDelegate {
             return;
         }
         
+        (call as? Call)?.diagnostics.record(.callkitStart)
         call.start(completionHandler: { result in
             switch result {
             case .success(_):
                 action.fulfill(withDateStarted: Date());
-            case .failure(_):
+            case .failure(let error):
+                if let call = call as? Call {
+                    call.diagnostics.record(.callkitStart, code: (error as NSError).code)
+                    CallDiagnostics.report(.callkitStart, trace: call.diagnostics)
+                }
                 action.fail();
                 self.callEnded(call);
                 call.reset();
@@ -236,11 +257,16 @@ class CallManager: NSObject, CXProviderDelegate {
                 }
                 self.accountConnected = nil;
                 
+                (call as? Call)?.diagnostics.record(.callkitAnswer)
                 call.accept(offerMedia: call.media, completionHandler: { result in
                     switch result {
                     case .success(_):
                         action.fulfill();
                     case .failure(let error):
+                        if let call = call as? Call {
+                            call.diagnostics.record(.callkitAnswer, code: (error as NSError).code)
+                            CallDiagnostics.report(.callkitAnswer, trace: call.diagnostics)
+                        }
                         self.callEnded(call);
                         action.fail();
                     }
@@ -283,6 +309,10 @@ class CallManager: NSObject, CXProviderDelegate {
     
     func provider(_ provider: CXProvider, timedOutPerforming action: CXAction) {
         self.logger.debug("operation timed out! for: \(action.uuid)");
+        if let call = (action as? CXCallAction).flatMap({ activeCallsByUuid[$0.callUUID] }) as? Call {
+            call.diagnostics.record(.callkitTimeout)
+            CallDiagnostics.report(.callkitTimeout, trace: call.diagnostics)
+        }
     }
     
     static func showCallController(completionHandler: (VideoCallController)->Void) {
@@ -432,6 +462,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                 guard let that = self else {
                     return;
                 }
+                that.diagnostics.record(.sessionState, code: state == .accepted ? 1 : (state == .terminated ? 2 : 0))
                 switch state {
                 case .accepted:
                     switch that.direction {
@@ -451,7 +482,10 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
 
     private var establishingSessions: [JingleManager.Session] = [];
     
-    private var localCandidates: [RTCIceCandidate] = [];
+    private var localCandidates = CallCandidateBuffer<RTCIceCandidate>()
+    private var localCandidatesReady = false
+    private var pendingRemoteCandidates = CallCandidateBuffer<(Jingle.Transport.ICEUDPTransport.Candidate, String)>()
+    let diagnostics: CallDiagnosticTrace
     
     private(set) var localVideoSource: RTCVideoSource?;
     private(set) var localVideoTrack: RTCVideoTrack?;
@@ -477,6 +511,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
         self.sid = sid;
         self.media = media;
         self.direction = direction;
+        self.diagnostics = CallDiagnosticTrace(incoming: direction == .incoming, video: media.contains(.video))
     }
     
     func isEqual(_ call: CallBase) -> Bool {
@@ -532,6 +567,9 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     
     func reset() {
          DispatchQueue.main.async {
+             if self.state == .connecting { CallDiagnostics.report(.endedBeforeConnected, trace: self.diagnostics) }
+             self.diagnostics.record(.ended)
+             if self.state == .connected { self.reportConnectionSnapshot() }
              self.currentConnection?.close();
              self.currentConnection = nil;
              if self.localCapturer != nil {
@@ -656,9 +694,9 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                                             }
                                             self.establishingSessions.removeAll();
                                             self.session = session;
-                                            self.state = .connecting;
+                                            self.changeState(.connecting);
                                             self.connectRemoteSDPPublishers(session: session);
-                                            self.sendLocalCandidates();
+                                            self.enableLocalCandidates();
                                         case .terminated:
                                             if let idx = self.establishingSessions.firstIndex(where: { $0.account == session.account && $0.jid == session.jid && $0.sid == session.sid }) {
                                                 self.establishingSessions.remove(at: idx);
@@ -697,6 +735,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                 }
                 self.connectRemoteSDPPublishers(session: session);
                 _ = session.initiate(contents: sdp.contents, bundle: sdp.bundle);
+                self.enableLocalCandidates()
             case .failure(_):
                 self.reset();
             }
@@ -710,6 +749,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     static let VALID_SERVICE_TYPES = ["stun", "stuns", "turn", "turns"];
     
     func initiateWebRTC(offerMedia media: [Media], completionHandler: @escaping (Result<Void,Error>)->Void) {
+        diagnostics.record(.discoveryStarted)
         if let module: ExternalServiceDiscoveryModule = XmppService.instance.getClient(for: self.account)?.module(.externalServiceDiscovery), module.isAvailable {
             module.discover(from: nil, type: nil, completionHandler: { result in
                 switch result {
@@ -720,12 +760,20 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                             servers.append(server);
                         }
                     }
+                    self.diagnostics.record(.discoveryComplete, count: services.count)
+                    self.diagnostics.record(.stunServers, count: servers.filter { $0.urlStrings.contains { $0.hasPrefix("stun:") || $0.hasPrefix("stuns:") } }.count)
+                    self.diagnostics.record(.turnServers, count: servers.filter { $0.urlStrings.contains { $0.hasPrefix("turn:") || $0.hasPrefix("turns:") } }.count)
+                    if servers.isEmpty { CallDiagnostics.report(.noIceServers, trace: self.diagnostics) }
                     self.initiateWebRTC(iceServers: servers, offerMedia: media, completionHandler: completionHandler);
-                case .failure(_):
+                case .failure(let error):
+                    self.diagnostics.record(.discoveryFailed, code: (error as NSError).code)
+                    CallDiagnostics.report(.discoveryFailed, trace: self.diagnostics)
                     self.initiateWebRTC(iceServers: [], offerMedia: media, completionHandler: completionHandler);
                 }
             })
         } else {
+            diagnostics.record(.discoveryUnavailable)
+            CallDiagnostics.report(.noIceServers, trace: diagnostics)
             initiateWebRTC(iceServers: [], offerMedia: media, completionHandler: completionHandler);
         }
     }
@@ -738,6 +786,8 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     
     private func initiateWebRTC(iceServers: [RTCIceServer], offerMedia media: [Media], completionHandler: @escaping (Result<Void,Error>)->Void) {
         self.currentConnection = VideoCallController.initiatePeerConnection(iceServers: iceServers, withDelegate: self);
+        diagnostics.record(.peerCreated, code: currentConnection == nil ? 0 : 1)
+        diagnostics.record(.microphonePermission, code: AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
         if self.currentConnection != nil {
             if media.contains(.audio) {
                 let avsession = AVAudioSession.sharedInstance()
@@ -746,7 +796,12 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                     try avsession.setPreferredIOBufferDuration(0.005)
                     //try avsession.setPreferredSampleRate(4_410)
                 } catch {
-                    fatalError(error.localizedDescription)
+                    diagnostics.record(.audioActivated, code: (error as NSError).code)
+                    CallDiagnostics.report(.audioConfiguration, trace: diagnostics)
+                    currentConnection?.close()
+                    currentConnection = nil
+                    completionHandler(.failure(error))
+                    return
                 }
 
                 self.localAudioTrack = VideoCallController.peerConnectionFactory.audioTrack(withTrackId: "audio-" + UUID().uuidString);
@@ -797,6 +852,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                 completionHandler(.success(Void()));
             }
         } else {
+            CallDiagnostics.report(.peerCreation, trace: diagnostics)
             completionHandler(.failure(ErrorCondition.internal_server_error));
         }
     }
@@ -846,8 +902,12 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
         remoteSessionSemaphore.wait();
             
         if case let .transportAdd(candidate, contentName) = action {
-            if let idx = remoteSessionDescription?.contents.firstIndex(where: { $0.name == contentName }) {
-                peerConnection.add(RTCIceCandidate(sdp: candidate.toSDP(), sdpMLineIndex: Int32(idx), sdpMid: contentName));
+            diagnostics.record(.remoteCandidate)
+            if remoteSessionDescription == nil {
+                pendingRemoteCandidates.append((candidate, contentName))
+                diagnostics.record(.remoteCandidateQueued, count: pendingRemoteCandidates.count)
+            } else {
+                addJingleCandidate(candidate, contentName: contentName, peerConnection: peerConnection)
             }
             remoteSessionSemaphore.signal();
             return;
@@ -865,6 +925,8 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
             self.remoteSessionSemaphore.signal();
             switch result {
             case .failure(let error):
+                self.diagnostics.record(.remoteDescription, code: (error as NSError).code)
+                CallDiagnostics.report(.remoteDescription, trace: self.diagnostics)
                 self.logger.error("error setting remote description: \(error)");
                 self.reset();
             case .success(let localSDP):
@@ -879,9 +941,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                         }
                     } else {
                         _ = session.accept(contents: sdp.contents, bundle: sdp.bundle)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: {
-                            self.sendLocalCandidates();
-                        })
+                        self.enableLocalCandidates()
                     }
                 }
                 break;
@@ -913,6 +973,10 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
         peerConnection.setRemoteDescription(RTCSessionDescription(type: self.direction == .incoming ? .offer : .answer, sdp: remoteDescription.toString(withSid: self.webrtcSid!, localRole: session.role, direction: .incoming)), completionHandler: { err in
             guard let error = err else {
                 self.remoteSessionDescription = remoteDescription;
+                self.diagnostics.record(.remoteDescription)
+                for (candidate, contentName) in self.pendingRemoteCandidates.drain(ready: true) {
+                    self.addJingleCandidate(candidate, contentName: contentName, peerConnection: peerConnection)
+                }
                 if peerConnection.signalingState == .haveRemoteOffer {
                     self.generateAnswerAndSet(peerConnection: peerConnection, creatorProvider: session.contentCreator(of:), localRole: session.role, completionHandler: { result in
                         switch result {
@@ -933,22 +997,28 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     
     private func generateOfferAndSet(peerConnection: RTCPeerConnection, creatorProvider: @escaping (String)->Jingle.Content.Creator, localRole: Jingle.Content.Creator, completionHandler: @escaping (Result<SDP,Error>)->Void) {
         logger.debug("\(self), generating offer");
+        diagnostics.record(.localOffer)
         peerConnection.offer(for: VideoCallController.defaultCallConstraints, completionHandler: { sdpOffer, err in
             guard let error = err else {
                 self.setLocalDescription(peerConnection: peerConnection, sdp: sdpOffer!, creatorProvider: creatorProvider, localRole: localRole, completionHandler: completionHandler);
                 return;
             }
+            self.diagnostics.record(.localOffer, code: (error as NSError).code)
+            CallDiagnostics.report(.offer, trace: self.diagnostics)
             completionHandler(.failure(error));
         });
     };
         
     private func generateAnswerAndSet(peerConnection: RTCPeerConnection, creatorProvider: @escaping (String)->Jingle.Content.Creator, localRole: Jingle.Content.Creator, completionHandler: @escaping (Result<SDP,Error>)->Void) {
         logger.debug("\(self), generating answer");
+        diagnostics.record(.localAnswer)
         peerConnection.answer(for: VideoCallController.defaultCallConstraints, completionHandler: { sdpAnswer, err in
             guard let error = err else {
                 self.setLocalDescription(peerConnection: peerConnection, sdp: sdpAnswer!, creatorProvider: creatorProvider, localRole: localRole, completionHandler: completionHandler);
                 return;
             }
+            self.diagnostics.record(.localAnswer, code: (error as NSError).code)
+            CallDiagnostics.report(.answer, trace: self.diagnostics)
             completionHandler(.failure(error));
         });
     }
@@ -963,16 +1033,57 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                     return;
                 }
                 self.localSessionDescription = sdp;
+                self.diagnostics.record(.localDescription)
                 completionHandler(.success(sdp));
                 return;
             }
+            self.diagnostics.record(.localDescription, code: (error as NSError).code)
+            CallDiagnostics.report(.localDescription, trace: self.diagnostics)
             completionHandler(.failure(error));
         });
     }
     
     func changeState(_ state: State) {
         self.state = state;
+        let stage: CallDiagnosticTrace.Stage
+        switch state {
+        case .new: stage = .created
+        case .ringing: stage = .ringing
+        case .connecting: stage = .connecting
+        case .connected: stage = .connected
+        case .ended: stage = .ended
+        }
+        diagnostics.record(stage)
+        if state == .connecting {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+                guard let self = self, self.state == .connecting else { return }
+                CallDiagnostics.report(.connectionTimeout, trace: self.diagnostics)
+            }
+        }
+        if state == .connected {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                guard let self = self, self.state == .connected else { return }
+                self.reportConnectionSnapshot()
+            }
+        }
         self.delegate?.callStateChanged(self);
+    }
+
+    private func reportConnectionSnapshot() {
+        diagnostics.record(.audioTrackEnabled, code: localAudioTrack?.isEnabled == true ? 1 : 0)
+        guard let connection = currentConnection else { return }
+        connection.statistics { report in
+            for value in report.statistics.values {
+                guard (value.values["kind"] as? String ?? value.values["mediaType"] as? String) == "audio" else { continue }
+                if value.type == "outbound-rtp", let bytes = value.values["bytesSent"] as? NSNumber {
+                    self.diagnostics.record(.audioBytesSent, count: bytes.intValue)
+                }
+                if value.type == "inbound-rtp", let bytes = value.values["bytesReceived"] as? NSNumber {
+                    self.diagnostics.record(.audioBytesReceived, count: bytes.intValue)
+                }
+            }
+            CallDiagnostics.report(.connectionSnapshot, trace: self.diagnostics)
+        }
     }
     
     func switchCameraDevice() {
@@ -1087,6 +1198,7 @@ extension CallManager: PKPushRegistryDelegate {
 extension Call: RTCPeerConnectionDelegate {
     
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {
+        diagnostics.record(.signalingState, code: stateChanged.rawValue)
         self.logger.debug("\(self), signaling state: \(stateChanged.rawValue)");
     }
         
@@ -1101,11 +1213,14 @@ extension Call: RTCPeerConnectionDelegate {
     }
         
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState) {
+        diagnostics.record(.iceState, code: newState.rawValue)
         switch newState {
+        case .failed:
+            CallDiagnostics.report(.iceFailed, trace: diagnostics)
         case .disconnected:
             break;
             //self.reset();
-        case .connected:
+        case .connected, .completed:
             DispatchQueue.main.async {
                 self.changeState(.connected);
             }
@@ -1115,23 +1230,56 @@ extension Call: RTCPeerConnectionDelegate {
     }
         
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {
+        diagnostics.record(.gatheringState, code: newState.rawValue)
     }
         
     func peerConnection(_ peerConnection: RTCPeerConnection, didGenerate candidate: RTCIceCandidate) {
+        diagnostics.record(.localCandidate)
+        // Inspect only the standardized candidate type; never retain its address.
+        let parts = candidate.sdp.split(separator: " ")
+        if let index = parts.firstIndex(of: "typ"), index + 1 < parts.count {
+            switch parts[index + 1] {
+            case "relay": diagnostics.record(.localRelayCandidate)
+            case "srflx": diagnostics.record(.localReflexiveCandidate)
+            case "host": diagnostics.record(.localHostCandidate)
+            default: break
+            }
+        }
         JingleManager.instance.dispatcher.async {
             self.localCandidates.append(candidate);
             self.sendLocalCandidates();
         }
     }
         
+    private func enableLocalCandidates() {
+        JingleManager.instance.dispatcher.async {
+            self.localCandidatesReady = true
+            self.sendLocalCandidates()
+        }
+    }
+
     private func sendLocalCandidates() {
-        guard let session = self.session else {
-            return;
+        JingleManager.instance.dispatcher.async {
+            guard self.localCandidatesReady, self.localSessionDescription != nil,
+                  let session = self.session else { return }
+            for candidate in self.localCandidates.drain(ready: true) {
+                self.sendLocalCandidate(candidate, session: session)
+            }
         }
-        for candidate in localCandidates {
-            self.sendLocalCandidate(candidate, session: session);
+    }
+
+    private func addJingleCandidate(_ candidate: Jingle.Transport.ICEUDPTransport.Candidate,
+                                    contentName: String, peerConnection: RTCPeerConnection) {
+        guard let idx = remoteSessionDescription?.contents.firstIndex(where: { $0.name == contentName }) else {
+            CallDiagnostics.report(.candidateRejected, trace: diagnostics)
+            return
         }
-        self.localCandidates = [];
+        peerConnection.add(RTCIceCandidate(sdp: candidate.toSDP(), sdpMLineIndex: Int32(idx), sdpMid: contentName)) { error in
+            if let error = error {
+                self.diagnostics.record(.remoteCandidate, code: (error as NSError).code)
+                CallDiagnostics.report(.candidateRejected, trace: self.diagnostics)
+            }
+        }
     }
         
     private func sendLocalCandidate(_ candidate: RTCIceCandidate, session: JingleManager.Session) {
@@ -1165,6 +1313,7 @@ extension Call: RTCPeerConnectionDelegate {
     }
 
     func peerConnection(_ peerConnection: RTCPeerConnection, didAdd rtpReceiver: RTCRtpReceiver, streams mediaStreams: [RTCMediaStream]) {
+        diagnostics.record(rtpReceiver.track is RTCAudioTrack ? .remoteAudioTrack : .remoteVideoTrack)
         logger.debug("\(self), added receiver: \(rtpReceiver.receiverId)");
         if let track = rtpReceiver.track as? RTCVideoTrack, let stream = mediaStreams.first {
             let mid = peerConnection.transceivers.first(where: { $0.receiver.receiverId == rtpReceiver.receiverId })?.mid;
