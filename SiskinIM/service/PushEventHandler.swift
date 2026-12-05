@@ -99,11 +99,17 @@ open class PushEventHandler: XmppServiceExtension {
         DBChatStore.instance.conversationsEventsPublisher.sink(receiveValue: { [weak self] event in
             switch event {
             case .destroyed(let conversation):
-                self?.conversationDestroyed(conversation);
+                self?.conversationChanged(conversation);
             case .created(let conversation):
-                break;
+                self?.conversationChanged(conversation);
             }
         }).store(in: &cancellables);
+        Settings.$groupNotifications.removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
+            .sink(receiveValue: { [weak self] _ in
+                for account in AccountManager.getAccounts() {
+                    self?.updateAccountPushSettings(for: account);
+                }
+            }).store(in: &cancellables);
     }
             
     func updatePushRegistration(for client: XMPPClient, features: [String], shouldEnable: Bool) {
@@ -151,22 +157,16 @@ open class PushEventHandler: XmppServiceExtension {
         }
     }
     
-    private func conversationDestroyed(_ c: Conversation) {
+    private func conversationChanged(_ c: Conversation) {
         switch c {
         case is Chat:
             // nothing to do for now...
             break;
         case let room as Room:
-            guard room.options.notifications != .none else {
-                return;
-            }
             DispatchQueue.global(qos: .background).async {
                 self.updateAccountPushSettings(for: room.account);
             }
         case let channel as Channel:
-            guard channel.options.notifications != .none else {
-                return;
-            }
             DispatchQueue.global(qos: .background).async {
                 self.updateAccountPushSettings(for: channel.account);
             }
@@ -176,11 +176,11 @@ open class PushEventHandler: XmppServiceExtension {
     }
     
     func updateAccountPushSettings(for account: BareJID) {
-        guard AccountSettings.pushHash(for: account) != 0 else {
-            return;
-        }
         if let client = XmppService.instance.getClient(for: account), client.state == .connected(), let pushModule = client.module(.push) as? SiskinPushNotificationsModule, let pushSettings = pushModule.pushSettings {
             pushModule.reenable(pushSettings: pushSettings, completionHandler: { result in
+                if case .failure = result {
+                    AccountSettings.pushHash(for: account, value: 0);
+                }
                 self.logger.debug("updating account push settings finished for account: \(client.userBareJid)");
             })
         } else {

@@ -31,26 +31,8 @@ class SiskinPushNotificationsModuleProvider: SiskinPushNotificationsModuleProvid
     }
     
     func groupchatFilterRules(for context: Context) -> [TigasePushNotificationsModule.GroupchatFilter.Rule] {
-        return DBChatStore.instance.conversations(for: context.userBareJid).filter({ (c) -> Bool in
-            switch c {
-            case let channel as Channel:
-                switch channel.options.notifications {
-                case .none:
-                    return false;
-                case .always, .mention:
-                    return true;
-                }
-            case let room as Room:
-                switch room.options.notifications {
-                case .none:
-                    return false;
-                case .always, .mention:
-                    return true;
-                }
-            default:
-                break;
-            }
-            return false;
+        return DBChatStore.instance.conversations(for: context.userBareJid).filter({ conversation in
+            return conversation is Channel || conversation is Room;
         }).sorted(by: { (r1, r2) -> Bool in
             return r1.jid.stringValue.compare(r2.jid.stringValue) == .orderedAscending;
         }).map({ (c) -> TigasePushNotificationsModule.GroupchatFilter.Rule in

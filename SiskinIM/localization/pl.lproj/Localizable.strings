@@ -1135,3 +1135,24 @@
 
 /* Search field placeholder */
 "Search" = "Szukaj";
+
+/* Group notifications */
+"Group notifications" = "Powiadomienia z grup";
+
+/* Group notifications */
+"Groups" = "Grupy";
+
+/* Group notifications */
+"All messages" = "Wszystkie wiadomości";
+
+/* Group notifications */
+"Only mentions" = "Tylko wzmianki";
+
+/* Group notifications */
+"Off" = "Wyłączone";
+
+/* Group notifications */
+"Use app setting" = "Użyj ustawienia aplikacji";
+
+/* Group notifications */
+"Default for group chats. Individual group settings take precedence. Direct messages are unaffected." = "Domyślne ustawienie dla grup. Indywidualne ustawienia grup mają pierwszeństwo. Nie wpływa to na wiadomości bezpośrednie.";

@@ -106,3 +106,54 @@ and delivery adapter for UnifiedPush or FCM. The existing ``notify.xmpp.de``
 UnifiedPush service is a candidate for that separate integration. Its Android
 distributor and app-side support must also be configured and tested. The Apple
 key is not an Android credential.
+
+
+Group push on muc.xmpp.de
+------------------------
+
+``prosody/mod_muc_offline_delivery.lua`` implements the room registration
+extension used by Siskin/Blabber, based on Prosody community module version 7,
+revision ``4abb33a15897`` (MIT). Its source rock was downloaded from
+https://modules.prosody.im/rocks/mod_muc_offline_delivery-7-1.src.rock with SHA256
+``1e742359fe7c989f35435dc44ac33f31c4a0007a489626480810dc520a141489``.
+The protocol namespace containing ``tigase.org`` is an XML identifier; delivery
+remains on our MUC/account server and ``push.xmpp.de`` before APNs.
+
+Enable ``muc_offline_delivery`` only under the ``muc.xmpp.de`` MUC component.
+``muc_offline_delivery_default = true`` enables absent members with a reserved
+nickname unless they explicitly opted out. Local registration handlers update
+preferences without changing the nickname and return the stored setting. They
+retain private-room membership restrictions, reject banned users and nick
+conflicts, and allow local users to register in public rooms without relaxing
+Prosody's global ``allow_unaffiliated_register`` option. Self-echoes are ignored.
+No reload of the MUC core or disconnect of existing room occupants is needed.
+
+The account push filters treat rooms explicitly listed in the app's group rules
+as known, independently of the contact roster. Muted rules still block; unknown
+rooms and unknown direct senders retain the unknown-contact filter. Mentions
+recognize XEP-0372 references (including percent-encoded nicknames), with an
+``@nickname`` text fallback for older unencrypted clients without reference
+metadata. The app emits reference metadata for group mentions before OMEMO
+encryption; message bodies stay encrypted.
+
+Load/update the reviewed plugins using ``prosodyctl check config`` and the admin
+shell's ``config reload`` / ``module load`` or ``module reload`` for
+``muc_offline_delivery`` on ``muc.xmpp.de`` and ``cloud_notify_filters`` on
+``xmpp.de``. Keep configuration/plugin backups under ``/var/backups/xmpp-push``.
+The already reviewed host was updated without restarting the account service.
+
+Offline module checks (no network)::
+
+    lua5.4 tests/muc_offline_delivery_probe.lua prosody/mod_muc_offline_delivery.lua prosody/mod_cloud_notify_filters.lua
+
+The workflow runs the same checks from the repository root.
+``tests/live_muc_probe.py`` is a root-only obsi integration test. It creates two
+disposable accounts and a room, verifies registration on/off/on with the same
+nickname, enables encrypted push with the unknown-contact filter and a
+mentions-only rule, and disconnects the recipient. Ordinary text must not queue
+a notification; a targeted room-nickname reference must reach our private
+outbox. The probe authenticates/decrypts that synthetic notification and checks
+group identity, nickname and mutable-content metadata. It uses only an invalid
+APNs token and cleans up the room, accounts and push registration. Both this
+probe and the existing direct-message/VoIP probe passed on obsi. Actual alerts
+on a physical iPhone still need testing with its real token.

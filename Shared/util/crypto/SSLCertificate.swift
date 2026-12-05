@@ -35,18 +35,15 @@ open class SSLCertificate {
     }
     
     open func derCertificateData() -> Data? {
-        var buf: UnsafeMutablePointer<UInt8>? = nil;
-        
-        let len = i2d_X509(self.ref, &buf);
-        guard len >= 0 else {
-            return nil;
-        }
-        
-        defer {
-            X509_free(OpaquePointer.init(buf));
-        }
-        
-        return Data(bytes: UnsafeRawPointer(buf!), count: Int(len));
+        // Supply Swift-owned storage: i2d_X509 advances the cursor, while the
+        // original buffer must be released with its matching allocator.
+        let length = i2d_X509(self.ref, nil);
+        guard length > 0 else { return nil };
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: Int(length));
+        defer { buffer.deallocate() };
+        var cursor: UnsafeMutablePointer<UInt8>? = buffer;
+        guard i2d_X509(self.ref, &cursor) == length else { return nil };
+        return Data(bytes: buffer, count: Int(length));
     }
     
     open func secCertificate() -> SecCertificate? {

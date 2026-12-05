@@ -36,6 +36,8 @@ class ChannelSettingsViewController: UITableViewController {
     private var cancellables: Set<AnyCancellable> = [];
     
     override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated);
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
         channel.displayNamePublisher.map({ $0 }).assign(to: \.text, on: channelNameField!).store(in: &cancellables);
         channelAvatarView.layer.cornerRadius = channelAvatarView.frame.width / 2;
         channelAvatarView.layer.masksToBounds = true;
@@ -119,11 +121,14 @@ class ChannelSettingsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true);
         
         if indexPath.section == 1 && indexPath.row == 0 {
-            let controller = TablePickerViewController<ConversationNotification>(options: [.always, .mention, .none], value: channel.options.notifications, labelFn: ChannelSettingsViewController.labelFor(conversationNotification: ));
+            let controller = TablePickerViewController<ConversationNotification?>(
+                    options: [nil, .some(.always), .some(.mention), .some(.none)],
+                    value: channel.options.notificationOverride,
+                    labelFn: NotificationSettingsViewController.labelForGroupOverride);
 
             controller.sink(receiveValue: { [weak self] value in
                 self?.channel.updateOptions({ options in
-                    options.notifications = value;
+                    options.notificationOverride = value;
                 }, completionHandler: {
                     if let account = self?.channel.account, let pushModule = self?.channel.context?.module(.push) as? SiskinPushNotificationsModule, let pushSettings = pushModule.pushSettings {
                         pushModule.reenable(pushSettings: pushSettings, completionHandler: { result in

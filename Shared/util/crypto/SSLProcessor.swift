@@ -298,13 +298,7 @@ open class SSLProcessor: ConnectorBase.NetworkProcessor, SSLNetworkProcessor {
 
             switch certificateValidation {
             case .default:
-                let policy = SecPolicyCreateSSL(false, serverName as CFString?);
-                var result = SecTrustResultType.invalid;
-                SecTrustSetPolicies(trust, policy);
-                _ = SecTrustEvaluateWithError(trust, nil);
-                SecTrustGetTrustResult(trust, &result);
-                logger.debug("certificate validation result: \(result.name)");
-                guard result == .proceed || result == .unspecified else {
+                guard TLSServerTrust.evaluate(trust, hostname: serverName) else {
                     self.certificateValidationFailed?(trust);
                     return;
                 }
@@ -345,15 +339,17 @@ open class SSLProcessor: ConnectorBase.NetworkProcessor, SSLNetworkProcessor {
             return nil
         }
         
+        // OpenSSL owns this stack and its certificates. Keep it intact and take
+        // our own reference for every wrapper, which releases it in deinit.
         var chains: [SSLCertificate] = [];
-        var ptr: OpaquePointer?;
-        repeat {
-            ptr = sk_X509_shift(chainPtr)
-            if ptr != nil {
-                chains.append(SSLCertificate(withOwnedReference: ptr!));
-            }
-        } while ptr != nil;
-        
+        let count = sk_X509_num(chainPtr);
+        guard count > 0 else { return nil };
+        for index in 0..<count {
+            guard let certificate = sk_X509_value(chainPtr, index),
+                  X509_up_ref(certificate) == 1 else { return nil };
+            chains.append(SSLCertificate(withOwnedReference: certificate));
+        }
+
         return chains;
     }
     

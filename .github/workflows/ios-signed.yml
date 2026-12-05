@@ -30,6 +30,13 @@ jobs:
       - name: Test XMPP registration, encrypted delivery, retries and APNs boundaries
         working-directory: Backend
         run: python -m unittest discover -s tests -v
+      - name: Test MUC push preferences, membership and notification filters
+        run: |
+          if ! command -v lua5.4 >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends lua5.4
+          fi
+          lua5.4 Backend/tests/muc_offline_delivery_probe.lua
 
   simulator:
     needs: backend
@@ -46,6 +53,8 @@ jobs:
         run: bash Tools/check_apple_sdk.sh
       - name: Test deployment restrictions
         run: |
+          swiftc -swift-version 5 Shared/util/crypto/TLSServerTrust.swift Tests/TLSServerTrustTests.swift -o "$RUNNER_TEMP/tls-server-trust-tests"
+          "$RUNNER_TEMP/tls-server-trust-tests"
           swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/deployment-policy-tests"
           "$RUNNER_TEMP/deployment-policy-tests"
       - name: Validate project and entitlements
@@ -97,6 +106,10 @@ jobs:
         run: bash Tools/check_apple_sdk.sh
       - name: Verify deployment and authenticated push payloads
         run: |
+          swiftc -swift-version 5 Shared/notifications/ConversationNotifications.swift Shared/notifications/GroupNotificationPreference.swift Tests/GroupNotificationPreferenceTests.swift -o "$RUNNER_TEMP/group-notification-tests"
+          "$RUNNER_TEMP/group-notification-tests"
+          swiftc -swift-version 5 Shared/util/crypto/TLSServerTrust.swift Tests/TLSServerTrustTests.swift -o "$RUNNER_TEMP/tls-server-trust-tests"
+          "$RUNNER_TEMP/tls-server-trust-tests"
           swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/policy-tests"
           "$RUNNER_TEMP/policy-tests"
           swiftc -swift-version 5 Shared/notifications/PushPayloadCipher.swift Tests/PushPayloadCipherTests.swift -o "$RUNNER_TEMP/cipher-tests"

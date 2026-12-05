@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		89EDD33B507443918AF3AA7A /* GroupNotificationPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E71814C372B4B01A5DF7D58 /* GroupNotificationPreference.swift */; };
 		F7C7B126D8094D84AA0D3AC6 /* BlabberIconStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0822A6D5F58B41A2AF0894AE /* BlabberIconStyle.swift */; };
 		50925F44103D469A8E1B8D7B /* BlabberHeaderStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472DE52E7FFC45CDA86C8C19 /* BlabberHeaderStyle.swift */; };
 		A10000000000000000000003 /* PushPayloadCipher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* PushPayloadCipher.swift */; };
@@ -56,6 +57,7 @@
 		FE11D3BF2662852A00CC883F /* XMPPClient_extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE11D3BE2662852A00CC883F /* XMPPClient_extension.swift */; };
 		FE11D3C72662AB8900CC883F /* SSLProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE11D3C42662AB8900CC883F /* SSLProcessor.swift */; };
 		FE11D3C82662AB8900CC883F /* SSLContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE11D3C52662AB8900CC883F /* SSLContext.swift */; };
+		BA12C0DE2026120500000002 /* TLSServerTrust.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000001 /* TLSServerTrust.swift */; };
 		FE11D3C92662AB8900CC883F /* SSLCertificate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE11D3C62662AB8900CC883F /* SSLCertificate.swift */; };
 		FE11D3D52662B94500CC883F /* PresenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE11D3D02662B91E00CC883F /* PresenceStore.swift */; };
 		FE11D3E126639D3300CC883F /* ContactManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE11D3D926639D1600CC883F /* ContactManager.swift */; };
@@ -340,6 +342,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0E71814C372B4B01A5DF7D58 /* GroupNotificationPreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupNotificationPreference.swift; sourceTree = "<group>"; };
 		0822A6D5F58B41A2AF0894AE /* BlabberIconStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlabberIconStyle.swift; sourceTree = "<group>"; };
 		472DE52E7FFC45CDA86C8C19 /* BlabberHeaderStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlabberHeaderStyle.swift; sourceTree = "<group>"; };
 		A10000000000000000000004 /* PushPayloadCipher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = notifications/PushPayloadCipher.swift; sourceTree = "<group>"; };
@@ -401,6 +404,7 @@
 		FE11D3BE2662852A00CC883F /* XMPPClient_extension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XMPPClient_extension.swift; sourceTree = "<group>"; };
 		FE11D3C42662AB8900CC883F /* SSLProcessor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SSLProcessor.swift; sourceTree = "<group>"; };
 		FE11D3C52662AB8900CC883F /* SSLContext.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SSLContext.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120500000001 /* TLSServerTrust.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSServerTrust.swift; sourceTree = "<group>"; };
 		FE11D3C62662AB8900CC883F /* SSLCertificate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SSLCertificate.swift; sourceTree = "<group>"; };
 		FE11D3D02662B91E00CC883F /* PresenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresenceStore.swift; sourceTree = "<group>"; };
 		FE11D3D926639D1600CC883F /* ContactManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactManager.swift; sourceTree = "<group>"; };
@@ -776,6 +780,7 @@
 			isa = PBXGroup;
 			children = (
 				FE11D3C62662AB8900CC883F /* SSLCertificate.swift */,
+				BA12C0DE2026120500000001 /* TLSServerTrust.swift */,
 				FE11D3C52662AB8900CC883F /* SSLContext.swift */,
 				FE11D3C42662AB8900CC883F /* SSLProcessor.swift */,
 				FE759FDA2370B384001E78D9 /* Cipher+AES.swift */,
@@ -1031,6 +1036,7 @@
 			children = (
 				FE75A007237585DC001E78D9 /* NotificationEncryptionKeys.swift */,
 				FEDE0092266BCA450019CC1C /* ConversationNotifications.swift */,
+				0E71814C372B4B01A5DF7D58 /* GroupNotificationPreference.swift */,
 				FEDE009C266BE3BD0019CC1C /* NotificationsManagerHelper.swift */,
 			);
 			path = notifications;
@@ -1579,6 +1585,7 @@
 				FE11D3C82662AB8900CC883F /* SSLContext.swift in Sources */,
 				FEDE0098266BCD7A0019CC1C /* ConversationType.swift in Sources */,
 				FE11D3C92662AB8900CC883F /* SSLCertificate.swift in Sources */,
+				BA12C0DE2026120500000002 /* TLSServerTrust.swift in Sources */,
 				FEF0967D26D6439E001C0454 /* UIImage.swift in Sources */,
 				FEF0967A26D64347001C0454 /* ImageQuality.swift in Sources */,
 				FEDE009D266BE3BD0019CC1C /* NotificationsManagerHelper.swift in Sources */,
@@ -1588,6 +1595,7 @@
 				FEF0967B26D64347001C0454 /* VideoQuality.swift in Sources */,
 				FE759FF923742AC1001E78D9 /* NotificationCategory.swift in Sources */,
 				FEDE0093266BCA450019CC1C /* ConversationNotifications.swift in Sources */,
+				89EDD33B507443918AF3AA7A /* GroupNotificationPreference.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

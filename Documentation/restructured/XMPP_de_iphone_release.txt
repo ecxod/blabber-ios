@@ -1,5 +1,12 @@
 Blabber — refreshed interface for XMPP.de on iOS.
 
+Group notifications are configurable under Settings > Notifications > Groups:
+All messages, Only mentions (default) or Off. Individual group choices are
+preserved; Use app setting restores inheritance. Direct messages keep their
+Always default. Muted groups receive an explicit blocking rule. Group mentions
+carry reference metadata for encrypted-message filtering. The own MUC/account
+server and push.xmpp.de provide the tested group delivery path to APNs.
+
 This build combines the Blabber name and XMPP.de Messenger for iOS subtitle,
 refined orange branding and orange navigation headers throughout the app.
 Outgoing messages have green bubbles on the right; incoming messages use gray
@@ -19,3 +26,7 @@ SDK origin signatures, privacy manifests, app identifiers and code signatures
 are checked before publication. Verify the download with SHA256SUMS. The private
 Apple keys are not included. Installing this distribution IPA uses TestFlight
 or the App Store; creating the GitHub release does not publish an App Store app.
+
+Fix account creation rejecting the valid xmpp.de certificate: verify TLS server
+authentication and hostname with Apple system trust; retain expiration and
+untrusted-chain checks. Correct certificate-buffer and peer-chain ownership.

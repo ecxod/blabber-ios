@@ -43,6 +43,8 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
     private var cancellables: Set<AnyCancellable> = [];
     
     override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated);
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
         roomAvatarView.layer.cornerRadius = roomAvatarView.frame.width / 2;
         roomAvatarView.layer.masksToBounds = true;
 //        roomAvatarView.widthAnchor.constraint(equalTo: roomAvatarView.heightAnchor).isActive = true;
@@ -232,13 +234,16 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         
         if indexPath.section == 2 {
             if indexPath.row == 0 {
-                let controller = TablePickerViewController<ConversationNotification>(options: [.always, .mention, .none], value: room.notifications, labelFn: MucChatSettingsViewController.labelFor(conversationNotification: ));
+                let controller = TablePickerViewController<ConversationNotification?>(
+                    options: [nil, .some(.always), .some(.mention), .some(.none)],
+                    value: room.options.notificationOverride,
+                    labelFn: NotificationSettingsViewController.labelForGroupOverride);
                 controller.sink(receiveValue: { [weak self] value in
                     guard let room = self?.room else {
                         return;
                     }
                     room.updateOptions({ (options) in
-                        options.notifications = value;
+                        options.notificationOverride = value;
                     }, completionHandler: {
                         if let pushModule = (room.context?.module(.push) as? SiskinPushNotificationsModule), let pushSettings = pushModule.pushSettings {
                             pushModule.reenable(pushSettings: pushSettings, completionHandler: { result in

@@ -253,6 +253,14 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
     public override func createMessage(text: String, id: String, type: StanzaType) -> Message {
         let msg = super.createMessage(text: text, id: id, type: type);
         msg.isMarkable = true;
+        if type == .groupchat {
+            let allowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#"));
+            for nickname in GroupMention.nicknames(in: text, knownNicknames: occupants.map({ $0.nickname })) {
+                guard let encoded = nickname.addingPercentEncoding(withAllowedCharacters: allowed) else { continue };
+                msg.addChild(Element(name: "reference", attributes: ["xmlns": "urn:xmpp:reference:0",
+                    "type": "mention", "uri": "xmpp:\(jid.stringValue)/\(encoded)"]));
+            }
+        }
         return msg;
     }
     
@@ -480,7 +488,15 @@ public struct RoomOptions: Codable, ChatOptionsProtocol, Equatable {
     public var password: String?;
 
     var encryption: ChatEncryption?;
-    public var notifications: ConversationNotification = .mention;
+    private var notificationPreference = GroupNotificationPreference();
+    public var notificationOverride: ConversationNotification? {
+        get { notificationPreference.explicit }
+        set { notificationPreference.explicit = newValue }
+    }
+    public var notifications: ConversationNotification {
+        get { notificationPreference.resolved(defaultValue: Settings.groupNotifications) }
+        set { notificationPreference.explicit = newValue }
+    }
     public var confirmMessages: Bool = true;
 
     init(nickname: String, password: String?) {
@@ -498,7 +514,7 @@ public struct RoomOptions: Codable, ChatOptionsProtocol, Equatable {
         name = try container.decodeIfPresent(String.self, forKey: .name)
         nickname = try container.decodeIfPresent(String.self, forKey: .nick) ?? "";
         password = try container.decodeIfPresent(String.self, forKey: .password)
-        notifications = ConversationNotification(rawValue: try container.decodeIfPresent(String.self, forKey: .notifications) ?? "") ?? .mention;
+        notificationPreference = try GroupNotificationPreference(from: decoder);
         confirmMessages = try container.decodeIfPresent(Bool.self, forKey: .confirmMessages) ?? true;
     }
     
@@ -508,9 +524,7 @@ public struct RoomOptions: Codable, ChatOptionsProtocol, Equatable {
         try container.encodeIfPresent(name, forKey: .name);
         try container.encodeIfPresent(nickname, forKey: .nick);
         try container.encodeIfPresent(password, forKey: .password);
-        if notifications != .mention {
-            try container.encode(notifications.rawValue, forKey: .notifications);
-        }
+        try notificationPreference.encode(to: encoder);
         try container.encode(confirmMessages, forKey: .confirmMessages)
     }
      

@@ -349,7 +349,15 @@ public struct ChannelOptions: Codable, ChatOptionsProtocol, Equatable {
     var name: String?;
     var description: String?;
     var state: ChannelState;
-    public var notifications: ConversationNotification = .always;
+    private var notificationPreference = GroupNotificationPreference();
+    public var notificationOverride: ConversationNotification? {
+        get { notificationPreference.explicit }
+        set { notificationPreference.explicit = newValue }
+    }
+    public var notifications: ConversationNotification {
+        get { notificationPreference.resolved(defaultValue: Settings.groupNotifications) }
+        set { notificationPreference.explicit = newValue }
+    }
     var features: Set<Channel.Feature> = [];
     public var confirmMessages: Bool = true;
     
@@ -366,7 +374,7 @@ public struct ChannelOptions: Codable, ChatOptionsProtocol, Equatable {
         nick = try container.decodeIfPresent(String.self, forKey: .nick);
         name = try container.decodeIfPresent(String.self, forKey: .name);
         description = try container.decodeIfPresent(String.self, forKey: .description);
-        notifications = ConversationNotification(rawValue: try container.decodeIfPresent(String.self, forKey: .notifications) ?? "") ?? .always;
+        notificationPreference = try GroupNotificationPreference(from: decoder);
         features = try container.decodeIfPresent(Set<Channel.Feature>.self, forKey: .features) ?? [];
         confirmMessages = try container.decodeIfPresent(Bool.self, forKey: .confirmMessages) ?? true;
     }
@@ -378,9 +386,7 @@ public struct ChannelOptions: Codable, ChatOptionsProtocol, Equatable {
         try container.encodeIfPresent(nick, forKey: .nick);
         try container.encodeIfPresent(name, forKey: .name);
         try container.encodeIfPresent(description, forKey: .description);
-        if notifications != .always {
-            try container.encode(notifications.rawValue, forKey: .notifications);
-        }
+        try notificationPreference.encode(to: encoder);
         try container.encode(features, forKey: .features);
         try container.encode(confirmMessages, forKey: .confirmMessages);
     }

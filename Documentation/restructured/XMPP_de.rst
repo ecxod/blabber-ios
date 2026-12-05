@@ -412,3 +412,48 @@ The table's existing inverted scrolling and payload actions are preserved.
 
 The requested device release incorporates the prior Blabber name, subtitle,
 artwork and orange headers together with these changes in one signed iOS build.
+
+
+Configurable group notification defaults
+----------------------------------------
+
+Settings > Notifications > Groups offers All messages, Only mentions and Off.
+The default is Only mentions. Direct chats retain their Always default. Individual
+room/channel choices take precedence, with Use app setting available to restore
+inheritance. Legacy omitted defaults inherit the app value; stored explicit
+choices (especially mute) retain their raw ``notifications`` key.
+
+``GroupNotificationPreference`` is shared, with a standalone Swift regression
+check for inheritance, legacy decoding, round-trip preservation, explicit mute
+and reset. The app renews account push rules after global changes and group
+creation/removal. Every room, including a muted one, is included in the filter
+map; the old code omitted muted rooms and could allow unwanted group alerts.
+Group mentions carry XEP-0372 metadata, including when OMEMO encrypts the body.
+
+The missing MUC offline-delivery support and room/roster filter compatibility
+were installed on obsi. See ``Backend/README.rst`` for protocol, restrictions,
+source attribution, opt-out behavior and passing unit/live probes. Only the
+private push.xmpp.de gateway delivers to APNs.
+
+The first UI archive (build 13) was already complete when the global setting was
+requested. The next signed build includes that additional client setting and
+filter fix; the server changes do not require a separate native build.
+
+
+TLS server certificate validation
+---------------------------------
+
+The account-creation warning on 2026-12-05 was reproduced against a valid,
+complete xmpp.de:5223 chain (leaf SHA1 8b09af1e9aa41346c4e43ce5887a52418951d381,
+valid until 2027-01-28). The inherited OpenSSL bridge incorrectly selected
+``SecPolicyCreateSSL(false, hostname)``, requiring clientAuth instead of serverAuth.
+``TLSServerTrust`` now uses the server policy, requires a hostname and returns
+Apple's trust evaluation directly. No trust bypass or new application CA is added.
+The OpenSSL-owned peer stack is read without removing certificates; wrappers take
+an additional reference. DER serialization uses matching Swift allocation instead
+of incorrectly releasing DER bytes as an X509 object.
+
+A macOS Security regression test uses the captured public certificate chain and
+an explicit verification date: the real chain passes, the old client policy fails,
+and wrong/missing hostnames, an untrusted chain and an expired leaf fail.
+Fixture roots are confined to tests; the app retains the operating system trust store.

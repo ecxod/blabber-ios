@@ -1,15 +1,18 @@
-Blabber: refreshed chat interface and easier finger controls.
+Blabber: configurable group notifications using our own push service.
 
-- Blabber name and XMPP.de Messenger for iOS subtitle with refined orange art.
-- Orange headers throughout chats, search, bookmarks and settings.
-- Own messages in green bubbles on the right; received messages in gray on the
-  left, with light/dark colors, short-message sizing and multiline wrapping.
-- Retain sender names, timestamps, encryption and delivery/error indicators,
-  attachments, location sharing and invitations.
-- Larger composer field and 48 point action targets; consistent semibold SF
-  action symbols across navigation, menus, tabs, media and calls.
-- Larger custom call, audio-playback and camera-switch targets.
-- Choosing location preserves the current text draft.
+- Settings > Notifications > Groups: All messages, Only mentions (default), Off.
+- Preserve individual group overrides and add Use app setting to inherit again.
+- Keep direct messages on their existing Always default and preserve mutes.
+- Renew push rules when the default or group list changes; include explicit
+  never rules for muted groups.
+- Add group mention reference metadata for filtering with OMEMO.
+- Enable reviewed MUC offline delivery on muc.xmpp.de and fix known-room
+  filtering through push.xmpp.de, with preference/privacy and live crypto tests.
 
-The signed tag builds one iPhone archive for the requested TestFlight update.
-The bundle identifiers and shared account/chat storage remain unchanged.
+This signed build also contains the Blabber name, artwork, orange headers,
+right/green and left/gray chat bubbles, consistent icons and larger finger
+targets from the preceding UI archive. Credentials stay outside the repository.
+
+Fix account creation rejecting the valid xmpp.de certificate: verify TLS server
+authentication and hostname with Apple system trust; retain expiration and
+untrusted-chain checks. Correct certificate-buffer and peer-chain ownership.

@@ -162,6 +162,8 @@ class SettingsStore {
     var autoSubscribeOnAcceptedSubscriptionRequest: Bool;
     @UserDefaultsSetting(key: "NotificationsFromUnknown", defaultValue: true)
     var notificationsFromUnknown: Bool;
+    @UserDefaultsRawSetting(key: "GroupNotifications", defaultValue: ConversationNotification.mention)
+    var groupNotifications: ConversationNotification;
     @UserDefaultsSetting(key: "RecentsMessageLinesNo", defaultValue: 2)
     var recentsMessageLinesNo: Int;
     @UserDefaultsSetting(key: "SharingViaHttpUpload", defaultValue: false)
