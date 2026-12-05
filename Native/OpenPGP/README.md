@@ -75,7 +75,9 @@ No test accounts, production messages or notifications are sent.
 Only an authorized Apple workflow runs `Tools/build_openpgp.sh` with Go 1.27.4.
 It builds device/simulator C static archives from pinned Go sources, combines
 simulator slices and creates an XCFramework linked only into the main app.
-Licenses are bundled as `OpenPGP-Licenses.txt`. Notification/Share extensions do
+Licenses are bundled as `OpenPGP-Licenses.txt`. The main privacy manifest declares
+SystemBootTime reason 35F9.1 for Go runtime scheduling/elapsed intervals; these
+monotonic clock values do not leave the device. Notification/Share extensions do
 not link this library. Source-release tags run Ubuntu tests and skip Apple jobs.
 
 ## Scope and next device checks
