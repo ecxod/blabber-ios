@@ -131,7 +131,7 @@ class ContactViewController: UITableViewController {
         case .attachments:
             return 1;
         case .encryption:
-            return omemoIdentities.count + 1;
+            return omemoIdentities.count + 2;
         case .phones:
             return phones.count;
         case .emails:
@@ -194,6 +194,12 @@ class ContactViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "AttachmentsCell", for: indexPath);
             return cell;
         case .encryption:
+            if indexPath.row == 1 {
+                let cell = UITableViewCell(style: .default, reuseIdentifier: nil);
+                cell.textLabel?.text = NSLocalizedString("OpenPGP fingerprints", comment: "");
+                cell.accessoryType = .disclosureIndicator;
+                return cell;
+            };
             if indexPath.row == 0 {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "OMEMOEncryptionCell", for: indexPath) as! EnumTableViewCell;
                 if let chat = self.chat {
@@ -206,7 +212,7 @@ class ContactViewController: UITableViewController {
                 return cell;
             } else {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "OMEMOIdentityCell", for: indexPath) as! OMEMOIdentityTableViewCell;
-                let identity = omemoIdentities[indexPath.row - 1];
+                let identity = omemoIdentities[indexPath.row - 2];
                 var fingerprint = String(identity.fingerprint.dropFirst(2));
                 var idx = fingerprint.startIndex;
                 for _ in 0..<(fingerprint.count / 8) {
@@ -303,9 +309,13 @@ class ContactViewController: UITableViewController {
         case .attachments:
             return;
         case .encryption:
+            if indexPath.row == 1 {
+                navigationController?.pushViewController(OpenPGPKeysViewController(account: account, contact: jid), animated: true);
+                return;
+            };
             if indexPath.row == 0 {
                 // handle change of encryption method!
-                let controller = TablePickerViewController<ChatEncryption?>(style: .grouped, options: [nil, ChatEncryption.none, ChatEncryption.omemo], value: chat?.options.encryption, labelFn: { value in
+                let controller = TablePickerViewController<ChatEncryption?>(style: .grouped, options: [nil, ChatEncryption.openpgp, ChatEncryption.omemo, ChatEncryption.none], value: chat?.options.encryption, labelFn: { value in
                     guard let v = value else {
                         return NSLocalizedString("Default", comment: "encryption default label");
                     }
@@ -452,6 +462,8 @@ class ContactViewController: UITableViewController {
             switch value! {
             case .omemo:
                 return NSLocalizedString("OMEMO", comment: "encryption type");
+            case .openpgp:
+                return "OpenPGP (OX)";
             case .none:
                 return NSLocalizedString("None", comment: "encryption type");
             }

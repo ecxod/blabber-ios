@@ -190,6 +190,16 @@ class DBChatHistoryStore {
     private var enqueuedItems = 0;
     
     open func append(for conversation: ConversationKey, message: Message, source: MessageSource) {
+        if message.findChild(name: "openpgp", xmlns: OpenPGPService.namespace) != nil {
+            if message.id == nil && message.originId == nil { message.id = UUID().uuidString };
+            // No unsigned outer body/OOB/retraction/marker may take precedence
+            // over the authenticated XEP-0374 payload. Correction is checked by
+            // the crypto boundary before the history correction code uses it.
+            message.element.removeChildren(where: {
+                !["openpgp", "origin-id", "stanza-id", "delay", "replace"].contains($0.name) &&
+                    !($0.name == "x" && $0.xmlns == "http://jabber.org/protocol/muc#user")
+            });
+        };
         let direction: MessageDirection = conversation.account == message.from?.bareJid ? .outgoing : .incoming;
         guard let jidFull = direction == .outgoing ? message.to : message.from else {
             // sender jid should always be there..
@@ -278,7 +288,7 @@ class DBChatHistoryStore {
             return;
         }
 
-        let (decryptedBody, encryption) = MessageEventHandler.prepareBody(message: message, forAccount: conversation.account, serverMsgId: serverMsgId);
+        let (decryptedBody, encryption) = MessageEventHandler.prepareBody(message: message, forAccount: conversation.account, serverMsgId: serverMsgId, timestamp: timestamp);
         
         guard let body = decryptedBody ?? (mixInvitation != nil ? "Invitation" : nil) else {
             switch source {
@@ -474,6 +484,7 @@ class DBChatHistoryStore {
     }
 
     open func removeHistory(for account: BareJID, with jid: JID?) {
+        OpenPGPArchiveStore.shared.remove(account: account.stringValue, conversation: jid?.bareJid.stringValue);
         try! Database.main.writer({ database in
             try database.delete(query: .messagesDeleteChatHistory, cached: false, params: ["account": account, "jid": jid]);
         })
@@ -746,6 +757,12 @@ class DBChatHistoryStore {
     }
     
     open func remove(item: ConversationEntry) {
+        let ids = (try? Database.main.reader { database in
+            try database.select("SELECT stanza_id,correction_stanza_id FROM chat_history WHERE id=?", params: [item.id]).mapFirst { cursor in
+                Set([cursor.string(for: "stanza_id"), cursor.string(for: "correction_stanza_id")].compactMap { $0 });
+            };
+        }) ?? [];
+        OpenPGPArchiveStore.shared.remove(account: item.conversation.account.stringValue, conversation: item.conversation.jid.stringValue, ids: ids);
         guard try! Database.main.writer({ database in
             try database.delete(query: .messageDelete, cached: false, params: ["id": item.id]);
             return database.changes;
@@ -1032,7 +1049,7 @@ class DBChatHistoryStore {
             return .decryptionFailed(errorCode: code);
         case .notForThisDevice:
             return .notForThisDevice;
-        case .decrypted:
+        case .decrypted, .openpgp:
             return .decrypted(fingerprint: cursor[fingerprintKey]);
         }
     }

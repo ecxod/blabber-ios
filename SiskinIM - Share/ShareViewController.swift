@@ -166,6 +166,26 @@ class ShareViewController: UITableViewController {
     private var clients: [XMPPClient] = [];
     
     @objc func doneTapped(_ sender: Any) {
+        // This extension has no OpenPGP runtime. Check before extraction,
+        // connection or upload; a requested encrypted share must never go plain.
+        do {
+            let database = try Database(path: Database.mainDatabaseUrl().path, flags: SQLITE_OPEN_WAL | SQLITE_OPEN_READONLY);
+            let defaultEncryption = sharedDefaults?.string(forKey: "messageEncryption") ?? "none";
+            for recipient in recipients {
+                let options: String? = try database.select("SELECT options FROM chats WHERE account=? AND jid=?", params: [recipient.account.stringValue, recipient.jid.stringValue]).mapFirst { $0.string(for: "options") };
+                var parsed: [String: Any] = [:];
+                if let options = options {
+                    guard let data = options.data(using: .utf8), let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw ShareError.unknownError };
+                    parsed = object;
+                    if let value = parsed["encrypt"], !(value is String) { throw ShareError.unknownError };
+                };
+                let encryption = parsed["encrypt"] as? String ?? defaultEncryption;
+                guard encryption == "none" else {
+                    throw NSError(domain: "Blabber.Share", code: 373, userInfo: [NSLocalizedDescriptionKey: NSLocalizedString("Open Blabber to send this attachment with the conversation's encryption. Nothing has been uploaded or sent.", comment: "")]);
+                };
+            };
+        } catch { show(error: error); return };
+
         self.navigationItem.rightBarButtonItem?.isEnabled = false;
         alertController = UIAlertController(title: "", message: nil, preferredStyle: .alert);
         let activityIndicator = UIActivityIndicatorView(style: .medium);

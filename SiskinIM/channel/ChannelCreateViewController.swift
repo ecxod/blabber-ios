@@ -48,9 +48,9 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
             updateJoinButtonStatus();
         }
     }
-    private var protection: PrivateGroupProtection = .defaultValue;
+    private var protection: PrivateGroupProtection = Settings.messageEncryption == .openpgp ? .openpgp : .defaultValue;
     private var groupAvatar: UIImage?;
-    private var requiresMUC: Bool { kind == .adhoc && protection == .encrypted }
+    private var requiresMUC: Bool { kind == .adhoc && protection != .unencrypted }
 
     private var invitationOnly: Bool = true;
     private var useMix: Bool = false;
@@ -88,8 +88,8 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
             cell.accessoryView = preview;
         }
         if indexPath.section == 1 && indexPath.row > 0 {
-            let value: PrivateGroupProtection = indexPath.row == 1 ? .encrypted : .unencrypted;
-            cell.textLabel?.text = indexPath.row == 1 ? NSLocalizedString("Private and encrypted", comment: "new private group protection") : NSLocalizedString("Private and unencrypted", comment: "new private group protection");
+            let value: PrivateGroupProtection = indexPath.row == 1 ? (protection == .openpgp ? .openpgp : .encrypted) : .unencrypted;
+            cell.textLabel?.text = indexPath.row == 1 ? NSLocalizedString(protection == .openpgp ? "Private and encrypted with OpenPGP" : "Private and encrypted with OMEMO", comment: "new private group protection") : NSLocalizedString("Private and unencrypted", comment: "new private group protection");
             cell.textLabel?.font = UIFont.preferredFont(forTextStyle: .body);
             cell.textLabel?.adjustsFontForContentSizeCategory = true;
             cell.textLabel?.numberOfLines = 0;
@@ -168,7 +168,15 @@ class ChannelCreateViewController: UITableViewController, ChannelSelectAccountAn
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true);
         if indexPath.section == 1 && indexPath.row > 0 && kind == .adhoc {
-            protection = indexPath.row == 1 ? .encrypted : .unencrypted;
+            if indexPath.row == 1 {
+                let picker = TablePickerViewController<ChatEncryption>(style: .grouped, options: [.openpgp, .omemo], value: protection == .openpgp ? .openpgp : .omemo);
+                picker.sink(receiveValue: { [weak self] value in
+                    self?.protection = value == .openpgp ? .openpgp : .encrypted;
+                    self?.useMix = false; self?.tableView.reloadData(); self?.updateJoinButtonStatus();
+                });
+                navigationController?.pushViewController(picker, animated: true); return;
+            };
+            protection = .unencrypted;
             if requiresMUC { useMix = false };
             tableView.reloadData();
             updateJoinButtonStatus();

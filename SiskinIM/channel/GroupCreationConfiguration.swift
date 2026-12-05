@@ -3,9 +3,10 @@ import Martin
 
 enum PrivateGroupProtection {
     case encrypted
+    case openpgp
     case unencrypted
 
-    static let defaultValue: PrivateGroupProtection = .encrypted;
+    static let defaultValue: PrivateGroupProtection = .encrypted
 }
 
 /// A private room remains invitation-only with either message protection choice.
@@ -17,6 +18,7 @@ struct GroupCreationConfiguration {
         self.isPublic = isPublic;
         self.protection = protection;
     }
+    var usesOpenPGP: Bool { !isPublic && protection == .openpgp }
     var usesOMEMO: Bool { !isPublic && protection == .encrypted }
 
     func form(name: String) -> JabberDataElement {

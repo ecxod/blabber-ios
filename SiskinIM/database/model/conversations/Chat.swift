@@ -26,6 +26,7 @@ import UIKit
 import Combine
 import Shared
 import Intents
+import TigaseSQLite3
 
 public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conversation {
     
@@ -58,9 +59,9 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
         super.init(dispatcher: dispatcher, context: context, jid: jid, id: id, timestamp: timestamp, lastActivity: lastActivity, unread: unread, options: options, displayableId: contact);
         (context.module(.httpFileUpload) as! HttpFileUploadModule).isAvailablePublisher.combineLatest(context.$state, { isAvailable, state -> [ConversationFeature] in
             if case .connected(_) = state {
-                return isAvailable ? [.httpFileUpload, .omemo] : [.omemo];
+                return isAvailable ? [.httpFileUpload, .omemo, .openpgp] : [.omemo, .openpgp];
             } else {
-                return [.omemo];
+                return [.omemo, .openpgp];
             }
         }).sink(receiveValue: { [weak self] value in
             self?.update(features: value);
@@ -72,7 +73,7 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     }
     
     func changeChatState(state: ChatState) -> Message? {
-        guard !isSelfChat, localChatState != state else {
+        guard !isSelfChat, (options.encryption ?? Settings.messageEncryption) != .openpgp, localChatState != state else {
             return nil;
         }
         self.localChatState = state;
@@ -150,11 +151,11 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
             completionHandler(.failure(.noAccessError));
             return;
         }
-        let encryption = self.options.encryption ?? .none;
+        let encryption = self.options.encryption ?? Settings.messageEncryption;
         switch encryption {
         case .none:
             completionHandler(.success((originalURL, false, nil)));
-        case .omemo:
+        case .omemo, .openpgp:
             guard let omemoModule: OMEMOModule = self.context?.module(.omemo), let data = try? Data(contentsOf: originalURL) else {
                 completionHandler(.failure(.unknownError));
                 return;
@@ -187,12 +188,24 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
         let encryption = self.options.encryption ?? Settings.messageEncryption;
         
         if let correctedMessageId = correctedMessageOriginId {
+            if encryption == .openpgp {
+                guard let id = DBChatHistoryStore.instance.findItemId(for: self, originId: correctedMessageId, sender: .none) else { return };
+                do {
+                    // Persist the selected cipher before queueing a correction,
+                    // so reconnect retries cannot fall back to the original mode.
+                    try Database.main.writer { database in
+                        try database.update("UPDATE chat_history SET encryption=4,fingerprint=? WHERE id=?", params: ["ox:" + (OpenPGPKeyStore.shared.active(account: account.stringValue) ?? "pending"), id]);
+                    };
+                } catch { return };
+            };
             DBChatHistoryStore.instance.correctMessage(for: self, stanzaId: correctedMessageId, sender: .none, data: text, correctionStanzaId: stanzaId, correctionTimestamp: Date(), newState: .outgoing(.unsent));
         } else {
             var messageEncryption: ConversationEntryEncryption = .none;
             switch encryption {
             case .omemo:
                 messageEncryption = .decrypted(fingerprint: DBOMEMOStore.instance.identityFingerprint(forAccount: self.account, andAddress: SignalAddress(name: self.account.stringValue, deviceId: Int32(bitPattern: DBOMEMOStore.instance.localRegistrationId(forAccount: self.account)!))));
+            case .openpgp:
+                messageEncryption = .decrypted(fingerprint: "ox:" + (OpenPGPKeyStore.shared.active(account: account.stringValue) ?? "pending"));
             case .none:
                 break;
             }
@@ -212,6 +225,8 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
         switch encryption {
         case .omemo:
             messageEncryption = .decrypted(fingerprint: DBOMEMOStore.instance.identityFingerprint(forAccount: self.account, andAddress: SignalAddress(name: self.account.stringValue, deviceId: Int32(bitPattern: DBOMEMOStore.instance.localRegistrationId(forAccount: self.account)!))));
+        case .openpgp:
+            messageEncryption = .decrypted(fingerprint: "ox:" + (OpenPGPKeyStore.shared.active(account: account.stringValue) ?? "pending"));
         case .none:
             break;
         }
@@ -260,6 +275,18 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     private func send(message: Message, encryption: ChatEncryption, completionHandler: @escaping (Result<Void,XMPPError>)->Void) {
         XmppService.instance.tasksQueue.schedule(for: jid, task: { callback in
             switch encryption {
+            case .openpgp:
+                guard let client = self.context as? XMPPClient, client.isConnected else {
+                    completionHandler(.failure(.gone(nil))); callback(); return;
+                };
+                OpenPGPService.shared.encrypt(message: message, client: client, recipients: [self.jid]) { result in
+                    switch result {
+                    case .success(let sealed):
+                        super.send(message: sealed, completionHandler: { result in completionHandler(result); callback() });
+                    case .failure(let error):
+                        completionHandler(.failure(.unexpected_request(error.localizedDescription))); callback();
+                    }
+                };
             case .none:
                 super.send(message: message, completionHandler: { result in
                     completionHandler(result);

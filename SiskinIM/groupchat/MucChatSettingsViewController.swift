@@ -353,7 +353,21 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         activityIndicator = nil;
     }
     
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        let count = super.tableView(tableView, numberOfRowsInSection: section);
+        return section == 2 && room.features.contains(.openpgp) ? count + 1 : count;
+    }
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        if indexPath.section == 2 && indexPath.row == super.tableView(tableView, numberOfRowsInSection: 2) {
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil);
+            cell.textLabel?.text = NSLocalizedString("OpenPGP fingerprints", comment: "");
+            cell.accessoryType = .disclosureIndicator;
+            return cell;
+        };
+        return super.tableView(tableView, cellForRowAt: indexPath);
+    }
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        if indexPath.section == 2 && indexPath.row == super.tableView(tableView, numberOfRowsInSection: 2) { return 64 };
         if indexPath.section == 2 && indexPath.row == 1 && !room.features.contains(.omemo) {
             return 0;
         }
@@ -364,6 +378,20 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         tableView.deselectRow(at: indexPath, animated: true);
         
         if indexPath.section == 2 {
+            if indexPath.row == super.tableView(tableView, numberOfRowsInSection: 2) {
+                room.resolveOpenPGPMembers { result in
+                    DispatchQueue.main.async {
+                        switch result {
+                        case .failure(let error):
+                            let alert = UIAlertController(title: "OpenPGP (OX)", message: error.localizedDescription, preferredStyle: .alert);
+                            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default)); self.present(alert, animated: true);
+                        case .success(let members):
+                            let controller = OpenPGPGroupKeysViewController(account: self.room.account, members: members);
+                            self.navigationController?.pushViewController(controller, animated: true);
+                        };
+                    };
+                }; return;
+            };
             if indexPath.row == 0 {
                 let controller = TablePickerViewController<ConversationNotification?>(
                     options: [nil, .some(.always), .some(.mention), .some(.none)],
@@ -391,7 +419,7 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
                 self.navigationController?.pushViewController(controller, animated: true);
             }
             if indexPath.row == 1 {
-                let controller = TablePickerViewController<ConversationEncryption>(options: [.none, .omemo], value: room.options.encryption ?? .none);
+                let controller = TablePickerViewController<ConversationEncryption>(options: [.openpgp, .omemo, .none], value: room.options.encryption ?? .none);
                 controller.sink(receiveValue: { value in
                     self.room.updateOptions({ (options) in
                         options.encryption = value;

@@ -289,7 +289,7 @@ class ChatTitleView: BaseConversationTitleView {
                 }
             } else {
                 switch encryption {
-                case .omemo:
+                case .omemo, .openpgp:
                     self.statusView.text = "\u{1F512} \u{26A0} \(NSLocalizedString("Not connected", comment: "channel status label"))!";
                 case .none:
                     self.statusView.text = "\u{26A0} \(NSLocalizedString("Not connected", comment: "channel status label"))!";

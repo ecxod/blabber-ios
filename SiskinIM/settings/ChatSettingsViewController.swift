@@ -27,7 +27,8 @@ class ChatSettingsViewController: UITableViewController {
             return [
             [SettingsEnum.recentsMessageLinesNo],
             [SettingsEnum.sendMessageOnReturn, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption],
-                [SettingsEnum.media]
+                [SettingsEnum.media],
+                [.openpgpKeys]
                 ];
         }();
     
@@ -92,6 +93,11 @@ class ChatSettingsViewController: UITableViewController {
             })
             cell.accessoryType = .disclosureIndicator;
             return cell;
+        case .openpgpKeys:
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil);
+            cell.textLabel?.text = NSLocalizedString("OpenPGP keys and backups", comment: "");
+            cell.accessoryType = .disclosureIndicator;
+            return cell;
         case .media:
             let cell = tableView.dequeueReusableCell(withIdentifier: "MediaSettingsViewCell", for: indexPath);
             return cell;
@@ -102,8 +108,10 @@ class ChatSettingsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true);
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .openpgpKeys:
+            navigationController?.pushViewController(OpenPGPKeysViewController(), animated: true);
         case .messageEncryption:
-            let controller = TablePickerViewController<ChatEncryption>(style: .grouped, message: NSLocalizedString("Select default conversation encryption", comment: "selection information"), options: [.none, .omemo], value: Settings.messageEncryption);
+            let controller = TablePickerViewController<ChatEncryption>(style: .grouped, message: NSLocalizedString("Select default conversation encryption", comment: "selection information"), options: [.openpgp, .omemo, .none], value: Settings.messageEncryption);
             controller.sink(to: \.messageEncryption, on: Settings)
             self.navigationController?.pushViewController(controller, animated: true);
 
@@ -119,6 +127,7 @@ class ChatSettingsViewController: UITableViewController {
         case sendMessageOnReturn
         case messageEncryption
         case media
+        case openpgpKeys
     }
     
 }

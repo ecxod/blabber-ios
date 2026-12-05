@@ -277,7 +277,7 @@ class ChannelJoinViewController: UITableViewController {
                 };
                 room.updateOptions({ options in
                     options.name = name;
-                    if !isPublic { options.encryption = configuration.usesOMEMO ? ChatEncryption.omemo : ChatEncryption.none };
+                    if !isPublic { options.encryption = configuration.usesOpenPGP ? ChatEncryption.openpgp : (configuration.usesOMEMO ? ChatEncryption.omemo : ChatEncryption.none) };
                 }, completionHandler: {
                     module.setRoomConfiguration(roomJid: JID(room.jid), configuration: configuration.form(name: name)) { result in
                         switch result {

@@ -151,6 +151,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
                 }
                 if roomFeatures.contains(.membersOnly) && roomFeatures.contains(.nonAnonymous) {
                     features.append(.omemo);
+                    features.append(.openpgp);
                 }
             }
             return features;
@@ -270,6 +271,10 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         let message = self.createMessage(text: text);
         message.lastMessageCorrectionId = correctedMessageOriginId;
         
+        if encryption == .openpgp {
+            sendOpenPGP(message: message, text: text, correction: correctedMessageOriginId, attachment: nil, original: nil, completion: nil);
+            return;
+        };
         if encryption == .omemo {
             guard features.contains(.omemo), let omemoModule = context?.modulesManager.module(.omemo) else { return };
             guard let members = self.members else {
@@ -319,7 +324,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         switch encryption {
         case .none:
             completionHandler(.success((originalURL, false, nil)));
-        case .omemo:
+        case .omemo, .openpgp:
             guard features.contains(.omemo), let omemoModule: OMEMOModule = self.context?.module(.omemo), let data = try? Data(contentsOf: originalURL) else {
                 completionHandler(.failure(.unknownError));
                 return;
@@ -356,6 +361,11 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         let encryption = self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
         
         let message = self.createMessage(text: uploadedUrl);
+        if encryption == .openpgp {
+            message.oob = uploadedUrl;
+            sendOpenPGP(message: message, text: uploadedUrl, correction: nil, attachment: appendix, original: originalUrl, completion: completionHandler);
+            return;
+        };
         if encryption == .omemo {
             guard features.contains(.omemo), let omemoModule = context?.modulesManager.module(.omemo) else {
                 completionHandler?();
@@ -406,7 +416,72 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         }
     }
     
+    private func sendOpenPGP(message: Message, text: String, correction: String?, attachment: ChatAttachmentAppendix?, original: URL?, completion: (() -> Void)?) {
+        guard features.contains(.openpgp), let client = context as? XMPPClient, client.isConnected, state == .joined else {
+            openPGPFailure(OpenPGPCrypto.Failure("OpenPGP requires a private, non-anonymous room and a complete member list."));
+            completion?(); return;
+        };
+        resolveOpenPGPMembers { membership in
+            guard case .success(let members) = membership else {
+                if case .failure(let error) = membership { self.openPGPFailure(error) };
+                completion?(); return;
+            };
+            OpenPGPService.shared.encrypt(message: message, client: client, recipients: members) { result in
+            switch result {
+            case .failure(let error): self.openPGPFailure(error); completion?();
+            case .success(let sealed):
+                super.send(message: sealed, completionHandler: { result in
+                    switch result {
+                    case .failure(let error): self.openPGPFailure(error);
+                    case .success:
+                        let encryption = ConversationEntryEncryption.decrypted(fingerprint: "ox:" + (OpenPGPKeyStore.shared.active(account: self.account.stringValue) ?? ""));
+                        if let correction = correction {
+                            DBChatHistoryStore.instance.correctMessage(for: self, stanzaId: correction, sender: .occupant(nickname: self.nickname, jid: nil), data: text, correctionStanzaId: sealed.id ?? UUID().uuidString, correctionTimestamp: Date(), newState: .outgoing(.sent));
+                        } else {
+                            DBChatHistoryStore.instance.appendItem(for: self, state: .outgoing(.sent), sender: .occupant(nickname: self.nickname, jid: nil), type: attachment == nil ? .message : .attachment, timestamp: Date(), stanzaId: sealed.id, serverMsgId: nil, remoteMsgId: nil, data: text, appendix: attachment, options: .init(recipient: .none, encryption: encryption, isMarkable: true), linkPreviewAction: .none, completionHandler: { id in
+                                if let original = original { _ = DownloadStore.instance.store(original, filename: attachment?.filename ?? original.lastPathComponent, with: "\(id)") };
+                            });
+                        };
+                    };
+                    completion?();
+                });
+            };
+        };
+        };
+    }
+    func resolveOpenPGPMembers(completion: @escaping (Result<[BareJID], Error>) -> Void) {
+        guard let muc = context?.module(.muc) else { completion(.failure(OpenPGPCrypto.Failure("Connect this account first."))); return };
+        let affiliations: [MucAffiliation] = [.member, .admin, .owner];
+        func fetch(_ index: Int, _ members: [BareJID]) {
+            guard index < affiliations.count else {
+                let all = Array(Set(members));
+                guard all.contains(self.account) else { completion(.failure(OpenPGPCrypto.Failure("The server did not return a complete room member list."))); return };
+                completion(.success(all)); return;
+            };
+            muc.getRoomAffiliations(from: self, with: affiliations[index], completionHandler: { result in
+                switch result {
+                case .success(let entries): fetch(index + 1, members + entries.map { $0.jid.bareJid });
+                case .failure(let error): completion(.failure(error));
+                };
+            });
+        };
+        fetch(0, []);
+    }
+    private func openPGPFailure(_ error: Error) {
+        DispatchQueue.main.async {
+            let alert = UIAlertController(title: "OpenPGP (OX)", message: NSLocalizedString(error.localizedDescription, comment: ""), preferredStyle: .alert);
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default));
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive };
+            var presenter = scene?.windows.first(where: { $0.isKeyWindow })?.rootViewController;
+            while let next = presenter?.presentedViewController { presenter = next };
+            presenter?.present(alert, animated: true);
+        };
+    }
+
     public func sendPrivateMessage(to occupant: MucOccupant, text: String) {
+        guard (options.encryption ?? Settings.messageEncryption) != .openpgp else {
+            openPGPFailure(OpenPGPCrypto.Failure("Open a direct chat with this person's real JID to send an OpenPGP private message.")); return;
+        };
         let message = self.createPrivateMessage(text, recipientNickname: occupant.nickname);
         let options = ConversationEntry.Options(recipient: .occupant(nickname: occupant.nickname), encryption: .none, isMarkable: false)
         DBChatHistoryStore.instance.appendItem(for: self, state: .outgoing(.sent), sender: .occupant(nickname: self.options.nickname, jid: nil), type: .message, timestamp: Date(), stanzaId: message.id, serverMsgId: nil, remoteMsgId: nil, data: text, appendix: nil, options: options, linkPreviewAction: .auto, completionHandler: nil);

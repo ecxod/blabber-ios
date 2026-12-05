@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9C2480EF1CAF94B931C075F9 /* OpenPGP-Licenses.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5F28419C84216F1F21C77A61; };
+		A671D9C67E9392E5B8217949 /* OpenPGPArchiveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE2C3A5C6A9C90D14890967; };
+		A95C9197BC840C880F17E8C0 /* OpenPGPCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 203F7F3971161563502B6C64; };
+		FD3996BABB4AAB77E9DD687F /* OpenPGPKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C8A6E8D97C1132FB11931E0; };
+		EFBA74D308F6D53E8F1C4128 /* OpenPGPKeysViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FED09C4EFE121CD7C28F83A; };
+		9FBDC47B504109AD075EB55D /* OpenPGPService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C2314DCC9303D19480311B; };
+		C137DEE734A72CEEBAADF622 /* BlabberOpenPGP.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = A24E136190E1B7B40FFF15EB; };
 		BA12C0DE2026120500000037 /* GroupCreationConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000036 /* GroupCreationConfiguration.swift */; };
 		BA12C0DE2026120500000035 /* BookmarkListSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000034 /* BookmarkListSettingsViewController.swift */; };
 		BA12C0DE2026120500000033 /* LocalContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000032 /* LocalContactsViewController.swift */; };
@@ -347,6 +354,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		5F28419C84216F1F21C77A61 /* OpenPGP-Licenses.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OpenPGP-Licenses.txt; sourceTree = "<group>"; };
+		1EE2C3A5C6A9C90D14890967 /* OpenPGPArchiveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPGPArchiveStore.swift; sourceTree = "<group>"; };
+		203F7F3971161563502B6C64 /* OpenPGPCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPGPCrypto.swift; sourceTree = "<group>"; };
+		8C8A6E8D97C1132FB11931E0 /* OpenPGPKeyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPGPKeyStore.swift; sourceTree = "<group>"; };
+		3FED09C4EFE121CD7C28F83A /* OpenPGPKeysViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPGPKeysViewController.swift; sourceTree = "<group>"; };
+		A4C2314DCC9303D19480311B /* OpenPGPService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPGPService.swift; sourceTree = "<group>"; };
+		A24E136190E1B7B40FFF15EB /* BlabberOpenPGP.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = BlabberOpenPGP.xcframework; sourceTree = "<group>"; };
 		BA12C0DE2026120500000036 /* GroupCreationConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupCreationConfiguration.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000034 /* BookmarkListSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookmarkListSettingsViewController.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000032 /* LocalContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalContactsViewController.swift; sourceTree = "<group>"; };
@@ -701,6 +715,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C137DEE734A72CEEBAADF622 /* BlabberOpenPGP.xcframework in Frameworks */,
 				FE1A34A7258CD3EE0058B86A /* WebRTC.xcframework in Frameworks */,
 				FE5079F01CD3CA91001A015C /* Security.framework in Frameworks */,
 				FE759FCC2370B2A4001E78D9 /* Shared.framework in Frameworks */,
@@ -711,6 +726,19 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		1686C9EB8968A5038BC36910 /* openpgp */ = {
+			isa = PBXGroup;
+			children = (
+				5F28419C84216F1F21C77A61 /* OpenPGP-Licenses.txt */,
+				1EE2C3A5C6A9C90D14890967 /* OpenPGPArchiveStore.swift */,
+				203F7F3971161563502B6C64 /* OpenPGPCrypto.swift */,
+				8C8A6E8D97C1132FB11931E0 /* OpenPGPKeyStore.swift */,
+				3FED09C4EFE121CD7C28F83A /* OpenPGPKeysViewController.swift */,
+				A4C2314DCC9303D19480311B /* OpenPGPService.swift */,
+			);
+			path = openpgp;
+			sourceTree = "<group>";
+		};
 		FE01ADA11E214CEA00FA7E65 /* xmpp */ = {
 			isa = PBXGroup;
 			children = (
@@ -805,6 +833,7 @@
 		FE1908902584D69400CA049F /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				A24E136190E1B7B40FFF15EB /* BlabberOpenPGP.xcframework */,
 				FE1A349F258CD3E10058B86A /* WebRTC.xcframework */,
 				FE1908962584D69400CA049F /* OpenSSL.xcframework */,
 			);
@@ -1107,6 +1136,7 @@
 		FE94E5231CCBA74F00FAE755 /* SiskinIM */ = {
 			isa = PBXGroup;
 			children = (
+				1686C9EB8968A5038BC36910 /* openpgp */,
 				FE7607DA2812BC2B009C2A93 /* bookmarks */,
 				FE9D4DA226BE9EFD00DD295A /* foreman.mp4 */,
 				FE168ACC1CCD197A003F8B26 /* db-schema-1.sql */,
@@ -1489,6 +1519,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9C2480EF1CAF94B931C075F9 /* OpenPGP-Licenses.txt in Resources */,
 				464D169DA8F24CB7B46E8D43 /* MainApp PrivacyInfo.xcprivacy in Resources */,
 				FEE2D19126866503007AEE74 /* db-schema-13.sql in Resources */,
 				FEE2D18C268664FF007AEE74 /* db-schema-2.sql in Resources */,
@@ -1618,6 +1649,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A671D9C67E9392E5B8217949 /* OpenPGPArchiveStore.swift in Sources */,
+				A95C9197BC840C880F17E8C0 /* OpenPGPCrypto.swift in Sources */,
+				FD3996BABB4AAB77E9DD687F /* OpenPGPKeyStore.swift in Sources */,
+				EFBA74D308F6D53E8F1C4128 /* OpenPGPKeysViewController.swift in Sources */,
+				9FBDC47B504109AD075EB55D /* OpenPGPService.swift in Sources */,
 				BA12C0DE2026120500000035 /* BookmarkListSettingsViewController.swift in Sources */,
 				FE64445E281314ED002D6E8E /* BookmarksController.swift in Sources */,
 				FEDE93921D09E74100CA60A9 /* VCardEditAddressTableViewCell.swift in Sources */,

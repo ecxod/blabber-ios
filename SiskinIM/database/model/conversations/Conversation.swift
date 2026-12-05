@@ -26,6 +26,7 @@ import Combine
 import Shared
 
 public enum ConversationFeature {
+    case openpgp
     case omemo
     case httpFileUpload
 }
@@ -124,11 +125,14 @@ typealias ConversationEncryption = ChatEncryption
 public enum ChatEncryption: String, Codable, CustomStringConvertible {
     case none = "none";
     case omemo = "omemo";
+    case openpgp = "openpgp";
     
     public var description: String {
         switch self {
         case .none:
             return NSLocalizedString("None", comment: "encyption option");
+        case .openpgp:
+            return "OpenPGP (OX)";
         case .omemo:
             return NSLocalizedString("OMEMO", comment: "encryption option");
         }

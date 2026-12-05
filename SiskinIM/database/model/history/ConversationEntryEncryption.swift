@@ -60,8 +60,8 @@ public enum ConversationEntryEncryption: Hashable {
         switch self {
         case .none:
             return .none;
-        case .decrypted(_):
-            return .decrypted;
+        case .decrypted(let fingerprint):
+            return fingerprint?.hasPrefix("ox:") == true ? .openpgp : .decrypted;
         case .decryptionFailed:
             return .decryptionFailed;
         case .notForThisDevice:

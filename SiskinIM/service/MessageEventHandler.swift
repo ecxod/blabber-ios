@@ -39,8 +39,22 @@ class MessageEventHandler: XmppServiceExtension {
         case finished(account: BareJID, with: BareJID?)
     }
     
-    static func prepareBody(message: Message, forAccount account: BareJID, serverMsgId: String?) -> (String?, ConversationEntryEncryption) {
+    static func prepareBody(message: Message, forAccount account: BareJID, serverMsgId: String?, timestamp: Date = Date()) -> (String?, ConversationEntryEncryption) {
         var encryption: ConversationEntryEncryption = .none;
+
+        if message.findChild(name: "openpgp", xmlns: OpenPGPService.namespace) != nil {
+            do {
+                let result = try OpenPGPService.shared.decode(message: message, account: account, timestamp: timestamp);
+                message.body = result.body;
+                message.oob = result.url;
+                return (result.body, .decrypted(fingerprint: "ox:" + (result.fingerprint ?? "")));
+            } catch {
+                message.body = nil;
+                message.oob = nil;
+                message.lastMessageCorrectionId = nil;
+                return (NSLocalizedString("OpenPGP message could not be verified or decrypted. Import your key or verify the sender's fingerprint.", comment: "OpenPGP unavailable message"), .decryptionFailed(errorCode: -373));
+            };
+        };
         
         guard (message.type ?? .chat) != .error else {
             guard let body = message.body else {
@@ -111,6 +125,9 @@ class MessageEventHandler: XmppServiceExtension {
             guard case .connected(let resumed) = state, !resumed, let client = client else {
                 return;
             }
+            if OpenPGPKeyStore.shared.active(account: client.userBareJid.stringValue) != nil {
+                OpenPGPService.shared.publishOwn(client: client) { _ in };
+            };
             MessageEventHandler.scheduleMessageSync(for: client.userBareJid);
             DBChatHistoryStore.instance.loadUnsentMessage(for: client.userBareJid, completionHandler: { (account, messages) in
                 DispatchQueue.global(qos: .background).async {
@@ -127,7 +144,7 @@ class MessageEventHandler: XmppServiceExtension {
                             }
                         }
                         if let dbChat = chat as? Chat {
-                            dbChat.resendMessage(content: message.data, isAttachment: message.type == .attachment, encryption: message.encryption != .none ? .omemo : .none, stanzaId: message.correctionStanzaId ?? message.stanzaId, correctedMessageOriginId: message.correctionStanzaId == nil ? nil : message.stanzaId);
+                            dbChat.resendMessage(content: message.data, isAttachment: message.type == .attachment, encryption: message.encryption == .openpgp ? .openpgp : (message.encryption != .none ? .omemo : .none), stanzaId: message.correctionStanzaId ?? message.stanzaId, correctedMessageOriginId: message.correctionStanzaId == nil ? nil : message.stanzaId);
                         }
 
                     }

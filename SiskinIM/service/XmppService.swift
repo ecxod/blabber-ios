@@ -457,6 +457,7 @@ open class XmppService {
         _ = client.modulesManager.register(BlockingCommandModule());
         
         _ = client.modulesManager.register(PubSubModule());
+        _ = client.modulesManager.register(OpenPGPModule());
         _ = client.modulesManager.register(PEPUserAvatarModule());
         _ = client.modulesManager.register(PEPBookmarksModule());
         

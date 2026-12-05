@@ -1,0 +1,95 @@
+# Blabber OpenPGP (OX)
+
+Source implementation of XEP-0373 public-key discovery/publication and the
+XEP-0374 signed-and-encrypted instant-messaging profile. This is a source preview:
+the iOS build, native linker check and device interoperability test are explicitly
+pending the user's next build authorization. No new IPA or TestFlight upload was
+created for this change.
+
+## Implementation
+
+- GopenPGP v3.5.2 (MIT) / Proton Go Crypto v1.5.2, with pinned CIRCL v1.6.5,
+  x/crypto v0.60.0 and x/sys v0.50.0. All cryptography runs locally. No Proton
+  account, API, keyserver or external key service is used.
+- OpenPGP v4 keys with a self-certified `xmpp:bare-jid` identity. Newly generated
+  keys use legacy Curve25519/Ed25519 for RFC 4880 compatibility. Existing protected
+  OpenPGP keys can be imported; the UI explicitly explains adding an XMPP UID.
+- PEP metadata/data nodes, multiple keys per JID, public-only key publication,
+  and notifications without embedded payloads. Unknown fingerprints, including
+  another device's own-account key, require explicit local verification.
+- All sends use signcrypt, recipient checks, signed timestamps and integrity/
+  signature verification. Signed payload bodies accept jabber:client/server;
+  OOB attachment URLs and corrections are handled. Bodies are released only after
+  successful verification against an explicitly trusted sender key.
+- Direct chats, self notes and private members-only non-anonymous MUCs. Group
+  sends fetch all three affiliation lists freshly and fail if any list/key is
+  unavailable. All advertised recipient keys plus the sender's own keys are used.
+- Attachment contents use the existing AES-GCM upload format; its secret URL is
+  carried inside the OpenPGP message. Typing states are suppressed in OX chats.
+  Mention references remain visible outside encryption for the server's
+  mention-only push filter. Notifications show a generic encrypted-message hint.
+- The share extension blocks encrypted conversations before upload/connection
+  and directs the user to the app. It has no Go runtime or access to OpenPGP
+  secrets. This also prevents its previous unencrypted OMEMO share fallback.
+
+## Keys and durable history
+
+Settings → Chats → OpenPGP keys and backups creates/imports keys, exports the
+active key as an ordinary password-protected ASCII-armored private key, and saves
+all private keys/old subkey versions in a password-encrypted `.pgp` backup.
+The latter decrypts to the documented JSON envelope `blabber-openpgp-backup-1`,
+with account, base64 binary keys and previously verified contact keys. Restore it in the same XMPP account.
+Use a separate safe copy of the backup password (at least 12 characters).
+
+Private keys are device-only Keychain items and are never uploaded automatically.
+Previously verified contact public keys are included so old signatures can also
+be verified after restoring on another device. Keep **all** old private keys; importing an updated key does not discard old
+subkeys even if the primary fingerprint is unchanged. Public-key versions remain
+available for historical verification. No Forward Secrecy or OMEMO ratchet is used
+for OX messages. This permits later decryption when the corresponding ciphertext
+and private key are still available; key backups alone do not back up messages.
+
+The app keeps the original ciphertext in protected local files, independently of
+server MAM retention. A successful key import/fingerprint verification retries
+previously undecryptable local history. Explicit local history/message deletion
+also removes its retained ciphertext. Keys are not automatically deleted together
+with chat history. There is no full media/history export feature in this change;
+server upload retention and separate device/media backups still matter.
+
+## Validation and build
+
+```
+go test ./...
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+```
+
+Tests use synthetic keys and isolated temporary GnuPG homes. They exercise
+cross-implementation OpenPGP encryption/signatures, self decryption, multiple
+recipient devices, private groups, password-protected export/import and full
+key-backup restore. Wrong passwords/accounts/identities/recipients, missing member
+keys, tampering, unsigned messages and unsigned correction mismatches fail closed.
+No test accounts, production messages or notifications are sent.
+
+Only an authorized Apple workflow runs `Tools/build_openpgp.sh` with Go 1.27.4.
+It builds device/simulator C static archives from pinned Go sources, combines
+simulator slices and creates an XCFramework linked only into the main app.
+Licenses are bundled as `OpenPGP-Licenses.txt`. Notification/Share extensions do
+not link this library. Source-release tags run Ubuntu tests and skip Apple jobs.
+
+## Scope and next device checks
+
+XEP-0373 and XEP-0374 remain experimental/deferred specifications. This source
+preview is not a claim of full client interoperability or production readiness.
+Optional secret-key synchronization through a private PEP node and legacy
+XEP-0027 are not implemented. Unsupported encrypted extensions are not applied
+from unsigned outer XML. Offline MUC history needs a real sender JID from the
+server/known occupant; otherwise it remains unverifiable. After key recovery,
+late message corrections may appear as separate recovered messages. Native device
+checks must cover first-time fingerprint verification, key export/restore,
+attachment playback, MUC membership/archived senders and Gajim OX exchange before
+publishing a build to testers.
+
+Primary references:
+https://xmpp.org/extensions/xep-0373.html
+https://xmpp.org/extensions/xep-0374.html
+https://github.com/ProtonMail/gopenpgp/tree/v3.5.2

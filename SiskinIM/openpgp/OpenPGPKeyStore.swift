@@ -1,0 +1,159 @@
+import Foundation
+import Security
+import CryptoKit
+import Martin
+
+/// Secret material stays in device-only Keychain entries. Public keys/trust are
+/// local application data; retired secret keys are retained for archive recovery.
+final class OpenPGPKeyStore {
+    static let shared = OpenPGPKeyStore();
+    static let changed = Notification.Name("BlabberOpenPGPKeysChanged");
+    struct PublicKey: Codable {
+        var account: String;
+        var jid: String;
+        var fingerprint: String;
+        var data: Data;
+        var trusted: Bool;
+        var advertised: Bool;
+        var canEncrypt: Bool;
+    }
+    private struct Account: Codable {
+        var active: String?;
+        var fingerprints: [String] = [];
+        var archivedVersions: [String]?;
+    }
+    private struct State: Codable {
+        var accounts: [String: Account] = [:];
+        var publicKeys: [PublicKey] = [];
+    }
+    private let lock = NSRecursiveLock();
+    private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenPGP/keys.json");
+    private var state: State;
+    private init() { state = (try? JSONDecoder().decode(State.self, from: Data(contentsOf: file))) ?? State() }
+
+    private func locked<T>(_ action: () throws -> T) rethrows -> T {
+        lock.lock(); defer { lock.unlock() }; return try action();
+    }
+    private func save() throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true);
+        try JSONEncoder().encode(state).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]);
+        DispatchQueue.main.async { NotificationCenter.default.post(name: Self.changed, object: nil) };
+    }
+    private func query(account: String, fingerprint: String) -> [String: Any] {
+        return [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "de.xmpp.blabber.openpgp", kSecAttrAccount as String: account + "/" + fingerprint];
+    }
+    func secret(account: String, fingerprint: String) throws -> Data {
+        var q = query(account: account, fingerprint: fingerprint);
+        q[kSecReturnData as String] = true;
+        q[kSecMatchLimit as String] = kSecMatchLimitOne;
+        var item: CFTypeRef?;
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else {
+            throw OpenPGPCrypto.Failure("OpenPGP private key is unavailable. Import your key backup.");
+        };
+        return data;
+    }
+    func active(account: String) -> String? { locked { state.accounts[account]?.active } }
+    func fingerprints(account: String) -> [String] { locked { state.accounts[account]?.fingerprints ?? [] } }
+    func secrets(account: String) throws -> [Data] {
+        let versions = locked { (state.accounts[account]?.archivedVersions ?? []) + (state.accounts[account]?.fingerprints ?? []) };
+        return try versions.map { try secret(account: account, fingerprint: $0) };
+    }
+    func keys(account: String, jid: String) -> [PublicKey] {
+        return locked { state.publicKeys.filter { $0.account == account && $0.jid == jid } };
+    }
+    func trustedPublicKeys(account: String) -> [OpenPGPCrypto.Key] {
+        return locked { state.publicKeys.filter { $0.account == account && $0.trusted }.map { .init(jid: $0.jid, data: $0.data) } };
+    }
+    func activeSecret(account: String) throws -> Data {
+        guard let fingerprint = active(account: account) else { throw OpenPGPCrypto.Failure("Create or import an OpenPGP key first.") };
+        return try secret(account: account, fingerprint: fingerprint);
+    }
+    func addSecret(_ result: OpenPGPCrypto.Response, account: String, activate: Bool = true) throws {
+        guard let fingerprint = result.fingerprint, let pub = result.publicKey, let secret = result.secretKey else { throw OpenPGPCrypto.Failure("Incomplete OpenPGP key") };
+        try locked {
+            if let old = try? self.secret(account: account, fingerprint: fingerprint), old != secret {
+                // A primary fingerprint can stay the same while encryption
+                // subkeys change. Retain every private-key version for archives.
+                let hash = SHA256.hash(data: old).map { String(format: "%02x", $0) }.joined();
+                let version = fingerprint + "@" + hash;
+                var historic = query(account: account, fingerprint: version);
+                historic[kSecValueData as String] = old;
+                historic[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+                let status = SecItemAdd(historic as CFDictionary, nil);
+                guard status == errSecSuccess || status == errSecDuplicateItem else { throw OpenPGPCrypto.Failure("Could not retain the old private subkeys") };
+                var item = state.accounts[account] ?? Account();
+                if !(item.archivedVersions ?? []).contains(version) { item.archivedVersions = (item.archivedVersions ?? []) + [version] };
+                state.accounts[account] = item;
+            };
+            let q = query(account: account, fingerprint: fingerprint);
+            let update = [kSecValueData as String: secret, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly] as [String: Any];
+            let status = SecItemUpdate(q as CFDictionary, update as CFDictionary);
+            if status == errSecItemNotFound {
+                guard SecItemAdd(q.merging(update) { _, new in new } as CFDictionary, nil) == errSecSuccess else { throw OpenPGPCrypto.Failure("Could not save the private key in Keychain") };
+            } else if status != errSecSuccess { throw OpenPGPCrypto.Failure("Could not update the private key in Keychain") };
+            var item = state.accounts[account] ?? Account();
+            if !item.fingerprints.contains(fingerprint) { item.fingerprints.append(fingerprint) };
+            if activate && result.canEncrypt { item.active = fingerprint };
+            state.accounts[account] = item;
+            retainPublicVersions(account: account, jid: account, fingerprint: fingerprint, replacing: pub);
+            for i in state.publicKeys.indices where state.publicKeys[i].account == account && state.publicKeys[i].jid == account && state.publicKeys[i].fingerprint == fingerprint { state.publicKeys[i].trusted = true };
+            state.publicKeys.append(PublicKey(account: account, jid: account, fingerprint: fingerprint, data: pub, trusted: true, advertised: result.canEncrypt, canEncrypt: result.canEncrypt));
+            try save();
+        };
+    }
+    func discover(_ results: [OpenPGPCrypto.Response], account: String, jid: String) throws {
+        try locked {
+            for index in state.publicKeys.indices where state.publicKeys[index].account == account && state.publicKeys[index].jid == jid {
+                state.publicKeys[index].advertised = false;
+            };
+            for result in results {
+                guard let fingerprint = result.fingerprint, let data = result.publicKey else { throw OpenPGPCrypto.Failure("Invalid public key discovery result") };
+                let old = state.publicKeys.first { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint };
+                retainPublicVersions(account: account, jid: jid, fingerprint: fingerprint, replacing: data);
+                state.publicKeys.append(PublicKey(account: account, jid: jid, fingerprint: fingerprint, data: data, trusted: old?.trusted ?? false, advertised: true, canEncrypt: result.canEncrypt));
+            };
+            try save();
+        };
+    }
+    func importPublic(_ result: OpenPGPCrypto.Response, account: String, jid: String) throws {
+        guard let fingerprint = result.fingerprint, let data = result.publicKey else { throw OpenPGPCrypto.Failure("Invalid public key") };
+        try locked {
+            let old = state.publicKeys.first { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint };
+            retainPublicVersions(account: account, jid: jid, fingerprint: fingerprint, replacing: data);
+            state.publicKeys.append(PublicKey(account: account, jid: jid, fingerprint: fingerprint, data: data, trusted: old?.trusted ?? false, advertised: old?.advertised ?? false, canEncrypt: result.canEncrypt));
+            try save();
+        };
+    }
+    private func retainPublicVersions(account: String, jid: String, fingerprint: String, replacing data: Data) {
+        state.publicKeys.removeAll { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint && $0.data == data };
+        for i in state.publicKeys.indices where state.publicKeys[i].account == account && state.publicKeys[i].jid == jid && state.publicKeys[i].fingerprint == fingerprint {
+            state.publicKeys[i].advertised = false;
+        };
+    }
+    func trust(account: String, jid: String, fingerprint: String, value: Bool) throws {
+        try locked {
+            for index in state.publicKeys.indices where state.publicKeys[index].account == account && state.publicKeys[index].jid == jid && state.publicKeys[index].fingerprint == fingerprint {
+                state.publicKeys[index].trusted = value;
+            };
+            try save();
+        };
+    }
+    func activate(account: String, fingerprint: String) throws {
+        try locked {
+            guard state.accounts[account]?.fingerprints.contains(fingerprint) == true,
+                  keys(account: account, jid: account).contains(where: { $0.fingerprint == fingerprint && $0.canEncrypt }) else {
+                throw OpenPGPCrypto.Failure("This private key cannot encrypt new messages");
+            };
+            _ = try secret(account: account, fingerprint: fingerprint);
+            state.accounts[account]?.active = fingerprint;
+            try save();
+        };
+    }
+    func recipients(account: String, jid: String) throws -> [OpenPGPCrypto.Key] {
+        let keys = self.keys(account: account, jid: jid).filter { $0.advertised };
+        guard !keys.isEmpty, keys.allSatisfy({ $0.trusted && $0.canEncrypt }) else {
+            throw OpenPGPCrypto.Failure("Fetch and verify all OpenPGP fingerprints for this contact before sending.");
+        };
+        return keys.map { .init(jid: jid, data: $0.data) };
+    }
+}

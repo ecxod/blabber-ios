@@ -207,6 +207,9 @@ class SettingsStore {
     private var cancellables: Set<AnyCancellable> = [];
     
     fileprivate init() {
+        $messageEncryption.sink(receiveValue: { value in
+            SettingsStore.sharedDefaults.setValue(value.rawValue, forKey: "messageEncryption");
+        }).store(in: &cancellables);
         $sharingViaHttpUpload.sink(receiveValue: { value in
             SettingsStore.sharedDefaults.setValue(value, forKey: "SharingViaHttpUpload");
         }).store(in: &cancellables);
