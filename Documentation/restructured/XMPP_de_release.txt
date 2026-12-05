@@ -1,22 +1,14 @@
-OpenPGP / OX source preview for Blabber — no iOS build.
+Blabber: public-key management and cleaner chat controls (source snapshot).
 
-Add XEP-0373 public-key discovery/publication and XEP-0374 signed-and-encrypted
-messages through a locally linked GopenPGP library built from pinned Go sources.
-Include direct/self chats, an explicit OpenPGP choice for private non-anonymous
-groups, recipient/member checks and AES-GCM attachment URLs inside OpenPGP.
+Add public-key import with an XMPP-owner and fingerprint preview, distinguish
+private keys on this iPhone from public-only keys, and allow explicit deletion.
+Protect the active private key, require typed confirmation for other private
+keys, and retain deletion decisions across PEP discovery. Public imports reject
+private files and ambiguous exports. Native key-management checks have passed.
 
-Add key generation/import, fingerprint verification, standard protected private-
-key export and password-encrypted backups of all retained private-key versions.
-Keep old subkeys, verified contact keys and original local ciphertext so key
-recovery can decrypt old messages. Match recovery to the exact failed OX entry,
-its author, direction and timestamp to protect unrelated history. Explicit local history deletion also removes retained ciphertext.
-Isolate private keys in the main app's Keychain group and declare the local Go
-runtime clock usage in Apple's privacy manifest. Block encrypted shares in the extension before upload instead of sending plain.
-No Proton/Tigase/keyserver service is used for OpenPGP.
+Show sender names in incoming group bubbles only; direct chats and notes omit
+them. Replace separate audio/video buttons with a 44-point hamburger button
+opening the native call menu. Tapping the contact title still opens its details.
 
-Local validation: Go crypto/protocol/backup/group tests and GnuPG round trips;
-Go vulnerability scan; project/workflow and Swift syntax inspection. Native
-Swift compilation, iOS linking, device UI and Gajim OX interoperability remain
-pending the next explicitly authorized Apple build. This is not a production
-readiness claim. No new IPA, Apple build or TestFlight upload is triggered.
-See Native/OpenPGP/README.md for scope, recovery instructions and limitations.
+This source snapshot contains no new IPA or TestFlight upload. The complete UI
+will be built and checked together after the current UI changes are collected.

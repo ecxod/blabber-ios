@@ -1335,3 +1335,5 @@
 "Invalid public key. Choose a file containing exactly one public key." = "Invalid public key. Choose a file containing exactly one public key.";
 "This file contains a private key. Use Import private key for your own key." = "This file contains a private key. Use Import private key for your own key.";
 "OpenPGP key has no matching xmpp: identity" = "OpenPGP key has no matching xmpp: identity";
+
+"Call options" = "Call options";

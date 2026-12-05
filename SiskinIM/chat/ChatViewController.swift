@@ -49,7 +49,7 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         
         let recognizer = UITapGestureRecognizer(target: self, action: #selector(ChatViewController.showBuddyInfo));
         self.titleView.isUserInteractionEnabled = true;
-        self.navigationController?.navigationBar.addGestureRecognizer(recognizer);
+        self.titleView.addGestureRecognizer(recognizer);
 
         initializeSharing();
     }
@@ -71,10 +71,9 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         super.viewWillAppear(animated);
         
         if CallManager.isAvailable && !chat.isSelfChat {
-            var buttons: [UIBarButtonItem] = [];
-            buttons.append(self.smallBarButtinItem(image: BlabberIconStyle.image(systemName: "video.fill")!, action: #selector(self.videoCall)));
-            buttons.append(self.smallBarButtinItem(image: BlabberIconStyle.image(systemName: "phone.fill")!, action: #selector(self.audioCall)));
-            self.navigationItem.rightBarButtonItems = buttons;
+            self.navigationItem.rightBarButtonItems = [callMenuItem()];
+        } else {
+            self.navigationItem.rightBarButtonItems = nil;
         }
 
         conversation.context?.$state.map({ $0 == .connected() }).receive(on: DispatchQueue.main).assign(to: \.connected, on: self.titleView).store(in: &cancellables);
@@ -145,12 +144,32 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         }
     }
     
-    fileprivate func smallBarButtinItem(image: UIImage, action: Selector) -> UIBarButtonItem {
+    private func callMenuItem() -> UIBarButtonItem {
         let btn = BlabberIconButton(frame: CGRect(x: 0, y: 0, width: 44, height: 44));
-        btn.setImage(image, for: .normal);
-        btn.addTarget(self, action: action, for: .touchUpInside);
+        btn.setImage(BlabberIconStyle.image(systemName: "line.3.horizontal"), for: .normal);
+        btn.accessibilityIdentifier = "chatCallMenu";
+        btn.accessibilityLabel = NSLocalizedString("Call options", comment: "chat call menu");
+        if #available(iOS 14.0, *) {
+            let audio = UIAction(title: NSLocalizedString("Audio call", comment: ""), image: BlabberIconStyle.image(systemName: "phone.fill")) { [weak self] _ in self?.audioCall() };
+            let video = UIAction(title: NSLocalizedString("Video call", comment: ""), image: BlabberIconStyle.image(systemName: "video.fill")) { [weak self] _ in self?.videoCall() };
+            btn.menu = UIMenu(title: "", children: [audio, video]);
+            btn.showsMenuAsPrimaryAction = true;
+        } else {
+            btn.addTarget(self, action: #selector(showCallOptions(_:)), for: .touchUpInside);
+        };
         btn.tintColor = BlabberHeaderStyle.foreground;
         return UIBarButtonItem(customView: btn);
+    }
+
+    @objc private func showCallOptions(_ sender: UIButton) {
+        let alert = UIAlertController(title: NSLocalizedString("Call options", comment: ""), message: nil, preferredStyle: .actionSheet);
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Audio call", comment: ""), style: .default) { [weak self] _ in self?.audioCall() });
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Video call", comment: ""), style: .default) { [weak self] _ in self?.videoCall() });
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel));
+        alert.popoverPresentationController?.sourceView = sender;
+        alert.popoverPresentationController?.sourceRect = sender.bounds;
+        alert.popoverPresentationController?.permittedArrowDirections = .up;
+        present(alert, animated: true);
     }
     
     @objc func audioCall() {

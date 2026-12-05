@@ -1335,3 +1335,5 @@
 "Invalid public key. Choose a file containing exactly one public key." = "Ungültiger öffentlicher Schlüssel. Wähle eine Datei, die genau einen öffentlichen Schlüssel enthält.";
 "This file contains a private key. Use Import private key for your own key." = "Diese Datei enthält einen privaten Schlüssel. Nutze für deinen eigenen Schlüssel „Privaten Schlüssel importieren“.";
 "OpenPGP key has no matching xmpp: identity" = "Der Schlüssel enthält keine passende, selbst signierte xmpp:-Identität. Der Inhaber muss seinen Schlüssel zuerst für diese XMPP-Adresse einrichten und als OX-Schlüssel veröffentlichen.";
+
+"Call options" = "Anrufoptionen";
