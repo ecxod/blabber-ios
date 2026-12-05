@@ -32,6 +32,7 @@ class SigningConfigurationTests(unittest.TestCase):
         self.bundle = {'version': 1, 'team': signing.TEAM, 'p12': 'dGVzdA==', 'password': 'test',
                        'profiles': {key: base64.b64encode(key.encode()).decode() for key in signing.TARGETS}}
         self.bad_group = False
+        self.bad_openpgp_group = False
         self.bad_identity = False
         self.development = False
         self.calls = []
@@ -44,6 +45,7 @@ class SigningConfigurationTests(unittest.TestCase):
             identifier = Path(args[-1]).read_text()
             ent = {'application-identifier': signing.TEAM + '.' + identifier,
                    'com.apple.security.application-groups': [] if self.bad_group else [signing.GROUP],
+                   'keychain-access-groups': [signing.TEAM + ('.de.xmpp.siskin' if self.bad_openpgp_group else '.*')],
                    'aps-environment': 'production',
                    'com.apple.developer.usernotifications.communication': True}
             if self.bad_identity:
@@ -91,6 +93,21 @@ class SigningConfigurationTests(unittest.TestCase):
         self.bad_group = True
         with self.assertRaisesRegex(SystemExit, 'Group missing'):
             self.configure()
+
+    def test_rejects_profile_without_private_openpgp_group(self):
+        self.bad_openpgp_group = True
+        with self.assertRaisesRegex(SystemExit, 'OpenPGP Keychain group'):
+            self.configure()
+
+    def test_extensions_do_not_share_openpgp_private_keys(self):
+        main = plistlib.loads((ROOT / 'SiskinIM.entitlements').read_bytes())
+        group = '$(AppIdentifierPrefix)de.xmpp.siskin.openpgp'
+        self.assertIn(group, main['keychain-access-groups'])
+        info = plistlib.loads((ROOT / 'SiskinIM/Info.plist').read_bytes())
+        self.assertEqual(info['OpenPGPKeychainAccessGroup'], group)
+        for path in ['SiskinIM - Share/SiskinIM - Share.entitlements', 'NotificationService/NotificationService.entitlements']:
+            extension = plistlib.loads((ROOT / path).read_bytes())
+            self.assertNotIn(group, extension.get('keychain-access-groups', []))
 
     def test_rejects_device_profile(self):
         self.development = True

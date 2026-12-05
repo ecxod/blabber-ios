@@ -39,11 +39,15 @@ final class OpenPGPKeyStore {
         try JSONEncoder().encode(state).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]);
         DispatchQueue.main.async { NotificationCenter.default.post(name: Self.changed, object: nil) };
     }
-    private func query(account: String, fingerprint: String) -> [String: Any] {
-        return [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "de.xmpp.blabber.openpgp", kSecAttrAccount as String: account + "/" + fingerprint];
+    private func query(account: String, fingerprint: String) throws -> [String: Any] {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "OpenPGPKeychainAccessGroup") as? String,
+              !group.isEmpty, !group.contains("$("), group.hasSuffix(".de.xmpp.siskin.openpgp") else {
+            throw OpenPGPCrypto.Failure("OpenPGP Keychain access is not configured for this build");
+        };
+        return [kSecAttrAccessGroup as String: group, kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "de.xmpp.blabber.openpgp", kSecAttrAccount as String: account + "/" + fingerprint];
     }
     func secret(account: String, fingerprint: String) throws -> Data {
-        var q = query(account: account, fingerprint: fingerprint);
+        var q = try query(account: account, fingerprint: fingerprint);
         q[kSecReturnData as String] = true;
         q[kSecMatchLimit as String] = kSecMatchLimitOne;
         var item: CFTypeRef?;
@@ -76,7 +80,7 @@ final class OpenPGPKeyStore {
                 // subkeys change. Retain every private-key version for archives.
                 let hash = SHA256.hash(data: old).map { String(format: "%02x", $0) }.joined();
                 let version = fingerprint + "@" + hash;
-                var historic = query(account: account, fingerprint: version);
+                var historic = try query(account: account, fingerprint: version);
                 historic[kSecValueData as String] = old;
                 historic[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
                 let status = SecItemAdd(historic as CFDictionary, nil);
@@ -85,7 +89,7 @@ final class OpenPGPKeyStore {
                 if !(item.archivedVersions ?? []).contains(version) { item.archivedVersions = (item.archivedVersions ?? []) + [version] };
                 state.accounts[account] = item;
             };
-            let q = query(account: account, fingerprint: fingerprint);
+            let q = try query(account: account, fingerprint: fingerprint);
             let update = [kSecValueData as String: secret, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly] as [String: Any];
             let status = SecItemUpdate(q as CFDictionary, update as CFDictionary);
             if status == errSecItemNotFound {

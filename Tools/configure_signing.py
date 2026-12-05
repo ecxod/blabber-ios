@@ -3,6 +3,7 @@
 import base64
 import datetime as dt
 import gzip
+import fnmatch
 import io
 import json
 import os
@@ -74,6 +75,9 @@ def main():
             raise SystemExit('Profile identity mismatch: ' + identifier)
         if GROUP not in ent.get('com.apple.security.application-groups', []):
             raise SystemExit('Shared App Group missing: ' + identifier)
+        if identifier == 'de.xmpp.siskin' and not any(fnmatch.fnmatchcase(TEAM + '.de.xmpp.siskin.openpgp', pattern)
+                for pattern in ent.get('keychain-access-groups', [])):
+            raise SystemExit('Main profile missing isolated OpenPGP Keychain group')
         if (info['ExpirationDate'] <= dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
                 or info.get('ProvisionedDevices') or ent.get('get-task-allow')):
             raise SystemExit('Expired profile or unexpected distribution type: ' + identifier)

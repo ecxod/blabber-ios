@@ -41,7 +41,9 @@ The latter decrypts to the documented JSON envelope `blabber-openpgp-backup-1`,
 with account, base64 binary keys and previously verified contact keys. Restore it in the same XMPP account.
 Use a separate safe copy of the backup password (at least 12 characters).
 
-Private keys are device-only Keychain items and are never uploaded automatically.
+Private keys use a separate device-only Keychain group granted only to the main
+app. The existing distribution profile already permits this group; build preflight
+checks it explicitly. Keys are never uploaded automatically.
 Previously verified contact public keys are included so old signatures can also
 be verified after restoring on another device. Keep **all** old private keys; importing an updated key does not discard old
 subkeys even if the primary fingerprint is unchanged. Public-key versions remain

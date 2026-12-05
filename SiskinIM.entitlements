@@ -13,6 +13,7 @@
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)de.xmpp.siskin</string>
+		<string>$(AppIdentifierPrefix)de.xmpp.siskin.openpgp</string>
 	</array>
 </dict>
 </plist>
