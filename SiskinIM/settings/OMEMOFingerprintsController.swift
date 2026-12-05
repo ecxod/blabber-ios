@@ -29,6 +29,12 @@ class OMEMOFingerprintsController: UITableViewController {
     var localIdentity: Identity?;
     var otherIdentities: [Identity] = [];
     
+    override func viewDidLoad() {
+        super.viewDidLoad();
+        tableView.rowHeight = UITableView.automaticDimension;
+        tableView.estimatedRowHeight = 110;
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
         let allIdentities = DBOMEMOStore.instance.identities(forAccount: account, andName: account.stringValue);
@@ -67,7 +73,10 @@ class OMEMOFingerprintsController: UITableViewController {
         case 0:
             let cell = tableView.dequeueReusableCell(withIdentifier: "OMEMOLocalIdentityCell", for: indexPath);
             (cell.contentView.subviews[1] as? UILabel)?.text = String.localizedStringWithFormat(NSLocalizedString("Device: %@", comment: "label for omemo device id"), "\(localIdentity?.address.deviceId ?? -1)");
-            (cell.contentView.subviews[0] as? UILabel)?.text = preetify(fingerprint: localIdentity?.fingerprint);
+            if let label = cell.contentView.subviews[0] as? UILabel {
+                OMEMOIdentityTableViewCell.styleFingerprint(label);
+                label.text = preetify(fingerprint: localIdentity?.fingerprint);
+            };
             return cell;
         default:
             let identity = self.otherIdentities[indexPath.row];

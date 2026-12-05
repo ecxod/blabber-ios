@@ -43,6 +43,8 @@ class AccountSettingsViewController: UITableViewController {
     private var cancellables: Set<AnyCancellable> = [];
     
     override func viewDidLoad() {
+        super.viewDidLoad();
+        OMEMOIdentityTableViewCell.styleFingerprint(omemoFingerprint);
         tableView.contentInset = UIEdgeInsets(top: -1, left: 0, bottom: 0, right: 0);
     }
     

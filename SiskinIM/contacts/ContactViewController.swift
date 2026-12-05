@@ -50,7 +50,9 @@ class ContactViewController: UITableViewController {
     fileprivate var sections: [Sections] = [.basic];
     
     override func viewDidLoad() {
-        super.viewDidLoad()
+        super.viewDidLoad();
+        tableView.rowHeight = UITableView.automaticDimension;
+        tableView.estimatedRowHeight = 110;
 
         DBVCardStore.instance.vcard(for: jid, completionHandler: { vcard in
             if vcard == nil {

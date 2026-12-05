@@ -531,3 +531,18 @@ as incomplete. Hidden moderator JIDs are marked as hidden by the room, never
 replaced with room/nick addresses or guessed from nicknames. No room privacy or
 membership rules are changed. Text is selectable for copying, with stable
 accessibility identifiers and a footer that adapts to width and list length.
+
+
+Uniform, wrapping OMEMO fingerprints
+------------------------------------
+
+All OMEMO fingerprint labels in contact information, account settings and the
+local/other-devices list use the same regular iOS system font (San Francisco,
+14 points scaled with Dynamic Type). Storyboard Courier/paragraph attributes are
+cleared, individual shrinking/tightening is disabled, and fingerprints wrap using
+the existing eight-character groups. Stored identity values and trust operations
+remain unchanged. The contact/remote-device row places device ID and the native
+trust switch in a separate header; the fingerprint has the full row width below.
+The fixed 34 point fingerprint height and 49 point switch-width constraint are
+removed. Rows size automatically, including on narrow screens and at larger text
+sizes, while the switch remains inside the layout margins.

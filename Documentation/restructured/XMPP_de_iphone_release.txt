@@ -44,3 +44,7 @@ with bounded image size/cache; keep existing download and privacy preferences.
 Group properties: selectable real group JID, owner JIDs and currently present
 moderator JIDs. Respect room anonymity and server permissions; clearly label
 hidden addresses or unavailable complete lists.
+
+OMEMO fingerprints: use one regular San Francisco system font everywhere, allow
+full wrapping and growing rows, and keep each trust switch in its own header
+inside the screen. Identity bytes and trust behavior remain unchanged.
