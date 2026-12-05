@@ -84,6 +84,9 @@ enum OpenPGPChecks {
         try store.discover([contactKey, other], account: account, jid: contact);
         try store.trust(account: account, jid: contact, fingerprint: other.fingerprint!, value: true);
         try store.remove(account: account, jid: contact, fingerprint: contactKey.fingerprint!);
+        rejected = false;
+        do { _ = try store.recipients(account: account, jid: contact) } catch { rejected = true };
+        SmokeApp.check(rejected, "Deleting a known advertised contact key did not block sending immediately");
         try store.discover([contactKey, other], account: account, jid: contact);
         rejected = false;
         do { _ = try store.recipients(account: account, jid: contact) } catch { rejected = true };

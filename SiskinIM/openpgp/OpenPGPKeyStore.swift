@@ -77,6 +77,7 @@ final class OpenPGPKeyStore {
                 throw OpenPGPCrypto.Failure("Select another active private key before deleting this key.");
             };
             let previous = state;
+            let wasAdvertised = state.publicKeys.contains { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint && $0.advertised };
             let versions = privateKey ? [fingerprint] + (state.accounts[account]?.archivedVersions ?? []).filter { $0.hasPrefix(fingerprint + "@") } : [];
             // Hold recoverable copies only while committing this local deletion.
             var deleted: [(String, Data)] = [];
@@ -95,7 +96,7 @@ final class OpenPGPKeyStore {
                 state.accounts[account]?.archivedVersions?.removeAll { privateKey && $0.hasPrefix(fingerprint + "@") };
                 state.publicKeys.removeAll { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint };
                 state.removedKeys = (state.removedKeys ?? []).filter { !($0.account == account && $0.jid == jid && $0.fingerprint == fingerprint) };
-                state.removedKeys?.append(RemovedKey(account: account, jid: jid, fingerprint: fingerprint, advertised: false));
+                state.removedKeys?.append(RemovedKey(account: account, jid: jid, fingerprint: fingerprint, advertised: wasAdvertised));
                 try save();
             } catch {
                 state = previous;
