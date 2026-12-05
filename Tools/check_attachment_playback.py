@@ -13,6 +13,8 @@ import shutil
 import subprocess
 import time
 
+from native_smoke_project import create_project
+
 
 def run(args, **kwargs):
     print("Runtime check:", " ".join(map(str, args[:5])), flush=True)
@@ -21,8 +23,8 @@ def run(args, **kwargs):
 
 root = Path(__file__).resolve().parents[1]
 output = Path(os.environ['RUNNER_TEMP']) / 'attachment-playback-smoke'
-app = output / 'AttachmentPlaybackSmoke.app'
-app.mkdir(parents=True, exist_ok=True)
+output.mkdir(parents=True, exist_ok=True)
+app = output / 'derived/Build/Products/Debug-iphonesimulator/AttachmentPlaybackSmoke.app'
 sdk = subprocess.check_output(['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-path'], text=True).strip()
 arch = platform.machine()
 if arch not in {'x86_64', 'arm64'}:
@@ -39,21 +41,15 @@ sources = [
     'SiskinIM/chat/VoiceRecordingState.swift',
     'SiskinIM/ui/BlabberIconStyle.swift',
 ]
-run(['xcrun', '--sdk', 'iphonesimulator', 'swiftc', '-swift-version', '5', '-sdk', sdk,
-     '-target', arch + '-apple-ios13.0-simulator', '-module-name', 'AttachmentPlaybackSmoke',
-     '-I', str(Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/headers'),
-     *[str(root / name) for name in sources],
-     str(Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/simulator.a'),
-     '-framework', 'CoreFoundation', '-framework', 'Security', '-lresolv', '-o', str(app / 'AttachmentPlaybackSmoke')])
 bundle = 'de.xmpp.siskin.attachment-smoke'
-(app / 'Info.plist').write_bytes(plistlib.dumps({
+info = output / 'SmokeInfo.plist'
+info.write_bytes(plistlib.dumps({
     'CFBundleIdentifier': bundle, 'CFBundleExecutable': 'AttachmentPlaybackSmoke',
     'CFBundleName': 'AttachmentPlaybackSmoke', 'CFBundleVersion': '1',
     'CFBundleShortVersionString': '1.0', 'CFBundlePackageType': 'APPL',
     'OpenPGPKeychainAccessGroup': 'B7N29972VM.de.xmpp.siskin.openpgp',
     'MinimumOSVersion': '13.0', 'LSRequiresIPhoneOS': True, 'UIDeviceFamily': [1],
 }))
-shutil.copyfile(root / 'Tests/fixtures/chat-media/quiet-loud.m4a', app / 'audio.m4a')
 entitlements = output / 'smoke.entitlements'
 entitlements.write_bytes(plistlib.dumps({
     'application-identifier': 'B7N29972VM.' + bundle,
@@ -64,7 +60,15 @@ entitlements.write_bytes(plistlib.dumps({
 identity = os.environ.get('SIGNING_IDENTITY')
 if not identity:
     raise SystemExit('Native Keychain smoke test requires the installed Apple signing identity')
-run(['codesign', '--force', '--sign', identity, '--timestamp=none', '--entitlements', str(entitlements), str(app)])
+audio = output / 'audio.m4a'
+shutil.copyfile(root / 'Tests/fixtures/chat-media/quiet-loud.m4a', audio)
+project = create_project(output, [root / name for name in sources], audio,
+                         Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/simulator.a',
+                         Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/headers', info, entitlements)
+run(['xcodebuild', '-project', str(project), '-scheme', 'AttachmentPlaybackSmoke', '-configuration', 'Debug',
+     '-sdk', 'iphonesimulator', '-destination', 'generic/platform=iOS Simulator',
+     '-derivedDataPath', str(output / 'derived'), 'ARCHS=' + arch, 'ONLY_ACTIVE_ARCH=YES',
+     'CODE_SIGN_IDENTITY=' + identity, 'build'], timeout=240)
 run(['codesign', '--verify', '--deep', '--strict', str(app)])
 devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))['devices']
 candidates = [(runtime, d) for runtime, entries in devices.items() for d in entries
@@ -104,9 +108,18 @@ try:
             raise SystemExit(result.read_text())
         if attempt == 2 or 'FBSOpenApplicationServiceErrorDomain' not in launched.stderr:
             subprocess.run(['codesign', '-dvv', str(app)], timeout=30)
-            subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '4m',
+            try:
+                installed = subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'app'], text=True).strip()
+                probe = subprocess.run(['xcrun', 'simctl', 'spawn', identifier, installed + '/AttachmentPlaybackSmoke'], capture_output=True, text=True, timeout=15)
+                print('Direct-launch diagnostic:', probe.returncode, probe.stdout, probe.stderr, flush=True)
+            except subprocess.TimeoutExpired as error:
+                print('Direct-launch diagnostic timed out:', error.stdout, error.stderr, flush=True)
+            try:
+                subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '4m',
                             '--style', 'compact', '--predicate',
-                            'process == "AttachmentPlaybackSmoke" OR eventMessage CONTAINS[c] "de.xmpp.siskin.attachment-smoke"'], timeout=45)
+                            'process == "AttachmentPlaybackSmoke" OR eventMessage CONTAINS[c] "de.xmpp.siskin.attachment-smoke"'], timeout=20)
+            except subprocess.TimeoutExpired:
+                print('System log diagnostic timed out', flush=True)
             if result.exists():
                 raise SystemExit(result.read_text())
             raise SystemExit('Simulator rejected the native test app launch')
