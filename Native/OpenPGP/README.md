@@ -129,7 +129,8 @@ not link this library. Source-release tags run Ubuntu tests and skip Apple jobs.
 The automated policy checks now also cover additional own/contact devices, key
 rotation without carrying personal confirmation to a different fingerprint,
 legacy metadata, missing-versus-unusable keys and manual keys without PEP. These
-new native checks and the composer UI await the next collected iOS build.
+native checks passed in build 38, and the complete app, including the composer
+controls, compiled, archived and exported successfully for TestFlight.
 
 ## Scope and next device checks
 
@@ -140,7 +141,7 @@ XEP-0027 are not implemented. Unsupported encrypted extensions are not applied
 from unsigned outer XML. Offline MUC history needs a real sender JID from the
 server/known occupant; otherwise it remains unverifiable. After key recovery,
 late message corrections may appear as separate recovered messages. Native device
-checks should cover first-time fingerprint verification, key export/restore,
+checks should cover automatic first-use key discovery and optional fingerprint comparison, key export/restore,
 attachment playback, MUC membership/archived senders and Gajim OX exchange during
 TestFlight testing.
 
