@@ -15,7 +15,10 @@ concurrency:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    # Ubuntu 26's libgcrypt 1.12.0 can reject valid imported cv25519 keys
+    # (https://dev.gnupg.org/T8094.html). Keep the interoperability oracle
+    # on the supported 24.04 image; do not skip or weaken the GnuPG tests.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v6
@@ -29,7 +32,7 @@ jobs:
         working-directory: Native/OpenPGP
         run: |
           set -o pipefail
-          { go mod verify && go test ./...; } 2>&1 | tee "$RUNNER_TEMP/openpgp-tests.log"
+          { gpg --version && go mod verify && go test ./...; } 2>&1 | tee "$RUNNER_TEMP/openpgp-tests.log"
       - name: Check OpenPGP dependencies for published vulnerabilities
         working-directory: Native/OpenPGP
         run: |
