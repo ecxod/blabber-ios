@@ -15,6 +15,9 @@ extension AppDelegate {
         }
         checkpoint("preparing offline account")
         let account = BareJID("mia@xmpp.de")
+        // AccountManager.save decides insert/update from its in-memory cache.
+        // Reload persisted accounts before each fresh screenshot process.
+        _ = AccountManager.getAccounts()
         var saved = AccountManager.Account(name: account)
         saved.password = "offline-screenshot-only"
         saved.active = false // No login, credentials, registration or outgoing stanza.
