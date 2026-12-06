@@ -93,7 +93,7 @@ class SettingsViewController: UITableViewController {
     private var statusTypeCancellable2: AnyCancellable?;
     
     enum AppIcon: String, CustomStringConvertible {
-        case `default` = "AppIcon"
+        case `default` = "BlabberIcon"
         case `simple` = "AppIcon-Simple"
         
         var description: String {

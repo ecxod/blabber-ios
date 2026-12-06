@@ -24,7 +24,7 @@ import UIKit
 class ContactsSettingsViewController: UITableViewController {
     
     let tree: [[SettingsEnum]] = [
-        [SettingsEnum.rosterType, SettingsEnum.rosterDisplayHiddenGroup],
+        [SettingsEnum.rosterType, SettingsEnum.rosterDisplayHiddenGroup, .contactGroups],
         [SettingsEnum.autoSubscribeOnAcceptedSubscriptionRequest, .blockedContacts],
         [.localContactsEnabled, .linkedContacts],
         ];
@@ -70,6 +70,12 @@ class ContactsSettingsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .contactGroups:
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString("Contact groups", comment: "roster groups")
+            cell.accessoryType = .disclosureIndicator
+            cell.accessibilityIdentifier = "manageContactGroups"
+            return cell
         case .rosterType:
             let cell = tableView.dequeueReusableCell(withIdentifier: "RosterTypeTableViewCell", for: indexPath ) as! SwitchTableViewCell;
             cell.bind({ cell in
@@ -115,6 +121,9 @@ class ContactsSettingsViewController: UITableViewController {
     
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath as IndexPath, animated: true);
+        if tree[indexPath.section][indexPath.row] == .contactGroups {
+            navigationController?.pushViewController(ContactGroupsViewController(style: .insetGrouped), animated: true)
+        }
         if tree[indexPath.section][indexPath.row] == .linkedContacts {
             navigationController?.pushViewController(LocalContactsViewController(style: .insetGrouped), animated: true);
         };
@@ -137,6 +146,7 @@ class ContactsSettingsViewController: UITableViewController {
         case blockedContacts = 3
         case localContactsEnabled = 4
         case linkedContacts = 5
+        case contactGroups = 6
     }
 }
 

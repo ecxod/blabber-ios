@@ -37,6 +37,32 @@ public class BookmarkViewCell: UITableViewCell {
     }
     
     private var cancellables: Set<AnyCancellable> = [];
+    var directoryOccupants: (count: Int, date: String)? {
+        didSet { updateDetails() }
+    }
+
+    private func updateDetails() {
+        guard let bookmark = bookmark else { jidLabel.text = nil; return }
+        var details = BookmarkListPreferences.showJID ? [bookmark.jid.stringValue] : []
+        let room = DBChatStore.instance.conversation(for: bookmark.account, with: bookmark.jid.bareJid) as? Room
+        if let room = room, case .joined = room.state {
+            details.append(String.localizedStringWithFormat(NSLocalizedString("%d participants", comment: "room occupants"), room.occupants.count))
+        } else if let snapshot = directoryOccupants {
+            details.append(String.localizedStringWithFormat(NSLocalizedString("%d participants · As of %@", comment: "dated room occupants"), snapshot.count, snapshot.date))
+        } else {
+            details.append(NSLocalizedString("Participant count unavailable", comment: "unknown room occupants"))
+        }
+        if let room = room, room.lastActivity != nil {
+            let date = DateFormatter.localizedString(from: room.timestamp, dateStyle: .short, timeStyle: .short)
+            details.append(String.localizedStringWithFormat(NSLocalizedString("Last message here: %@", comment: "last locally known room message"), date))
+        } else {
+            details.append(NSLocalizedString("No messages stored here", comment: "no local room messages"))
+        }
+        jidLabel.numberOfLines = 0
+        jidLabel.text = details.joined(separator: "\n")
+        jidLabel.isHidden = false
+        jidLabel.accessibilityIdentifier = "bookmarkRoomActivity"
+    }
     
     var bookmark: BookmarkItem? {
         didSet {
@@ -44,13 +70,21 @@ public class BookmarkViewCell: UITableViewCell {
             if let bookmark = self.bookmark {
                 avatar = AvatarManager.instance.avatarPublisher(for: .init(account: bookmark.account, jid: bookmark.jid.bareJid, mucNickname: nil));
                 nameLabel.text = bookmark.name;
-                jidLabel.text = BookmarkListPreferences.showJID ? bookmark.jid.stringValue : nil;
-                jidLabel.isHidden = !BookmarkListPreferences.showJID;
+                directoryOccupants = nil
+                if let room = DBChatStore.instance.conversation(for: bookmark.account, with: bookmark.jid.bareJid) as? Room {
+                    room.occupantsPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateDetails() }.store(in: &cancellables)
+                    room.statePublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateDetails() }.store(in: &cancellables)
+                    room.timestampPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateDetails() }.store(in: &cancellables)
+                    room.lastActivityPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateDetails() }.store(in: &cancellables)
+                }
+                updateDetails()
                 if BookmarkListPreferences.sortByAccount {
                     nameLabel.text = "\(bookmark.name) · \(bookmark.account.stringValue)";
                 };
             } else {
                 avatar = nil;
+                directoryOccupants = nil
+                updateDetails()
             }
         }
     }

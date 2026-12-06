@@ -1340,7 +1340,7 @@
                                                 <constraint firstAttribute="height" constant="48" id="j25-jJ-gav"/>
                                             </constraints>
                                         </imageView>
-                                        <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fillEqually" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="r1C-OG-oGw">
+                                        <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" distribution="fill" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="r1C-OG-oGw">
                                             <rect key="frame" x="66" y="11.5" width="338" height="38"/>
                                             <subviews>
                                                 <label opaque="NO" userInteractionEnabled="NO" contentMode="left" verticalHuggingPriority="251" text="Bookmark label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsLetterSpacingToFitWidth="YES" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="oGF-gw-aag">
@@ -1366,10 +1366,11 @@
                                     </subviews>
                                     <constraints>
                                         <constraint firstItem="nTX-5X-KoR" firstAttribute="leading" secondItem="FcJ-ju-Pff" secondAttribute="leading" constant="10" id="4hQ-NR-4E2"/>
-                                        <constraint firstItem="r1C-OG-oGw" firstAttribute="top" relation="greaterThanOrEqual" secondItem="FcJ-ju-Pff" secondAttribute="top" constant="2" id="BVy-7m-Qbe"/>
+                                        <constraint firstItem="r1C-OG-oGw" firstAttribute="top" relation="greaterThanOrEqual" secondItem="FcJ-ju-Pff" secondAttribute="top" constant="8" id="BVy-7m-Qbe"/>
+                                        <constraint firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="r1C-OG-oGw" secondAttribute="bottom" constant="8" id="BbR-6a-dEt"/>
                                         <constraint firstAttribute="trailing" secondItem="r1C-OG-oGw" secondAttribute="trailing" constant="10" id="SnR-eI-t0C"/>
                                         <constraint firstItem="nTX-5X-KoR" firstAttribute="centerY" secondItem="FcJ-ju-Pff" secondAttribute="centerY" id="fGr-6C-emj"/>
-                                        <constraint firstItem="nTX-5X-KoR" firstAttribute="top" secondItem="FcJ-ju-Pff" secondAttribute="top" constant="6" id="gfB-EH-BXM"/>
+                                        <constraint firstItem="nTX-5X-KoR" firstAttribute="top" relation="greaterThanOrEqual" secondItem="FcJ-ju-Pff" secondAttribute="top" constant="6" id="gfB-EH-BXM"/>
                                         <constraint firstItem="r1C-OG-oGw" firstAttribute="leading" secondItem="nTX-5X-KoR" secondAttribute="trailing" constant="8" id="sDo-k1-ncW"/>
                                     </constraints>
                                 </tableViewCellContentView>

@@ -73,6 +73,8 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         view.translatesAutoresizingMaskIntoConstraints = false;
         view.layer.masksToBounds = true;
         view.layer.cornerRadius = 12;
+        view.layer.borderWidth = 1.5;
+        view.accessibilityIdentifier = "chatMessageInput";
         view.textContainerInset = UIEdgeInsets(top: 16, left: 8, bottom: 16, right: 8);
 //        view.delegate = self;
         view.isScrollEnabled = false;
@@ -139,6 +141,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     }
         
     func setup() {
+        updateInputBorder()
         inputTextView.textStorage.delegate = self;
         translatesAutoresizingMaskIntoConstraints = false;
         isOpaque = false;
@@ -190,6 +193,15 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         voiceRecordingView.startRecording();
     }
     
+    private func updateInputBorder() {
+        inputTextView.layer.borderColor = BlabberHeaderStyle.inputBorder.resolvedColor(with: traitCollection).cgColor
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        updateInputBorder()
+    }
+
     override func layoutIfNeeded() {
         super.layoutIfNeeded();
         inputTextView.layoutIfNeeded();

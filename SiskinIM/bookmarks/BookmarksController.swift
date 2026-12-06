@@ -42,6 +42,8 @@ public class BookmarksController: UITableViewController {
     }
 
     private var clientCancellable: AnyCancellable?;
+    private var directoryRooms: [String: PublicRoomDirectory.Room] = [:]
+    private var directoryDate: String?
     private var cancellables: Set<AnyCancellable> = [];
     
     public override func viewDidLoad() {
@@ -118,6 +120,12 @@ public class BookmarksController: UITableViewController {
     
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
+        PublicRoomDirectory.load { [weak self] result, _ in
+            guard let self = self, case .success(let directory) = result else { return }
+            self.directoryRooms = Dictionary(directory.rooms.map { ($0.address, $0) }, uniquingKeysWith: { first, _ in first })
+            self.directoryDate = String(directory.updatedAt.prefix(10))
+            self.tableView.reloadData()
+        }
         setColors();
         clientCancellable = XmppService.instance.$clients.receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] clients in
             guard let that = self else {
@@ -156,6 +164,12 @@ public class BookmarksController: UITableViewController {
     public override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "bookmarkCell", for: indexPath) as! BookmarkViewCell;
         cell.bookmark = visibleItems[indexPath.row];
+        let address = visibleItems[indexPath.row].jid.bareJid.stringValue
+        if let room = directoryRooms[address], let date = directoryDate {
+            cell.directoryOccupants = (room.nusers, date)
+        } else {
+            cell.directoryOccupants = nil
+        }
         return cell;
     }
     

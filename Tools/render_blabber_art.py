@@ -32,7 +32,7 @@ def render():
     orange = logo.getpixel((100, 100))
     for catalog in [ASSETS, ROOT / 'SiskinIM - Share/Assets.xcassets']:
         for variant, source, background in [
-            ('AppIcon', logo, orange), ('AppIcon-Simple', simple, 'white')
+            ('BlabberIcon', logo, orange), ('AppIcon-Simple', simple, 'white')
         ]:
             directory = catalog / (variant + '.appiconset')
             contents = json.loads((directory / 'Contents.json').read_text())

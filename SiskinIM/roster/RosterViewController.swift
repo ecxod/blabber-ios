@@ -32,6 +32,9 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        definesPresentationContext = true
+        searchController.hidesNavigationBarDuringPresentation = true
+        navigationItem.hidesSearchBarWhenScrolling = false
         searchController.searchBar.delegate = self;
         searchController.searchBar.scopeButtonTitles = [NSLocalizedString("By name", comment: "search bar scope"), NSLocalizedString("By status", comment: "search bar scope")];
         

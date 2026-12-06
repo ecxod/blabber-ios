@@ -1,0 +1,74 @@
+Blabber iOS – Sammelphase ab 6. Dezember 2026
+
+Vorgabe: Noch keinen Apple-Build starten und kein Release erstellen.
+Christian benennt das Repository selbst in ecxod/blabber-ios um und meldet
+den Abschluss. Bis dahin keinen Push ausführen. Anschließend Remote und
+repositorybezogene Verweise prüfen und anpassen; bestehende Bundle-IDs,
+App-Gruppe und Signierungsdaten gehören nicht zur Repository-Umbenennung.
+
+Im Quellcode vorbereitet, noch nicht mit Xcode gebaut / am iPhone geprüft:
+
+1. Benachrichtigungsbanner zeigt nach Nutzerbericht noch das Siskin-Logo.
+   Die vorhandenen AppIcon- und AppIcon-Simple-Bilder enthalten Blabber.
+   Primären Katalog einschließlich Share-Target in BlabberIcon umbenannt,
+   Compiler-Einstellungen, Symbolauswahl und Artwork-Werkzeug angepasst.
+   Bilddaten unverändert. Damit erhält das primäre Symbol neue Ressourcen-
+   namen statt der alten AppIcon-Verweise. Ursache und Wirkung auf den
+   iOS-Symbolcache sind nicht bewiesen: im nächsten installierten Build eine
+   neue Erwähnungsbenachrichtigung über einer anderen App prüfen.
+
+2. Lesezeichen: Teilnehmerzahl aus dem bekannten betretenen Raum anzeigen;
+   sonst Verzeichniszahl vom festen xmpp.de-Snapshot mit dessen Standdatum.
+   Zusätzlich Datum/Uhrzeit der letzten lokal bekannten Nachricht anzeigen.
+   Unbekannte Zahlen ausdrücklich als nicht verfügbar behandeln. Es werden
+   keine Bookmark-JIDs an den Verzeichnisserver übertragen. Zeilenlayout
+   auf mehrzeilige Details angepasst.
+
+3. Kontakte: Suche blendet die Navigationsleiste wie die Chat-Suche aus.
+   Der native Abbruch der Suche stellt die Leiste wieder her. Verhalten
+   beim Schließen und bei leerer Suche auf dem iPhone prüfen.
+
+4. Kontakte -> Zahnrad -> Kontaktgruppen: Konto wählen, Gruppen anlegen,
+   Kontakte per Mehrfachauswahl hinzufügen/entfernen, Gruppe per Wischaktion
+   nach Bestätigung löschen. XMPP-Roster-Updates bewahren Kontakt, Namen,
+   Abonnements und andere Gruppen. Keine Kontaktlöschungen. Änderungen
+   werden sequenziell gesendet; Fehler brechen weitere Änderungen ab und
+   zeigen, dass bestätigte Teiländerungen erhalten bleiben.
+   Leere Gruppen sind lokale Entwürfe, weil XMPP Gruppennamen an Roster-
+   Einträgen speichert. Gruppen mit Kontakten werden serverseitig geführt.
+   Mehrkontenbetrieb und Fehlersituation mit echten Kontakten noch prüfen.
+
+5. Texteingabe: 1,5-Punkt-Rahmen in Goldbraun, mit passender hell/dunkel
+   Variante und Aktualisierung beim Wechsel der App-Darstellung.
+
+Offener Serverpunkt: eigener täglicher Raum-Crawler als Prosody-Modul.
+
+XEP-0030 disco#items kann öffentlich sichtbare Räume eines bekannten
+MUC-Dienstes auflisten. XEP-0045 disco#info kann muc#roominfo_occupants
+liefern. Große Listen sollen per XEP-0059/RSM paginiert werden. Es gibt
+keine globale Liste aller XMPP-Server; private/versteckte Räume sowie
+gesperrte oder unvollständige Antworten bleiben ausgenommen.
+
+Der vorhandene ungefähr wöchentliche HTTP-Spiegel von search.jabber.network
+enthält bereits nusers. Die Lesezeichen nutzen diesen Stand vorerst.
+Ein eigenes tägliches Modul ist noch nicht implementiert oder aktiviert.
+Bei der Umsetzung bekannte öffentliche Dienste aus dem Spiegel als Start-
+punkte verwenden; ausschließlich Service-Discovery-Abfragen, keine Raum-
+beitritte, Nachrichtenarchive oder Listen aus privaten Nutzer-Lesezeichen.
+Anfrageabstände, Limits, Zeitüberschreitungen und RSM-Schleifenschutz sind
+erforderlich. Pro Raum Messdatum speichern, Fehler nicht als null Teilnehmer
+interpretieren. Rücknahme öffentlicher Sichtbarkeit berücksichtigen.
+Snapshots atomar veröffentlichen; iPhones laden eine feste eigene URL und
+suchen lokal. Ein täglicher Teilnehmerstand ist keine Echtzeitmessung.
+Letzte Nachricht nur aus lokal bekannten Daten anzeigen, nicht durch
+fremde Archive crawlen.
+
+Grundlagen:
+https://xmpp.org/extensions/xep-0030.html
+https://xmpp.org/extensions/xep-0045.html
+https://xmpp.org/extensions/xep-0059.html
+https://prosody.im/doc/developers/moduleapi
+
+Bisherige lokale Prüfung: Swift-Syntaxparser, Xcode-Projektstruktur,
+Storyboard-XML, eindeutige DE/EN-Übersetzungsschlüssel und vollständige
+Symbolkatalog-Dateien bestanden. Das ersetzt keine Xcode-Kompilierung.

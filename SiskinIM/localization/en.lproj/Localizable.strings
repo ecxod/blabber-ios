@@ -1408,3 +1408,19 @@
 "Search public XMPP groups" = "Search public XMPP groups";
 "Open group" = "Open group";
 "Connect an account before joining a group." = "Connect an account before joining a group.";
+
+/* Collected UI changes; release deferred. */
+"%d participants" = "%d participants";
+"%d participants · As of %@" = "%d participants · As of %@";
+"Last message here: %@" = "Last message here: %@";
+"Participant count unavailable" = "Participant count unavailable";
+"No messages stored here" = "No messages stored here";
+"Contact groups" = "Contact groups";
+"Connect the account before changing contact groups." = "Connect the account before changing contact groups.";
+"Some changes could not be saved. Changes already confirmed by the server are retained. Reopen the group to check its members." = "Some changes could not be saved. Changes already confirmed by the server are retained. Reopen the group to check its members.";
+"Groups with contacts are saved on your XMPP server and synchronized with other clients. Empty groups are kept on this iPhone until a contact is added. Deleting a group keeps its contacts and their other groups." = "Groups with contacts are saved on your XMPP server and synchronized with other clients. Empty groups are kept on this iPhone until a contact is added. Deleting a group keeps its contacts and their other groups.";
+"%d contacts" = "%d contacts";
+"Create contact group" = "Create contact group";
+"Group name" = "Group name";
+"Delete this group? Its contacts and their other groups will be kept." = "Delete this group? Its contacts and their other groups will be kept.";
+"Select the contacts belonging to this group, then Save. A contact can belong to several groups." = "Select the contacts belonging to this group, then Save. A contact can belong to several groups.";

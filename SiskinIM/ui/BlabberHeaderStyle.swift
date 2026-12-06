@@ -2,6 +2,11 @@ import UIKit
 
 /// Shared styling for list, settings and conversation headers, including search.
 enum BlabberHeaderStyle {
+    static let inputBorder = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.79, green: 0.59, blue: 0.29, alpha: 1)
+            : UIColor(red: 0.52, green: 0.34, blue: 0.13, alpha: 1)
+    }
     static let background = UIColor { traits in
         if traits.userInterfaceStyle == .dark {
             return UIColor(red: 0.58, green: 0.29, blue: 0.08, alpha: 1)
