@@ -243,9 +243,16 @@ class DBChatHistoryStore {
         let serverMsgId: String? = stableIds?[conversation.account];
         let remoteMsgId: String? = stableIds?[jid.bareJid];
 
+        let reactionTimestamp = inTimestamp ?? Date()
+        let archived: Bool
+        if case .archive = source { archived = true } else { archived = false }
+        if MessageReactionStore.shared.consume(message: message, conversation: conversation, timestamp: reactionTimestamp, archived: archived) { return }
+
         guard let (sender, recipient) = MessageEventHandler.extractRealAuthor(from: message, for: conversation) else {
             return;
         }
+
+        defer { MessageReactionStore.shared.remember(message: message, conversation: conversation, sender: sender) }
 
         let state = MessageEventHandler.calculateState(direction: MessageEventHandler.calculateDirection(for: conversation, direction: direction, sender: sender), message: message, isFromArchive: fromArchive, isMuc: message.type == .groupchat && message.mix == nil);
 
@@ -487,6 +494,7 @@ class DBChatHistoryStore {
     }
 
     open func removeHistory(for account: BareJID, with jid: JID?) {
+        MessageReactionStore.shared.removeHistory(account: account, jid: jid?.bareJid)
         OpenPGPArchiveStore.shared.remove(account: account.stringValue, conversation: jid?.bareJid.stringValue);
         try! Database.main.writer({ database in
             try database.delete(query: .messagesDeleteChatHistory, cached: false, params: ["account": account, "jid": jid]);

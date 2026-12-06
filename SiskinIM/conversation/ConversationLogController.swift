@@ -65,6 +65,7 @@ class ConversationLogController: UIViewController, ConversationDataSourceDelegat
         
         NotificationCenter.default.addObserver(self, selector: #selector(showEditToolbar), name: NSNotification.Name("tableViewCellShowEditToolbar"), object: nil);
         NotificationCenter.default.addObserver(self, selector: #selector(refreshCell(_:)), name: ConversationLogController.REFRESH_CELL, object: nil);
+        NotificationCenter.default.addObserver(self, selector: #selector(reactionsChanged(_:)), name: MessageReactionStore.changed, object: nil);
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -289,6 +290,12 @@ class ConversationLogController: UIViewController, ConversationDataSourceDelegat
         }
     }
         
+    @objc private func reactionsChanged(_ note: Notification) {
+        guard note.userInfo?["account"] as? String == conversation.account.stringValue,
+              note.userInfo?["jid"] as? String == conversation.jid.stringValue else { return }
+        tableView.reloadData()
+    }
+
     @objc func refreshCell(_ notification: Notification) {
         guard let cell = notification.object as? UITableViewCell, let idx = tableView.indexPath(for: cell) else {
             return;

@@ -488,7 +488,7 @@ open class XmppService {
         _ = client.modulesManager.register(ChatMarkersModule());
 
         _ = client.modulesManager.register(PresenceModule(store: PresenceStore.instance));
-        client.modulesManager.register(CapabilitiesModule(cache: DBCapabilitiesCache.instance, additionalFeatures: [.lastMessageCorrection, .messageRetraction, .init(rawValue: MucPrivateMessageRouting.feature)]));
+        client.modulesManager.register(CapabilitiesModule(cache: DBCapabilitiesCache.instance, additionalFeatures: [.lastMessageCorrection, .messageRetraction, .init(rawValue: MucPrivateMessageRouting.feature), .init(rawValue: MessageReaction.namespace)]));
 
         client.modulesManager.register(CustomMucModule(roomManager: RoomManagerBase(store: DBChatStore.instance)));
                                             

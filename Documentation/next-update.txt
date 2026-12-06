@@ -140,3 +140,48 @@ https://prosody.im/doc/developers/moduleapi
 Bisherige lokale Prüfung: Swift-Syntaxparser, Xcode-Projektstruktur,
 Storyboard-XML, eindeutige DE/EN-Übersetzungsschlüssel und vollständige
 Symbolkatalog-Dateien bestanden. Das ersetzt keine Xcode-Kompilierung.
+
+
+Folgeupdate nach Build 53: XEP-0444 und OMEMO-Geräte/Vertrauen
+
+- Lange auf eine Nachricht oder einen Anhang drücken -> Reagieren.
+  Emoji-Auswahl mit großen nativen Touch-Zeilen, eigene Reaktionen
+  umschalten/entfernen, zusätzliche einzelne Emoji-Sequenzen eingeben.
+  Anzeige mit Anzahl pro Emoji und Teilnehmerübersicht. An einer Nachricht
+  mit Reaktionen wird die zusammenhängende Textblase getrennt, damit
+  eindeutig bleibt, zu welcher Nachricht die Reaktionen gehören.
+- Eigenständige XEP-0444-Metadaten auch in verschlüsselten Chats;
+  keine Änderung an OMEMO/OX-Nachrichtentexten und kein zusätzlicher
+  Oberflächenhinweis gemäß ausdrücklichem Nutzerwunsch.
+- Direkte Chats verwenden message/@id (origin-id wird getrennt erfasst),
+  MUC verwendet die vom Raum ausgestellte stabile stanza-id. Eigene
+  Multi-Geräte-Reaktionen werden über Carbons und MAM abgeglichen.
+  Pro Absender ersetzt die neueste vollständige Menge den alten Stand;
+  leere Mengen bleiben als Entfernen gespeichert, verspätete ältere
+  Archive und Duplikate überschreiben sie nicht. Korrektur-IDs sind
+  Aliasnamen derselben Nachricht. Gruppenidentitäten verwenden die
+  stabile occupant-id bzw. echte JID; ohne solche Angaben nur die
+  aktuelle Präsenzsitzung, keine Zuordnung alter anonymer Historie
+  anhand eines möglicherweise neu vergebenen Spitznamens.
+- Erste Ausbaustufe: direkte Chats und öffentliche MUC-Nachrichten;
+  keine Reaktionen für MUC-PM oder MIX. Ein Raum ohne stabile Nachrichten-
+  IDs kann keine zuverlässig zugeordneten Reaktionen senden.
+- Additive SQLite-Tabellen, keine neue Haupt-Schemaversion. Reaktionen
+  werden bei Historienlöschung mit entfernt. Serverablehnungen setzen
+  den letzten betroffenen Reaktionsstand zurück. Reaktionen erzeugen
+  keine gewöhnlichen Chatzeilen und keine lokalen Ungelesen-Zähler.
+- OMEMO: blinder Vertrauensmodus standardmäßig an, abschaltbar in den
+  Chat-Einstellungen. Neu entdeckte Schlüssel werden als unbestätigt
+  gespeichert und im blinden Modus akzeptiert; nach Abschalten müssen
+  sie ausdrücklich bestätigt werden. Abgelehnte Schlüssel bleiben
+  abgelehnt, bestätigte/verifizierte Schlüssel bleiben verwendbar.
+  Alte nicht verifizierte Fremdschlüssel erhalten einmalig den Status
+  automatisch akzeptiert, weil bisher dieselbe Statuszahl für automatische
+  und manuelle Annahme verwendet wurde. Im manuellen Modus müssen diese
+  Schlüssel deshalb erneut bestätigt werden.
+- Vor jeder OMEMO-Verschlüsselung aktuelle PEP-Gerätelisten der Empfänger
+  und des eigenen Kontos abfragen, fehlende Sitzungen herstellen und alle
+  akzeptierten aktiven Geräte einschließen. Nur zwischengespeicherte
+  eigene Sitzungen reichen nicht mehr. Die fertige Schlüsselhülle wird
+  auf vollständige Geräteabdeckung geprüft; fehlgeschlagene Geräte-
+  Verschlüsselungen werden nicht als erfolgreicher Versand gemeldet.

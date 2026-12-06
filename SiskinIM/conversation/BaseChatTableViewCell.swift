@@ -58,6 +58,17 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
     private var bubbleRight: NSLayoutConstraint!;
     private var bubbleTop: NSLayoutConstraint!
     private var bubbleBottom: NSLayoutConstraint!
+    private var reactionItem: ConversationEntry?
+    private var reactionButton: UIButton?
+    private var reactionHeight: NSLayoutConstraint?
+    var reactionHost: UIViewController? {
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let controller = current as? UIViewController { return controller }
+            responder = current.next
+        }
+        return nil
+    }
     private var metadataFooter: UIStackView?
     private var continuesOlder = false
     private var continuesNewer = false
@@ -202,7 +213,25 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         bubbleLeft = bubble.leftAnchor.constraint(equalTo: contentView.leftAnchor, constant: 8);
         bubbleRight = bubble.rightAnchor.constraint(equalTo: contentView.rightAnchor, constant: -8);
         bubbleTop = bubble.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4)
-        bubbleBottom = bubble.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4)
+        let reactions = UIButton(type: .system)
+        reactions.translatesAutoresizingMaskIntoConstraints = false
+        reactions.titleLabel?.font = .preferredFont(forTextStyle: .body)
+        reactions.titleLabel?.adjustsFontForContentSizeCategory = true
+        reactions.setTitleColor(.label, for: .normal)
+        reactions.backgroundColor = .secondarySystemGroupedBackground
+        reactions.layer.cornerRadius = 12
+        reactions.accessibilityIdentifier = "message-reactions"
+        reactions.addTarget(self, action: #selector(openReactions), for: .touchUpInside)
+        contentView.addSubview(reactions)
+        reactionButton = reactions
+        reactionHeight = reactions.heightAnchor.constraint(equalToConstant: 0)
+        NSLayoutConstraint.activate([
+            reactions.leadingAnchor.constraint(equalTo: bubble.leadingAnchor),
+            reactions.trailingAnchor.constraint(equalTo: bubble.trailingAnchor),
+            reactions.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            reactionHeight!
+        ])
+        bubbleBottom = bubble.bottomAnchor.constraint(equalTo: reactions.topAnchor, constant: -4)
         NSLayoutConstraint.activate([
             bubbleTop, bubbleBottom,
             bubble.leftAnchor.constraint(greaterThanOrEqualTo: contentView.leftAnchor, constant: 8),
@@ -281,6 +310,8 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
     private var avatar: Avatar?;
     
     func set(item: ConversationEntry) {
+        reactionItem = item
+        refreshReactions()
         configureBubbleGroup(older: false, newer: false)
         cancellables.removeAll();
         let outgoing = item.state.direction == .outgoing;
@@ -383,6 +414,26 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         setNeedsLayout();
     }
     
+    private func refreshReactions() {
+        guard let button = reactionButton else { return }
+        let reactors = reactionItem.map { MessageReactionStore.shared.reactors(for: $0) } ?? []
+        var counts: [String: Int] = [:]
+        for reactor in reactors { for emoji in reactor.emojis { counts[emoji, default: 0] += 1 } }
+        let emojis = counts.keys.sorted()
+        button.isHidden = emojis.isEmpty
+        reactionHeight?.constant = emojis.isEmpty ? 0 : max(44, UIFont.preferredFont(forTextStyle: .body).lineHeight + 16)
+        var summary = emojis.prefix(4).map { "\($0) \(counts[$0]!)" }.joined(separator: "   ")
+        if emojis.count > 4 { summary += "  …" }
+        button.setTitle(summary, for: .normal)
+        button.accessibilityLabel = NSLocalizedString("Reactions", comment: "message reactions title") + ": " + emojis.map { "\($0) \(counts[$0]!)" }.joined(separator: ", ")
+        button.accessibilityHint = NSLocalizedString("Show reactions and choose your own", comment: "reaction accessibility")
+    }
+
+    @objc private func openReactions() {
+        guard let item = reactionItem, let host = reactionHost else { return }
+        MessageReactionsViewController.show(item: item, from: host)
+    }
+
     @objc func actionMore(_ sender: UIMenuController) {
         NotificationCenter.default.post(name: NSNotification.Name("tableViewCellShowEditToolbar"), object: self);
     }

@@ -84,7 +84,7 @@ class OMEMOFingerprintsController: UITableViewController {
             cell.deviceLabel?.text = String.localizedStringWithFormat(NSLocalizedString("Device: %@", comment: "label for omemo device id"), "\(identity.address.deviceId)");
             cell.identityLabel.text = preetify(fingerprint: identity.fingerprint);
             cell.trustSwitch.isEnabled = identity.status.isActive;
-            cell.trustSwitch.isOn = identity.status.trust == .trusted || identity.status.trust == .undecided;
+            cell.trustSwitch.isOn = OMEMOTrustPolicy.accepts(status: identity.status.rawValue);
             let account = self.account!;
             cell.valueChangedListener = { (sender) in
                 _ = DBOMEMOStore.instance.setStatus(identity.status.toTrust(sender.isOn ? .trusted : .compromised), forIdentity: identity.address, andAccount: account);

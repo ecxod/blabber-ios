@@ -29,7 +29,7 @@ class ChatSettingsViewController: UITableViewController {
             [SettingsEnum.recentsMessageLinesNo],
             [SettingsEnum.sendMessageOnReturn, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption],
                 [SettingsEnum.media],
-                [.openpgpKeys],
+                [.openpgpKeys, .omemoBlindTrust],
                 [.microphonePermission, .cameraPermission],
                 [.appearance],
                 [.pepProfile]
@@ -82,6 +82,19 @@ class ChatSettingsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .omemoBlindTrust:
+            let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString("OMEMO blind trust", comment: "OMEMO setting")
+            cell.textLabel?.numberOfLines = 0
+            cell.detailTextLabel?.text = NSLocalizedString("Automatically accept discovered device keys. Turn off to confirm new keys manually.", comment: "OMEMO setting explanation")
+            cell.detailTextLabel?.numberOfLines = 0
+            let toggle = UISwitch()
+            toggle.isOn = OMEMOTrustPolicy.blindTrust
+            toggle.accessibilityIdentifier = "omemo-blind-trust"
+            toggle.addTarget(self, action: #selector(blindTrustChanged(_:)), for: .valueChanged)
+            cell.accessoryView = toggle
+            cell.selectionStyle = .none
+            return cell
         case .pepProfile:
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = NSLocalizedString("PEP profile and avatar", comment: "profile editor")
@@ -153,6 +166,10 @@ class ChatSettingsViewController: UITableViewController {
         }
     }
 
+    @objc private func blindTrustChanged(_ sender: UISwitch) {
+        OMEMOTrustPolicy.blindTrust = sender.isOn
+    }
+
     @objc private func permissionChanged(_ sender: UISwitch) {
         let media: AVMediaType = sender.tag == 1 ? .video : .audio
         let status = AVCaptureDevice.authorizationStatus(for: media)
@@ -221,6 +238,7 @@ class ChatSettingsViewController: UITableViewController {
         case cameraPermission
         case appearance
         case pepProfile
+        case omemoBlindTrust
     }
     
 }

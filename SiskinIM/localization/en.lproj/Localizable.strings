@@ -1453,3 +1453,20 @@
 "App language" = "App language";
 
 "App language opens Blabber's iOS settings. Choose Language there. This applies to every account in Blabber on this iPhone, independently of the phone's language and the keyboard language in each chat." = "App language opens Blabber's iOS settings. Choose Language there. This applies to every account in Blabber on this iPhone, independently of the phone's language and the keyboard language in each chat.";
+
+"Reactions" = "Reactions";
+"React…" = "React…";
+"Your reactions" = "Your reactions";
+"Who reacted" = "Who reacted";
+"Tap a selected emoji again to remove your reaction." = "Tap a selected emoji again to remove your reaction.";
+"Choose another emoji…" = "Choose another emoji…";
+"Remove my reactions" = "Remove my reactions";
+"Choose an emoji" = "Choose an emoji";
+"Emoji" = "Emoji";
+"Please enter a single emoji." = "Please enter a single emoji.";
+"Reaction could not be sent" = "Reaction could not be sent";
+"The server rejected this reaction." = "The server rejected this reaction.";
+"Show reactions and choose your own" = "Show reactions and choose your own";
+"OMEMO blind trust" = "OMEMO blind trust";
+"Automatically accept discovered device keys. Turn off to confirm new keys manually." = "Automatically accept discovered device keys. Turn off to confirm new keys manually.";
+"You" = "You";

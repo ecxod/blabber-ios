@@ -280,7 +280,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             guard let members = self.members else {
                 return;
             }
-            omemoModule.encode(message: message, for: members.map({ $0.bareJid }), completionHandler: { result in
+            OMEMOMessageEncryption.encode(message: message, context: omemoModule.context!, recipients: members.map({ $0.bareJid }), completionHandler: { result in
                 switch result {
                 case .failure(let error):
                     break;
@@ -375,7 +375,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
                 completionHandler?();
                 return;
             }
-            omemoModule.encode(message: message, for: members.map({ $0.bareJid }), completionHandler: { result in
+            OMEMOMessageEncryption.encode(message: message, context: omemoModule.context!, recipients: members.map({ $0.bareJid }), completionHandler: { result in
                 switch result {
                 case .failure(let error):
                     break;

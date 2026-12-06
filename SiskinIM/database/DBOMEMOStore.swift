@@ -54,12 +54,27 @@ extension Query {
     static let omemoSessionRecordWipe = Query("DELETE FROM omemo_sessions WHERE account = :account");
     
     static let omemoDevicesFind = Query("SELECT device_id FROM omemo_sessions WHERE account = :account AND name = :name");
-    static let omemoDevicesFindActiveAndTrusted = Query("SELECT s.device_id FROM omemo_sessions s LEFT JOIN omemo_identities i ON s.account = i.account AND s.name = i.name AND s.device_id = i.device_id WHERE s.account = :account AND s.name = :name AND ((i.status >= 0 AND i.status % 2 = 0) OR i.status IS NULL)");
+    static let omemoDevicesFindActiveAndTrusted = Query("SELECT s.device_id FROM omemo_sessions s LEFT JOIN omemo_identities i ON s.account = i.account AND s.name = i.name AND s.device_id = i.device_id WHERE s.account = :account AND s.name = :name AND i.status IN (0, 2, 4) AND (:blind OR i.status IN (2, 4))");
 }
     
 class DBOMEMOStore {
     
     public static let instance = DBOMEMOStore();
+
+    private init() {
+        // Older versions used trustedActive for automatic acceptance, too.
+        // Classify those as automatic once; the new manual mode must not
+        // mistake them for an explicit fingerprint verification.
+        try! Database.main.writer { database in
+            try database.execute("CREATE TABLE IF NOT EXISTS omemo_trust_metadata (version INTEGER PRIMARY KEY)")
+            let migrated: Int = try database.select("SELECT count(*) FROM omemo_trust_metadata WHERE version = 1").mapFirst { $0.int(at: 0) } ?? 0
+            if migrated == 0 {
+                try database.update("UPDATE omemo_identities SET status = status - 2 WHERE own = 0 AND status IN (2, 3)")
+                try database.update("INSERT INTO omemo_trust_metadata(version) VALUES(1)")
+            }
+        }
+    }
+
         
     func keyPair(forAccount account: BareJID) -> SignalIdentityKeyPairProtocol? {
         guard let deviceId = localRegistrationId(forAccount: account) else {
@@ -143,7 +158,7 @@ class DBOMEMOStore {
             params["deviceId"] = identity.deviceId;
             params["key"] = data;
             params["own"] = own ? 1 : 0;
-            params["status"] = IdentityStatus.trustedActive.rawValue;
+            params["status"] = (own ? IdentityStatus.verifiedActive : IdentityStatus.undecidedActive).rawValue;
             try database.insert(query: .omemoKeyPairInsert, params: params);
             return true;
         });
@@ -234,7 +249,8 @@ class DBOMEMOStore {
     }
 
     func allDevices(forAccount account: BareJID, andName name: String, activeAndTrusted: Bool) -> [Int32] {
-        let params: [String: Any?] = ["account": account, "name": name];
+        var params: [String: Any?] = ["account": account, "name": name];
+        if activeAndTrusted { params["blind"] = OMEMOTrustPolicy.blindTrust }
         return try! Database.main.reader({ database in
             return try database.select(query: activeAndTrusted ? .omemoDevicesFindActiveAndTrusted : .omemoDevicesFind, params: params).mapAll({ $0["device_id"] });
         })
@@ -304,11 +320,18 @@ class SignalIdentityKeyStore: SignalIdentityKeyStoreProtocol, ContextAware {
     }
 
     func isTrusted(identity: SignalAddress, key: SignalIdentityKeyProtocol?) -> Bool {
-        return true;
+        return isTrusted(identity: identity, publicKeyData: key?.publicKey)
     }
-    
+
     func isTrusted(identity: SignalAddress, publicKeyData: Data?) -> Bool {
-        return true;
+        guard let account = context?.userBareJid, let data = publicKeyData else { return false }
+        let fingerprint = DBOMEMOStore.instance.fingerprint(publicKey: data)
+        // Record a new key even when manual mode rejects it, so it can be
+        // confirmed on the OMEMO properties page. Never mark it verified.
+        guard DBOMEMOStore.instance.save(identity: identity, publicKeyData: data, forAccount: account) else { return false }
+        let matching = DBOMEMOStore.instance.identities(forAccount: account, andName: identity.name)
+            .filter { $0.address.deviceId == identity.deviceId && $0.fingerprint == fingerprint }
+        return matching.contains { OMEMOTrustPolicy.accepts(status: $0.status.rawValue) }
     }
     
     func identityFingerprint(forAddress address: SignalAddress) -> String? {

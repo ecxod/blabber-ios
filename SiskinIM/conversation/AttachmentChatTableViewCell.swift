@@ -143,7 +143,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         }
         
         if let localUrl = DownloadStore.instance.url(for: "\(item.id)") {
-            let items = [
+            var items: [UIMenuElement] = [
                 UIAction(title: NSLocalizedString("Preview", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "eye.fill"), handler: { action in
                     self.open(url: localUrl, preview: true);
                 }),
@@ -164,9 +164,10 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
                     NotificationCenter.default.post(name: Notification.Name("tableViewCellShowEditToolbar"), object: self);
                 })
             ];
+            if let host = reactionHost, let reaction = MessageReactionsViewController.menu(item: item, host: host) { items.insert(reaction, at: 0) }
             return UIMenu(title: "", image: nil, identifier: nil, options: [], children: items);
         } else {
-            let items = [
+            var items: [UIMenuElement] = [
                 UIAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "doc.on.doc"), handler: { action in
                     UIPasteboard.general.strings = [url];
                     UIPasteboard.general.string = url;
@@ -178,6 +179,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
                     NotificationCenter.default.post(name: Notification.Name("tableViewCellShowEditToolbar"), object: self);
                 })
             ];
+            if let host = reactionHost, let reaction = MessageReactionsViewController.menu(item: item, host: host) { items.insert(reaction, at: 0) }
             return UIMenu(title: "", image: nil, identifier: nil, options: [], children: items);
         }
     }

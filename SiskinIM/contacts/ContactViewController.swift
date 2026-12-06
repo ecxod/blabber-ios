@@ -66,7 +66,7 @@ private final class ContactOMEMOPropertiesController: UITableViewController {
             String(value.dropFirst(offset).prefix(8))
         }.joined(separator: " ")
         cell.trustSwitch.isEnabled = identity.status.isActive
-        cell.trustSwitch.isOn = identity.status.trust == .trusted || identity.status.trust == .undecided
+        cell.trustSwitch.isOn = OMEMOTrustPolicy.accepts(status: identity.status.rawValue)
         cell.trustSwitch.accessibilityLabel = cell.deviceLabel?.text
         cell.valueChangedListener = { [weak self] toggle in
             guard let self = self else { return }

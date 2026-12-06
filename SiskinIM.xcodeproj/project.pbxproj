@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		99E79227B461E71664BFF54C /* OMEMOMessageEncryption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B87670789548E081CF9C214; };
+		6082A87AD812EC710BD1000A /* OMEMOTrustPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 730E00D508349A0BCE57D338; };
+		2650E463F402667B0FCD53D7 /* MessageReaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A66B4417193CFACC76E5EA; };
+		B91C55B1893BBDBED8B5853D /* MessageReactionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B722210797D431367207F950; };
+		D705E794689AF79FA901B2B7 /* MessageReactionsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60F0610E54756A1E6D3572E8; };
 		9C2480EF1CAF94B931C075F9 /* OpenPGP-Licenses.txt in Resources */ = {isa = PBXBuildFile; fileRef = 5F28419C84216F1F21C77A61; };
 		A671D9C67E9392E5B8217949 /* OpenPGPArchiveStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EE2C3A5C6A9C90D14890967; };
 		A95C9197BC840C880F17E8C0 /* OpenPGPCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 203F7F3971161563502B6C64; };
@@ -373,6 +378,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		2B87670789548E081CF9C214 /* OMEMOMessageEncryption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OMEMOMessageEncryption.swift; sourceTree = "<group>"; };
+		730E00D508349A0BCE57D338 /* OMEMOTrustPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OMEMOTrustPolicy.swift; sourceTree = "<group>"; };
+		90A66B4417193CFACC76E5EA /* MessageReaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageReaction.swift; sourceTree = "<group>"; };
+		B722210797D431367207F950 /* MessageReactionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageReactionStore.swift; sourceTree = "<group>"; };
+		60F0610E54756A1E6D3572E8 /* MessageReactionsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageReactionsViewController.swift; sourceTree = "<group>"; };
 		5F28419C84216F1F21C77A61 /* OpenPGP-Licenses.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OpenPGP-Licenses.txt; sourceTree = "<group>"; };
 		1EE2C3A5C6A9C90D14890967 /* OpenPGPArchiveStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPGPArchiveStore.swift; sourceTree = "<group>"; };
 		203F7F3971161563502B6C64 /* OpenPGPCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPGPCrypto.swift; sourceTree = "<group>"; };
@@ -764,6 +774,25 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		FC1AFDE41083A308937BE3F3 /* omemo */ = {
+			isa = PBXGroup;
+			children = (
+				2B87670789548E081CF9C214 /* OMEMOMessageEncryption.swift */,
+				730E00D508349A0BCE57D338 /* OMEMOTrustPolicy.swift */,
+			);
+			path = omemo;
+			sourceTree = "<group>";
+		};
+		811556530C64701ED905B057 /* reactions */ = {
+			isa = PBXGroup;
+			children = (
+				90A66B4417193CFACC76E5EA /* MessageReaction.swift */,
+				B722210797D431367207F950 /* MessageReactionStore.swift */,
+				60F0610E54756A1E6D3572E8 /* MessageReactionsViewController.swift */,
+			);
+			path = reactions;
+			sourceTree = "<group>";
+		};
 		1686C9EB8968A5038BC36910 /* openpgp */ = {
 			isa = PBXGroup;
 			children = (
@@ -1174,6 +1203,8 @@
 		FE94E5231CCBA74F00FAE755 /* SiskinIM */ = {
 			isa = PBXGroup;
 			children = (
+				FC1AFDE41083A308937BE3F3 /* omemo */,
+				811556530C64701ED905B057 /* reactions */,
 				1686C9EB8968A5038BC36910 /* openpgp */,
 				FE7607DA2812BC2B009C2A93 /* bookmarks */,
 				FE9D4DA226BE9EFD00DD295A /* foreman.mp4 */,
@@ -1709,6 +1740,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				99E79227B461E71664BFF54C /* OMEMOMessageEncryption.swift in Sources */,
+				6082A87AD812EC710BD1000A /* OMEMOTrustPolicy.swift in Sources */,
+				2650E463F402667B0FCD53D7 /* MessageReaction.swift in Sources */,
+				B91C55B1893BBDBED8B5853D /* MessageReactionStore.swift in Sources */,
+				D705E794689AF79FA901B2B7 /* MessageReactionsViewController.swift in Sources */,
 				A671D9C67E9392E5B8217949 /* OpenPGPArchiveStore.swift in Sources */,
 				A95C9197BC840C880F17E8C0 /* OpenPGPCrypto.swift in Sources */,
 				FD3996BABB4AAB77E9DD687F /* OpenPGPKeyStore.swift in Sources */,

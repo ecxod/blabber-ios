@@ -96,7 +96,9 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
             }
         })
         
-        return UIMenu(title: "", children: items);
+        var result = items
+        if let reaction = MessageReactionsViewController.menu(item: item, host: self) { result.insert(reaction, at: 0) }
+        return UIMenu(title: "", children: result);
     }
     
     public func executeContext(action: ContextAction, forItem item: ConversationEntry, at indexPath: IndexPath) {

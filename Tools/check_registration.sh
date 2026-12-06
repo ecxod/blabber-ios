@@ -16,11 +16,17 @@ print(paths[0])
 PY
 )
 export MARTIN_SOURCE
+SQLITE_SOURCE="$RUNNER_TEMP/siskin-packages/checkouts/tigase-sqlite3.swift"
+export SQLITE_SOURCE
+[ -f "$SQLITE_SOURCE/Package.swift" ]
 harness_dir="$RUNNER_TEMP/siskin-registration-regression"
 mkdir -p "$harness_dir/Sources/RegistrationRegression"
 cp Tests/RegistrationHarness/Package.swift "$harness_dir/Package.swift"
 cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationChecks.swift \
   Tests/RegistrationHarness/MucPrivateMessageChecks.swift SiskinIM/groupchat/MucPrivateMessageRouting.swift \
+  Tests/RegistrationHarness/MessageReactionChecks.swift Tests/RegistrationHarness/ReactionStoreEnvironment.swift \
+  Tests/RegistrationHarness/OMEMOTrustChecks.swift SiskinIM/omemo/OMEMOTrustPolicy.swift \
+  SiskinIM/reactions/MessageReaction.swift SiskinIM/reactions/MessageReactionStore.swift \
   SiskinIM/channel/GroupCreationConfiguration.swift \
   Shared/DeploymentPolicy.swift Shared/util/crypto/TLSServerTrust.swift \
   SiskinIM/settings/RegistrationXMPPClient.swift "$harness_dir/Sources/RegistrationRegression/"

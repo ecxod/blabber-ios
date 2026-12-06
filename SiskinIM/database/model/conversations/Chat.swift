@@ -311,7 +311,7 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
                     return;
                 }
                 message.oob = nil;
-                context.module(.omemo).encode(message: message, completionHandler: { result in
+                OMEMOMessageEncryption.encode(message: message, context: context, recipients: [self.jid], completionHandler: { result in
                     switch result {
                     case .successMessage(let encodedMessage, _):
                         guard context.isConnected else {

@@ -88,6 +88,7 @@ public final class ConversationEntry: Hashable {
     
     func isMergeable() -> Bool {
         guard options.encryption.message() == nil else { return false }
+        guard !MessageReactionStore.shared.reactors(for: self).contains(where: { !$0.emojis.isEmpty }) else { return false }
         switch payload {
         case .message(let message, _):
             return !message.starts(with: "/me");
