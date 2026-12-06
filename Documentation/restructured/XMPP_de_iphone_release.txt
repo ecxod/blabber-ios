@@ -1,27 +1,25 @@
-Blabber: call fixes, local call history and four-tab navigation.
+Blabber: locked-screen call audio, normal rejection and compact call history.
 
-Fix malformed STUN URLs that prevented local WebRTC peer creation. Keep XMPP
-and CSI call signaling active during ringing and connected calls in the background,
-refresh push tokens after changes/reconnection, and release the call connection
-only after session/media cleanup. Add bounded PushKit-to-CallKit diagnostic stages.
-Handle live Jingle offers when call push is disabled.
+Configure audio before CallKit confirms an incoming call, enable background audio,
+and keep the call independent of its in-app window. The window opens only in the
+active, unlocked app and attaches to an ongoing call without resetting audio.
+Voice defaults to receiver/headset; video prefers the speaker. New diagnostic
+stages distinguish audio configuration, answer fulfillment and audio activation.
 
-Add a local account-scoped incoming/outgoing call history with audio/video,
-result, connected duration, missed-call filter/badge, callback and deletion. The
-bottom bar has Calls, Chats, Contacts and You (Anrufe, Chats, Kontakte, Du).
-Bookmarks move to Contacts' All / Available / Bookmarks selector, retaining their
-room search and settings. Chats remains the initial screen.
+A normal remote rejection shows Call declined and is stored as declined, without
+a false setup-failure report. Genuine early failures retain diagnostic IDs.
 
-Refresh own PEP keys before every classic-PGP send, within the existing timeout,
-and encrypt sent copies to all own usable published/local keys. Verify with two
-separate own device keys plus the contact's key.
+Compact history: bold caller name, smaller account in parentheses, then direction
+and local yyyy-MM-dd HH:mm. Missed calls stay red without redundant visible text;
+VoiceOver still announces them. Long press opens the XMPP contact editor. The tap
+menu offers audio/video calls and Add contact/Edit contact for the call's account.
 
-Native regression uses the pinned WebRTC SDK: reject the old malformed STUN
-URL and accept corrected STUN/mixed TURN configuration without placing calls or
-creating media/offers. Linux tests cover call history, URI rules and the backend.
-Full native/Xcode checks gate publication of the signed IPA.
+Linux checks plus native AVAudioSession configuration, WebRTC, privacy, attachment
+and OpenPGP regressions must pass before signed IPA publication. Native audio
+configuration tests do not activate audio, request microphone access or place calls.
 
-Real iPhone/Android audio/video calls, including a locked/background iPhone,
-remain device acceptance tests. Android push and offline call-button/routing
-changes are recorded for a later Android update; this iOS build does not change
-the Android client. No real user was called during automated tests.
+Acceptance test: call the locked iPhone, answer with the system slider and speak
+in both directions without unlocking or opening Blabber. Then open the app,
+relock, try headset/Bluetooth and end/reject calls in both directions. Check compact
+history and existing/new contact forms. Real locked-screen behavior still needs
+this device test. This update changes only iOS, not Android push/offline routing.

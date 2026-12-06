@@ -417,3 +417,12 @@ Kompaktere Anrufliste und Kontaktaktionen
 - Auch als VoiceOver-Aktion erreichbar. Kein Apple-Adressbuchzugriff nötig.
 - Quellcode für nächsten Sammelbuild; kein erneuter Apple-Build/TestFlight-Upload.
   UIKit-Layout, langer Druck und Formularspeicherung im nächsten Gerätetest prüfen.
+
+Freigegeben: Sammelbuild nach den Anruf-/Anruflisten-Korrekturen
+
+- Nutzer hat am 6. Dezember erneut einen Build angefordert. Ein einzelner
+  Apple-Build umfasst Ablehnung, gesperrte Annahme mit Audio und kompakte Liste
+  samt Kontaktaktionen. Nach vollständigem Grün dieselbe geprüfte IPA zu Apple
+  hochladen und über den bestehenden TestFlight-Link freigeben.
+- Native Audio-Konfigurationsprüfung ist Bestandteil dieses Builds. Der echte
+  Sperrbildschirm-/Bluetooth-/Kontaktformular-Test folgt auf den Geräten.
