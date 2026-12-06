@@ -352,3 +352,21 @@ Vorbereitet: VoIP-Push im Hintergrund bis zum Gespräch verbinden
 - Gateway-Tests für getrennte Tokens, APNs-Header und Warteschlange bestanden.
   Vollständiger Hintergrund-/Sperrbildschirm-/Kaltstart-Anruf braucht nächsten
   Sammelbuild und echte Geräte. Weiterhin kein Apple-Build/TestFlight-Upload.
+
+
+Freigegeben am 6. Dezember 2026: nächster Sammelbuild
+
+- Nutzer hat den Apple-Build wieder freigegeben. Ein einzelner iOS-Tag-Build mit
+  den gesammelten Änderungen; nur vollständig grüne IPA zu TestFlight hochladen.
+- Klassisches PGP aktualisiert vor jedem Versand zusätzlich die eigenen PEP-
+  Schlüssel innerhalb des bestehenden Timeouts. Native Gegenprobe mit zwei
+  unterschiedlichen eigenen privaten Schlüsseln und dem Empfängerschlüssel.
+- Live-Jingle-Angebote auch bei abgeschaltetem Push verarbeiten; nur bei wirklich
+  aktiviertem Jingle-Push auf den PushKit-Pfad warten.
+- Android für später vorgemerkt: eingehende Anrufe bei nicht laufender App per
+  Android-Push wecken. Zusätzlich Anrufschaltfläche/Offline-Routing prüfen: der
+  aktuelle Android-Client nutzt in RtpCapability zwar zwischengespeicherte
+  Fähigkeiten, aber nur ohne vorhandene Ressourcen. Der JMI-Anrufstart verlangt
+  derzeit eine sichtbare JMI-Ressource und fällt sonst auf eine volle JID zurück.
+  Ein iOS-Build allein ändert diese Android-Entscheidung nicht. Android-Quellcode
+  bei Commit 2365679 lesend geprüft; kein Android-Build oder Testanruf gestartet.

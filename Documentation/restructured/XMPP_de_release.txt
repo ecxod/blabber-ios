@@ -1,22 +1,27 @@
-Blabber: prepare VoIP call wake-up and background connection handling.
+Blabber: call fixes, local call history and four-tab navigation.
 
-The existing own-server gateway already uses separate PushKit tokens and APNs
-VoIP headers. Read-only production checks found the reported account registered,
-all eight device entries with VoIP tokens and the gateway healthy. No calls or
-notifications were sent to real devices during this inspection.
+Fix malformed STUN URLs that prevented local WebRTC peer creation. Keep XMPP
+and CSI call signaling active during ringing and connected calls in the background,
+refresh push tokens after changes/reconnection, and release the call connection
+only after session/media cleanup. Add bounded PushKit-to-CallKit diagnostic stages.
+Handle live Jingle offers when call push is disabled.
 
-Fix the client connection decision: the previously unused onCall flag now keeps
-XMPP required while a call rings or runs, even with the app suspended. CSI stays
-active for call signaling. Keep the final call registration until local media and
-session cleanup finishes, before releasing the background connection requirement.
+Add a local account-scoped incoming/outgoing call history with audio/video,
+result, connected duration, missed-call filter/badge, callback and deletion. The
+bottom bar has Calls, Chats, Contacts and You (Anrufe, Chats, Kontakte, Du).
+Bookmarks move to Contacts' All / Available / Bookmarks selector, retaining their
+room search and settings. Chats remains the initial screen.
 
-Refresh device registration when APNs/VoIP tokens change or XMPP reconnects;
-ignore an empty initial discovery placeholder. Handle PushKit token invalidation
-and complete the legacy cancellation callback. Add bounded diagnostic stages for
-valid incoming VoIP pushes and their CallKit handoff. Stop logging token values
-and decrypted call payloads in the CallManager log.
+Refresh own PEP keys before every classic-PGP send, within the existing timeout,
+and encrypt sent copies to all own usable published/local keys. Verify with two
+separate own device keys plus the contact's key.
 
-Validation: existing gateway tests for registration, separate VoIP tokens, APNs
-headers and delivery queue; source syntax checks. The complete iPhone locked-
-background/cold-start call test and full Xcode validation remain pending for the
-next user-requested batch build. No Apple build or TestFlight upload triggered.
+Native regression uses the pinned WebRTC SDK: reject the old malformed STUN
+URL and accept corrected STUN/mixed TURN configuration without placing calls or
+creating media/offers. Linux tests cover call history, URI rules and the backend.
+Full native/Xcode checks gate publication of the signed IPA.
+
+Real iPhone/Android audio/video calls, including a locked/background iPhone,
+remain device acceptance tests. Android push and offline call-button/routing
+changes are recorded for a later Android update; this iOS build does not change
+the Android client. No real user was called during automated tests.

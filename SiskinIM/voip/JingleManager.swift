@@ -140,8 +140,10 @@ class JingleManager: JingleSessionManager {
         case .propose(let id, let descriptions):
             if case .connected(_) = context.state {
                 let pushModule = context.module(.push) as! SiskinPushNotificationsModule;
-                guard (!context.module(.disco).accountDiscoResult.features.contains("tigase:push:jingle:0")) && pushModule.isEnabled else {
-                    return;
+                // Prefer the PushKit path only while Jingle push is actually
+                // enabled. Without it, handle the live proposal directly.
+                if context.module(.disco).accountDiscoResult.features.contains("tigase:push:jingle:0") && pushModule.isEnabled {
+                    return
                 }
             }
             

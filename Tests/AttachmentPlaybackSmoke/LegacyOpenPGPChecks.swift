@@ -12,6 +12,17 @@ enum LegacyOpenPGPChecks {
         let decoded = try OpenPGPCrypto.execute(.init(operation: "decryptLegacy", sender: "legacy-alice@example.test", recipient: "legacy-bob@example.test", secretKeys: [bob.secretKey!], publicKeys: keys, data: sealed.data!))
         try check(decoded.body == "Native classic Grüße <>&" && decoded.signed == true && decoded.fingerprint == alice.fingerprint, "Actual iOS Go bridge preserves classic text, verified signature and fingerprint")
         let store = OpenPGPKeyStore.shared
+        let ownAccount = "legacy-alice@example.test"
+        let otherOwnDevice = try OpenPGPCrypto.execute(.init(operation: "generate", account: ownAccount))
+        try store.addSecret(alice, account: ownAccount)
+        try store.discover([alice, otherOwnDevice], account: ownAccount, jid: ownAccount)
+        let ownCopies = try store.legacyRecipients(account: ownAccount, jid: ownAccount)
+        try check(ownCopies.count == 2, "All own published device keys must receive sent classic PGP messages")
+        let multi = try OpenPGPCrypto.execute(.init(operation: "encryptLegacy", account: ownAccount, recipient: "legacy-bob@example.test", key: alice.secretKey!, publicKeys: ownCopies + [.init(jid: "legacy-bob@example.test", data: bob.publicKey!)], body: "Sent from first device"))
+        for secret in [alice.secretKey!, otherOwnDevice.secretKey!, bob.secretKey!] {
+            let copy = try OpenPGPCrypto.execute(.init(operation: "decryptLegacy", sender: ownAccount, recipient: "legacy-bob@example.test", secretKeys: [secret], publicKeys: keys, data: multi.data!))
+            try check(copy.body == "Sent from first device", "Recipient or another own device could not decrypt the sent message")
+        }
         let local = UUID().uuidString + "@example.test"
         let contact = UUID().uuidString + "@example.test"
         try store.suggest(bob, account: local, jid: contact, legacyOnly: true)

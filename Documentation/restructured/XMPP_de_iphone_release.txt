@@ -1,108 +1,27 @@
-Blabber iPhone build 61: call diagnostics, PGP key choices and dismissible send errors.
+Blabber: call fixes, local call history and four-tab navigation.
 
-Register outgoing and incoming calls before CallKit callbacks can run, keep a
-stable WebRTC session identifier, and report early ringing/connection failures
-with a visible diagnostic ID. Capture bounded stage events by default during
-TestFlight. Our private /etc/blabber/diagnostics.conf on obsi supports global or
-bare-account-JID verbose/normal/off/default rules; both verbose and verbous are
-accepted. Local diagnostic opt-out always wins. The HTTPS endpoint returns only
-the effective policy, never the operator file or other account identifiers.
-No message bodies, JIDs, SDP, IP candidates, credentials, keys, audio or video
-enter diagnostic events. A production ingestion connectivity test was accepted.
-The real audio/video connection with Android still needs device verification.
+Fix malformed STUN URLs that prevented local WebRTC peer creation. Keep XMPP
+and CSI call signaling active during ringing and connected calls in the background,
+refresh push tokens after changes/reconnection, and release the call connection
+only after session/media cleanup. Add bounded PushKit-to-CallKit diagnostic stages.
+Handle live Jingle offers when call push is disabled.
 
-PGP conflicts show the exact deleted and imported fingerprints. Explicitly use
-only imported keys or restore deleted published public keys. Per-contact OX and
-classic-PGP selections survive subsequent PEP refreshes. Public undelete does not
-restore private material or claim personal fingerprint verification. Specific
-keys can be chosen in the contact's PGP properties.
+Add a local account-scoped incoming/outgoing call history with audio/video,
+result, connected duration, missed-call filter/badge, callback and deletion. The
+bottom bar has Calls, Chats, Contacts and You (Anrufe, Chats, Kontakte, Du).
+Bookmarks move to Contacts' All / Available / Bookmarks selector, retaining their
+room search and settings. Chats remains the initial screen.
 
-Recognize .txt/.asc/.pgp/.key attachments by key content, including UTF-16 and
-leading comments. Ordinary text remains a file; reads stay bounded to 16 MiB.
-Show PGP text-send failures as dismissible notices and preserve text as a draft.
-Older failed outgoing messages and attachments can be deleted locally.
+Refresh own PEP keys before every classic-PGP send, within the existing timeout,
+and encrypt sent copies to all own usable published/local keys. Verify with two
+separate own device keys plus the contact's key.
 
-Validation: full Linux backend/GnuPG checks, native Sentry privacy filtering,
-Simulator PGP selection/undelete/import and Keychain tests, attachment playback,
-registration/TLS checks, complete archive/export and SDK/signature/privacy
-preflight. Website PHP matching tests and production no-cache endpoint checks.
-One Apple build; documentation-only note updates do not rebuild the app.
+Native regression uses the pinned WebRTC SDK: reject the old malformed STUN
+URL and accept corrected STUN/mixed TURN configuration without placing calls or
+creating media/offers. Linux tests cover call history, URI rules and the backend.
+Full native/Xcode checks gate publication of the signed IPA.
 
-Previous functionality retained:
-
-Blabber: call diagnostics and iOS microphone/camera permissions.
-
-Send a bounded technical call trace to our own GlitchTip instance at
-sentry.zp1.net, project 47. Diagnose CallKit actions, XMPP service discovery,
-accepted STUN/TURN counts, SDP phases, ICE states/candidate types, audio-session
-activation and audio byte counters. A report is also queued if connection setup
-has not completed after 30 seconds. No message bodies, JIDs, IP candidates,
-SDP, credentials, keys, audio or video enter these reports. A new event filter
-rebuilds reports from an allowlist and removes ambient user/request/UI context.
-
-Settings > Call diagnostics can disable reporting or queue a synthetic test.
-Automatic network/UI/session tracking, session replay and SDK crash memory
-capture are disabled. Apple's existing TestFlight crash reports remain separate.
-The static Sentry SDK is pinned to 8.57.0 to retain iOS 13 compatibility; the
-current SDK major requires iOS 15. No administrative Sentry token is embedded.
-
-Forward CallKit audio activation/deactivation to WebRTC and let CallKit control
-the audio session. Buffer early remote ICE candidates until the remote SDP is
-installed; keep local candidates until session initiation/acceptance is ready.
-Previously these candidates could be discarded during negotiation. Audio setup
-errors now return a failed call setup instead of terminating the app.
-
-Chats settings show microphone and camera permission switches. A first grant
-uses Apple's native permission prompt. Existing granted/denied access opens
-Blabber's iOS settings; the switch always reflects actual system permission.
-
-Give every account/conversation its own stable, hashed native keyboard context.
-UIKit remembers the last chosen keyboard language/layout when switching between
-chats and reopening a chat; manual language switching remains available.
-
-
-Group messages show the author beside the timestamp in a compact footer,
-including outgoing group messages and attachments. Use a stable automatic color
-per identity, matching the participant list and group conversation previews.
-Known JIDs are used when available; anonymous rooms fall back to room/nickname.
-Group properties > My name colors selects text and name-background colors,
-with a native iOS color picker (preset fallback on iOS 13) and automatic reset.
-Colors are local to this device. Both automatic themes and manual color pairs
-maintain at least 4.5:1 contrast; incompatible choices adjust the other color.
-The name background applies directly behind the name, not to the bubble/chat.
-
-Chats settings also expose System, Light and Dark appearance using the existing
-app-only appearance setting. This does not change the phone's system theme.
-
-
-Chats settings > PEP profile and avatar provides account selection, current
-server PEP avatar/metadata, a photo preview and explicit Publish action. Use
-XEP-0084 avatar:data and avatar:metadata on the user's own XMPP account. Publish
-both the required small PNG and a larger JPEG when it fits the PEP payload limit;
-render at bounded pixel dimensions and strip original photo metadata. Verify the
-retrieved picture against its published SHA-1 identifier. Refresh reports missing
-avatars/server errors; failed publication keeps the selected draft image.
-This focused editor does not write arbitrary PEP nodes or change crypto keys.
-Jitsi Meet uses Prosody MUC/Jicofo/Videobridge signalling rather than requiring
-PEP; integrating Jitsi itself remains future work, separate from this avatar UI.
-
-
-Add message-search bars to Chats and each conversation. Search only locally
-stored/decrypted text, return the newest 200 matches with account and excerpt,
-and jump to the selected message. Quote and bound literal FTS words instead of
-interpreting operators; empty punctuation-only input is harmless. Build a local
-FTS5 index on demand from existing history with transactional setup and triggers
-for edits, deletions and recovered/decrypted messages. Keep database user_version
-unchanged so older TestFlight builds can still open the existing history.
-
-Bookmarks now search the public XMPP room directory through our own static
-snapshot at https://xmpp.de/api/public-rooms/rooms.json.gz. All search filtering
-stays on the iPhone. Only the server fetches the complete documented upstream
-list, approximately weekly with randomized 5–9 day intervals. Clients cache the
-last snapshot for offline search and show its date and source. No external room
-is contacted until the user chooses to open/join it. The initial server snapshot
-contains 2,244 public groups; this is an index, not every XMPP room or person.
-
-Please test audio/video calls in both directions with Blabber Android and
-Conversations. The known dropped-candidate/audio-session paths are corrected;
-full device-to-device interoperability still needs this TestFlight check.
+Real iPhone/Android audio/video calls, including a locked/background iPhone,
+remain device acceptance tests. Android push and offline call-button/routing
+changes are recorded for a later Android update; this iOS build does not change
+the Android client. No real user was called during automated tests.

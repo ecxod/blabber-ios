@@ -72,7 +72,15 @@ final class OpenPGPLegacyService {
                 } catch { finish(.failure(error)) }
             }
         }
-        collect(0)
+        // A second own device may have published a new key since login. Fetch
+        // the complete own publication before sealing, within the same timeout.
+        OpenPGPService.shared.fetch(client: client, jid: account) { result in
+            guard active() else { return }
+            switch result {
+            case .success: collect(0)
+            case .failure(let error): finish(.failure(error))
+            }
+        }
     }
 
     func decode(message: Message, account: BareJID, timestamp: Date) throws -> OpenPGPCrypto.Response {
