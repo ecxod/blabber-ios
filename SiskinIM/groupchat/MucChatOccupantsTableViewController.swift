@@ -231,11 +231,11 @@ class MucChatOccupantsTableViewController: UITableViewController {
                     + "\n\n" + NSLocalizedString("This MUC private message is relayed through the room without end-to-end encryption.", comment: "MUC PM encryption status")
                 let alert = UIAlertController(title: NSLocalizedString("Private message", comment: "action label"), message: details, preferredStyle: .alert);
                 alert.addTextField(configurationHandler: nil);
-                alert.addAction(UIAlertAction(title: NSLocalizedString("Send", comment: "button label"), style: .default, handler: { action in
+                alert.addAction(UIAlertAction(title: NSLocalizedString("Send without E2E encryption", comment: "explicit MUC PM consent"), style: .default, handler: { action in
                     guard let text = alert.textFields?.first?.text else {
                         return;
                     }
-                    self.room.sendPrivateMessage(to: participant, text: text);
+                    self.room.sendPrivateMessage(to: participant, text: text, allowUnencrypted: true);
                 }));
                 alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
                 self.present(alert, animated: true, completion: nil);

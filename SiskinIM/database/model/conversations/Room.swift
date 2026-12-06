@@ -478,8 +478,12 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         };
     }
 
-    public func sendPrivateMessage(to occupant: MucOccupant, text: String) {
-        guard (options.encryption ?? Settings.messageEncryption) != .openpgp else {
+    public func sendPrivateMessage(to occupant: MucOccupant, text: String, allowUnencrypted: Bool = false) {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard state == .joined, self.occupant(nickname: occupant.nickname) === occupant else {
+            openPGPFailure(OpenPGPCrypto.Failure("The participant is no longer available in this room.")); return;
+        }
+        guard allowUnencrypted || (options.encryption ?? Settings.messageEncryption) != .openpgp else {
             openPGPFailure(OpenPGPCrypto.Failure("Open a direct chat with this person's real JID to send an OpenPGP private message.")); return;
         };
         let message = self.createPrivateMessage(text, recipientNickname: occupant.nickname);

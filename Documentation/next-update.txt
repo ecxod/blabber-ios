@@ -93,7 +93,12 @@ praktischer Mehrgeräte-Test ist mit dieser Änderung noch nicht erfolgt.
     direkt in die Raumhistorie, ergänzt bei älteren Servern fehlendes x,
     ohne direkte Buddy-Chats umzuleiten. MUC-Capability wird angekündigt.
     Der Versanddialog benennt fehlende E2E-Verschlüsselung ausdrücklich.
-    OpenPGP-Sperre bleibt bestehen; keine unbemerkte Herabstufung. Tests
+    Nutzer präzisiert: Dialog verlangt eine echte JID. Das passt zur
+    bisherigen OpenPGP-Sperre. Der neue ausdrücklich beschriftete Knopf
+    Ohne E2E-Verschlüsselung senden erlaubt MUC-PM per room/nick auch bei
+    PGP-Voreinstellung, ohne die Raum-/Chat-Verschlüsselung umzustellen.
+    Leere Nachrichten oder inzwischen ausgetretene/ersetzte Teilnehmer
+    werden abgewiesen. Keine unbemerkte Herabstufung. Tests
     prüfen tatsächliche Martin-PM-Erzeugung und Empfangsgrenzen ohne
     Netzwerkversand. Behebung des gemeldeten Fremdserverfehlers noch nicht
     bewiesen; keine Tests an echten Raumteilnehmern senden.
