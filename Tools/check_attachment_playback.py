@@ -34,6 +34,8 @@ sources = [
     'Tests/AttachmentPlaybackSmoke/main.swift',
     'Tests/AttachmentPlaybackSmoke/OpenPGPChecks.swift',
     'Tests/AttachmentPlaybackSmoke/MessageSearchChecks.swift',
+    'Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift',
+    'SiskinIM/openpgp/OpenPGPChatKey.swift',
     'SiskinIM/search/MessageSearchQuery.swift',
     'SiskinIM/openpgp/OpenPGPCrypto.swift',
     'SiskinIM/openpgp/OpenPGPKeyStore.swift',

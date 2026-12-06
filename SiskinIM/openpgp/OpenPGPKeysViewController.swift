@@ -21,11 +21,14 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     private let store = OpenPGPKeyStore.shared;
     private var beginPublicImport: Bool;
     private let onPublicImport: (() -> Void)?;
+    private var incomingKey: Data?;
+    private let suggestedKeyOwner: BareJID?;
     private var own: Bool { contact == nil || contact == account }
 
-    init(account: BareJID? = nil, contact: BareJID? = nil, beginPublicImport: Bool = false, onPublicImport: (() -> Void)? = nil) {
+    init(account: BareJID? = nil, contact: BareJID? = nil, beginPublicImport: Bool = false, onPublicImport: (() -> Void)? = nil, incomingKey: Data? = nil, suggestedKeyOwner: BareJID? = nil) {
         self.account = account; self.contact = contact;
         self.beginPublicImport = beginPublicImport; self.onPublicImport = onPublicImport;
+        self.incomingKey = incomingKey; self.suggestedKeyOwner = suggestedKeyOwner;
         super.init(style: .grouped);
     }
     required init?(coder: NSCoder) { fatalError("Use init(account:contact:)") }
@@ -41,7 +44,93 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated);
+        if let data = incomingKey { incomingKey = nil; chooseReceivedKeyRole(data); return };
         if beginPublicImport { beginPublicImport = false; publicKeyOwner() };
+    }
+    static func presentChatImport(data: Data, account: BareJID, suggestedOwner: BareJID?, on owner: UIViewController) {
+        guard !data.isEmpty, data.count <= OpenPGPChatKey.maxBytes else { return }
+        let controller = OpenPGPKeysViewController(account: account, incomingKey: data, suggestedKeyOwner: suggestedOwner)
+        controller.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: controller, action: #selector(closeChatImport))
+        let navigation = UINavigationController(rootViewController: controller)
+        navigation.isModalInPresentation = true
+        owner.present(navigation, animated: true)
+    }
+    static func chatPresenter() -> UIViewController? {
+        var owner = (UIApplication.shared.delegate as? AppDelegate)?.window?.rootViewController
+        while let presented = owner?.presentedViewController { owner = presented }
+        return owner
+    }
+    static func presentChatImport(file: URL, account: BareJID, suggestedOwner: BareJID?, on owner: UIViewController) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Result { try OpenPGPChatKey.read(file: file) }
+            DispatchQueue.main.async {
+                guard owner.viewIfLoaded?.window != nil, owner.presentedViewController == nil else { return }
+                switch result {
+                case .success(let data): presentChatImport(data: data, account: account, suggestedOwner: suggestedOwner, on: owner)
+                case .failure:
+                    let alert = UIAlertController(title: "OpenPGP (OX)", message: NSLocalizedString("The key file could not be read or exceeds 16 MB.", comment: "key attachment read failure"), preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default)); owner.present(alert, animated: true)
+                }
+            }
+        }
+    }
+    @objc private func closeChatImport() { if !busy { dismiss(animated: true) } }
+
+    private func chooseReceivedKeyRole(_ data: Data) {
+        busy = true; reload()
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let info = try OpenPGPCrypto.execute(.init(operation: "keyInfo", key: data))
+                guard let fingerprint = info.fingerprint, let isPrivate = info.isPrivate else { throw OpenPGPCrypto.Failure("Invalid public key") }
+                DispatchQueue.main.async {
+                    self.busy = false; self.reload()
+                    let kind = NSLocalizedString(isPrivate ? "Private key" : "Public key only", comment: "")
+                    let message = kind + "\n\n" + fingerprint + "\n\n" + NSLocalizedString("Import as your own key or associate this public key with a contact? Private keys can only be imported as your own.", comment: "received key role")
+                    let alert = UIAlertController(title: NSLocalizedString("Import OpenPGP key", comment: "chat key import"), message: message, preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: NSLocalizedString("Own key", comment: "key import role"), style: .default) { _ in
+                        self.chooseOwnKeyAccount(data: data, isPrivate: isPrivate, fingerprint: fingerprint)
+                    })
+                    let foreign = UIAlertAction(title: NSLocalizedString("Contact's key", comment: "key import role"), style: .default) { _ in self.chooseReceivedKeyOwner(data) }
+                    foreign.isEnabled = !isPrivate
+                    alert.addAction(foreign)
+                    alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+                    self.present(alert, animated: true)
+                }
+            } catch { DispatchQueue.main.async { self.busy = false; self.reload(); self.show(error) } }
+        }
+    }
+    private func chooseOwnKeyAccount(data: Data, isPrivate: Bool, fingerprint: String) {
+        let accounts = AccountManager.getAccounts()
+        guard !accounts.isEmpty else { return }
+        let proceed: (BareJID) -> Void = { account in
+            self.account = account; self.reload()
+            if !isPrivate { self.previewPublicKey(data: data, account: account, jid: account); return }
+            let context = account.stringValue + "\n\n" + fingerprint + "\n\n" + NSLocalizedString("Import this as your active private key? Existing private keys are retained for old messages.", comment: "received private key")
+            self.password(confirm: false, context: context) { password in
+                self.work {
+                    let result = try OpenPGPCrypto.execute(.init(operation: "importSecret", account: account.stringValue, key: data, password: password, addIdentity: true))
+                    try self.store.addSecret(result, account: account.stringValue)
+                    OpenPGPArchiveStore.shared.retry(account: account.stringValue)
+                    return nil
+                }
+            }
+        }
+        if accounts.count == 1 { proceed(accounts[0]); return }
+        let alert = UIAlertController(title: NSLocalizedString("Account", comment: ""), message: nil, preferredStyle: .alert)
+        for account in accounts { alert.addAction(UIAlertAction(title: account.stringValue, style: .default) { _ in proceed(account) }) }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        present(alert, animated: true)
+    }
+    private func chooseReceivedKeyOwner(_ data: Data) {
+        guard let account = account else { return }
+        let picker = OpenPGPImportContactController(account: account, suggested: suggestedKeyOwner)
+        let navigation = UINavigationController(rootViewController: picker)
+        picker.onSelect = { [weak self, weak navigation] jid in
+            navigation?.dismiss(animated: true) {
+                self?.previewPublicKey(data: data, account: account, jid: jid)
+            }
+        }
+        present(navigation, animated: true)
     }
     private func reload() {
         let versions = account.map { store.keys(account: $0.stringValue, jid: (contact ?? $0).stringValue) } ?? [];
@@ -294,8 +383,9 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     }
     func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cleanupExport() }
     private func cleanupExport() { if let url = exportedFile { try? FileManager.default.removeItem(at: url) }; exportedFile = nil }
-    private func password(confirm twice: Bool, completion: @escaping (String) -> Void) {
-        let alert = UIAlertController(title: NSLocalizedString(twice ? "Backup password" : "Key password", comment: ""), message: NSLocalizedString(twice ? "Use at least 12 characters. Store this password separately from the backup." : "Private key imports add a signed xmpp: identity for this account when missing. Leave the password empty for an unprotected key.", comment: ""), preferredStyle: .alert);
+    private func password(confirm twice: Bool, context: String? = nil, completion: @escaping (String) -> Void) {
+        let explanation = NSLocalizedString(twice ? "Use at least 12 characters. Store this password separately from the backup." : "Private key imports add a signed xmpp: identity for this account when missing. Leave the password empty for an unprotected key.", comment: "")
+        let alert = UIAlertController(title: NSLocalizedString(twice ? "Backup password" : "Key password", comment: ""), message: [context, explanation].compactMap { $0 }.joined(separator: "\n\n"), preferredStyle: .alert);
         alert.addTextField { $0.isSecureTextEntry = true; $0.textContentType = .password };
         if twice { alert.addTextField { $0.isSecureTextEntry = true; $0.placeholder = NSLocalizedString("Repeat password", comment: "") } };
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel));
@@ -332,6 +422,82 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     private func show(_ error: Error) {
         let alert = UIAlertController(title: "OpenPGP (OX)", message: NSLocalizedString(error.localizedDescription, comment: ""), preferredStyle: .alert);
         alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default)); present(alert, animated: true);
+    }
+}
+
+private final class OpenPGPImportContactController: UITableViewController, UISearchResultsUpdating {
+    private let account: BareJID
+    private let suggested: BareJID?
+    private var contacts: [(jid: BareJID, name: String)] = []
+    private var matches: [(jid: BareJID, name: String)] = []
+    var onSelect: ((BareJID) -> Void)?
+    init(account: BareJID, suggested: BareJID?) {
+        self.account = account; self.suggested = suggested
+        super.init(style: .insetGrouped)
+    }
+    required init?(coder: NSCoder) { fatalError("Use init(account:suggested:)") }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = NSLocalizedString("Associate key with contact", comment: "received public key owner")
+        tableView.accessibilityIdentifier = "openPGPImportContactPicker"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
+        let items = DBRosterStore.instance.items(for: account).filter { !$0.annotations.contains { $0.type == "mix" } }
+        contacts = items.filter { $0.jid.bareJid != account }.map { ($0.jid.bareJid, $0.name ?? $0.jid.stringValue) }
+        if let suggested = suggested, suggested != account, !contacts.contains(where: { $0.jid == suggested }) {
+            contacts.append((suggested, suggested.stringValue))
+        }
+        contacts.sort {
+            if ($0.jid == suggested) != ($1.jid == suggested) { return $0.jid == suggested }
+            return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+        matches = contacts
+        let search = UISearchController(searchResultsController: nil)
+        search.obscuresBackgroundDuringPresentation = false
+        search.searchResultsUpdater = self
+        navigationItem.searchController = search
+        navigationItem.hidesSearchBarWhenScrolling = false
+        definesPresentationContext = true
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar)
+    }
+    @objc private func cancel() { dismiss(animated: true) }
+    func updateSearchResults(for searchController: UISearchController) {
+        let query = searchController.searchBar.text ?? ""
+        matches = contacts.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || $0.jid.stringValue.localizedCaseInsensitiveContains(query) }
+        tableView.reloadData()
+    }
+    override func numberOfSections(in tableView: UITableView) -> Int { 2 }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? 1 : matches.count }
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { section == 0 ? account.stringValue : nil }
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+        cell.accessoryType = .disclosureIndicator
+        if indexPath.section == 0 { cell.textLabel?.text = NSLocalizedString("Enter XMPP address…", comment: "manual key owner") }
+        else { cell.textLabel?.text = matches[indexPath.row].name; cell.detailTextLabel?.text = matches[indexPath.row].jid.stringValue }
+        return cell
+    }
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        if indexPath.section == 1 { onSelect?(matches[indexPath.row].jid); return }
+        let alert = UIAlertController(title: NSLocalizedString("Enter XMPP address…", comment: "manual key owner"), message: nil, preferredStyle: .alert)
+        alert.addTextField { field in
+            field.placeholder = "name@xmpp.de"; field.keyboardType = .emailAddress
+            field.autocapitalizationType = .none; field.autocorrectionType = .no
+        }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Continue", comment: ""), style: .default) { [weak self, weak alert] _ in
+            guard let self = self else { return }
+            let value = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let parts = value.split(separator: "@", omittingEmptySubsequences: false)
+            let jid = BareJID(value)
+            let forbidden = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "/<>"))
+            guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty, value == jid.stringValue,
+                  value.rangeOfCharacter(from: forbidden) == nil, jid != self.account else {
+                let error = UIAlertController(title: "OpenPGP (OX)", message: NSLocalizedString("Enter a contact's bare XMPP address, not your own account.", comment: "key owner validation"), preferredStyle: .alert)
+                error.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default)); self.present(error, animated: true); return
+            }
+            self.onSelect?(jid)
+        })
+        present(alert, animated: true)
     }
 }
 

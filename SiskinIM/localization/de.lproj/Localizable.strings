@@ -1424,3 +1424,17 @@
 "Group name" = "Gruppenname";
 "Delete this group? Its contacts and their other groups will be kept." = "Diese Gruppe löschen? Ihre Kontakte und deren andere Gruppen bleiben erhalten.";
 "Select the contacts belonging to this group, then Save. A contact can belong to several groups." = "Wähle die Kontakte für diese Gruppe aus und tippe auf „Sichern“. Ein Kontakt kann mehreren Gruppen angehören.";
+
+/* OpenPGP import from conversations. */
+"Import OpenPGP key" = "OpenPGP-Schlüssel importieren";
+"Private key" = "Privater Schlüssel";
+"Own key" = "Eigener Schlüssel";
+"Contact's key" = "Schlüssel eines Kontakts";
+"Import as your own key or associate this public key with a contact? Private keys can only be imported as your own." = "Als eigenen Schlüssel importieren oder diesen öffentlichen Schlüssel einem Kontakt zuordnen? Private Schlüssel können nur als eigene importiert werden.";
+"Import this as your active private key? Existing private keys are retained for old messages." = "Als aktiven privaten Schlüssel importieren? Vorhandene private Schlüssel bleiben für alte Nachrichten erhalten.";
+"Associate key with contact" = "Schlüssel einem Kontakt zuordnen";
+"Enter XMPP address…" = "XMPP-Adresse eingeben …";
+"Enter a contact's bare XMPP address, not your own account." = "Gib die XMPP-Adresse eines Kontakts ohne Gerätekennung ein, nicht dein eigenes Konto.";
+"The key file could not be read or exceeds 16 MB." = "Die Schlüsseldatei konnte nicht gelesen werden oder ist größer als 16 MB.";
+"Unsupported OpenPGP key version" = "Diese OpenPGP-Schlüsselversion wird nicht unterstützt.";
+"OpenPGP XMPP identity self-signature is invalid" = "Die Selbstsignatur der XMPP-Identität dieses Schlüssels ist ungültig.";

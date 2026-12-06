@@ -301,6 +301,7 @@
 		5EA2C4000000000000000008 /* PublicRoomSearchController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA2C4000000000000000007 /* PublicRoomSearchController.swift */; };
 		5EA2C400000000000000000A /* message-search-index.sql in Resources */ = {isa = PBXBuildFile; fileRef = 5EA2C4000000000000000009 /* message-search-index.sql */; };
 		C06A20261206000100000002 /* ContactGroupsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06A20261206000100000001 /* ContactGroupsViewController.swift */; };
+		C06A20261206000200000002 /* OpenPGPChatKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06A20261206000200000001 /* OpenPGPChatKey.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -710,6 +711,7 @@
 		5EA2C4000000000000000007 /* PublicRoomSearchController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = search/PublicRoomSearchController.swift; sourceTree = "<group>"; };
 		5EA2C4000000000000000009 /* message-search-index.sql */ = {isa = PBXFileReference; lastKnownFileType = text; path = "message-search-index.sql"; sourceTree = "<group>"; };
 		C06A20261206000100000001 /* ContactGroupsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = roster/ContactGroupsViewController.swift; sourceTree = "<group>"; };
+		C06A20261206000200000001 /* OpenPGPChatKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = openpgp/OpenPGPChatKey.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1202,6 +1204,7 @@
 				CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */,
 				CA11D1A62026120500000025 /* PEPProfileViewController.swift */,
 				C06A20261206000100000001 /* ContactGroupsViewController.swift */,
+				C06A20261206000200000001 /* OpenPGPChatKey.swift */,
 				5EA2C4000000000000000001 /* MessageSearchQuery.swift */,
 				5EA2C4000000000000000003 /* MessageSearchResultsController.swift */,
 				5EA2C4000000000000000005 /* PublicRoomDirectory.swift */,
@@ -1840,6 +1843,7 @@
 				CA11D1A62026120500000024 /* GroupNameAppearanceViewController.swift in Sources */,
 				CA11D1A62026120500000026 /* PEPProfileViewController.swift in Sources */,
 				C06A20261206000100000002 /* ContactGroupsViewController.swift in Sources */,
+				C06A20261206000200000002 /* OpenPGPChatKey.swift in Sources */,
 				5EA2C4000000000000000002 /* MessageSearchQuery.swift in Sources */,
 				5EA2C4000000000000000004 /* MessageSearchResultsController.swift in Sources */,
 				5EA2C4000000000000000006 /* PublicRoomDirectory.swift in Sources */,

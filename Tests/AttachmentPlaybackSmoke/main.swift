@@ -92,6 +92,7 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try MessageSearchChecks.run()
+                try ChatKeyImportChecks.run()
                 try OpenPGPChecks.run();
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.exercisePlayer() };
             } catch { Self.finish("FAIL: Native OpenPGP check: " + error.localizedDescription) };

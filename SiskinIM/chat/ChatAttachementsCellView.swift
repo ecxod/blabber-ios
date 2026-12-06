@@ -103,6 +103,12 @@ class ChatAttachmentsCellView: UICollectionViewCell, UIDocumentInteractionContro
     }
     
     func open(url: URL, preview: Bool) {
+        if preview, let item = item, OpenPGPChatKey.isCandidate(file: url), let owner = OpenPGPKeysViewController.chatPresenter() {
+            let conversation = DBChatStore.instance.conversation(for: item.conversation.account, with: item.conversation.jid)
+            let suggested = conversation is Room || conversation is Channel ? nil : item.conversation.jid
+            OpenPGPKeysViewController.presentChatImport(file: url, account: item.conversation.account, suggestedOwner: suggested, on: owner)
+            return
+        }
         let documentController = UIDocumentInteractionController(url: url);
         documentController.delegate = self;
         documentController.name = url.lastPathComponent;

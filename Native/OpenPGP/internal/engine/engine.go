@@ -60,6 +60,7 @@ type Response struct {
 	URL         string   `json:"url,omitempty"`
 	Correction  string   `json:"correction,omitempty"`
 	CanEncrypt  bool     `json:"canEncrypt"`
+	IsPrivate   *bool    `json:"isPrivate,omitempty"`
 }
 
 func Execute(data []byte) (output []byte) {
@@ -191,6 +192,21 @@ func Process(r Request) (Response, error) {
 			return Response{}, err
 		}
 		response.SecretKey, err = key.Serialize()
+		return response, err
+	case "keyInfo":
+		// Preview only. This does not bind or import a key; inspect/importSecret
+		// still validate the selected account's signed XMPP identity.
+		key, err := readSingleKey(r.Key)
+		if err != nil {
+			return Response{}, errors.New("Invalid OpenPGP key. Choose a file containing exactly one key.")
+		}
+		defer key.ClearPrivateParams()
+		if key.GetVersion() != 4 {
+			return Response{}, errors.New("Unsupported OpenPGP key version")
+		}
+		response, err := describe(key)
+		private := key.IsPrivate()
+		response.IsPrivate = &private
 		return response, err
 	case "inspect":
 		key, err := readSingleKey(r.Key)

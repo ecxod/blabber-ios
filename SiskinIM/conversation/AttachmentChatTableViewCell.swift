@@ -51,6 +51,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
     private var attachmentTapInteraction: AttachmentTapInteraction?;
     
     private var item: ConversationEntry?;
+    private var pendingKeyOpenID: Int?
     
     private var linkView: UIView? {
         didSet {
@@ -81,10 +82,17 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
 
     @objc private func localFileAvailable(_ notification: Notification) {
         guard let id = notification.object as? String, let item = item, id == "\(item.id)" else { return };
+        if pendingKeyOpenID == item.id {
+            pendingKeyOpenID = nil
+            if window != nil, let file = DownloadStore.instance.url(for: id), OpenPGPChatKey.isCandidate(file: file) {
+                open(url: file, preview: true)
+            }
+        }
         NotificationCenter.default.post(name: ConversationLogController.REFRESH_CELL, object: self);
     }
 
     func set(item: ConversationEntry, url: String, appendix: ChatAttachmentAppendix) {
+        if self.item?.id != item.id { pendingKeyOpenID = nil }
         self.item = item;
         super.set(item: item);
         
@@ -178,6 +186,7 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
         super.prepareForReuse();
         (self.linkView as? AttachmentContentView)?.prepareForReuse();
         item = nil;
+        pendingKeyOpenID = nil
         documentController = nil;
     }
         
@@ -200,6 +209,12 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
     }
     
     func open(url: URL, preview: Bool) {
+        if preview, let item = item, OpenPGPChatKey.isCandidate(file: url), let owner = presentationController() {
+            let conversation = DBChatStore.instance.conversation(for: item.conversation.account, with: item.conversation.jid)
+            let suggested = conversation is Room || conversation is Channel ? nil : item.conversation.jid
+            OpenPGPKeysViewController.presentChatImport(file: url, account: item.conversation.account, suggestedOwner: suggested, on: owner)
+            return
+        }
         let documentController = UIDocumentInteractionController(url: url);
         documentController.delegate = self;
         if preview && documentController.presentPreview(animated: true) {
@@ -210,9 +225,11 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
     }
     
     func download(for item: ConversationEntry) {
-        guard let item = self.item, case .attachment(let url, _) = item.payload else {
+        guard let item = self.item, case .attachment(let url, let appendix) = item.payload else {
             return;
         }
+        let ext = ((appendix.filename ?? URL(string: url)?.lastPathComponent ?? "") as NSString).pathExtension.lowercased()
+        if ["asc", "pgp", "gpg", "key"].contains(ext) || appendix.mimetype?.lowercased() == "application/pgp-keys" { pendingKeyOpenID = item.id }
         _ = DownloadManager.instance.download(item: item, url: url, maxSize: Int64.max);
         (self.linkView as? AttachmentContentView)?.progress(show: true);
     }

@@ -1,10 +1,11 @@
 Blabber iOS – Sammelphase ab 6. Dezember 2026
 
-Vorgabe: Noch keinen Apple-Build starten und kein Release erstellen.
+Build-Freigabe: Christian hat am 6. Dezember 2026 den abschließenden Build
+freigegeben. Nach grünen Prüfungen wie bisher zu TestFlight hochladen.
 Die Umbenennung in ecxod/blabber-ios wurde am 6. Dezember 2026 bestätigt.
 Remote-Adressen und die Verweise auf unser Repository sind angepasst.
-Gesammelte Änderungen dürfen gepusht werden; die Build-/Release-Sperre
-bleibt bestehen. Bundle-IDs, App-Gruppe und Signierungsdaten bleiben gleich.
+Gesammelte Änderungen dürfen gepusht und nach der Freigabe gebaut werden.
+Bundle-IDs, App-Gruppe und Signierungsdaten bleiben gleich.
 
 Im Quellcode vorbereitet, noch nicht mit Xcode gebaut / am iPhone geprüft:
 
@@ -40,6 +41,16 @@ Im Quellcode vorbereitet, noch nicht mit Xcode gebaut / am iPhone geprüft:
 
 5. Texteingabe: 1,5-Punkt-Rahmen in Goldbraun, mit passender hell/dunkel
    Variante und Aktualisierung beim Wechsel der App-Darstellung.
+
+6. OpenPGP-Schlüssel im Chat und Gruppenchat: Armored-Key-Blöcke sind
+   antippbar; lokale ASCII-/Binär-Schlüsseldateien öffnen den Importdialog.
+   Auswahl eigener Schlüssel (mit Kontowahl bei mehreren Konten) oder
+   öffentlicher Schlüssel eines Kontakts (durchsuchbarer Roster, alternativ
+   manuelle XMPP-Adresse). Private Schlüssel nur als eigene, mit Passwort
+   und Hinweis auf Aktivierung; alte private Schlüssel bleiben erhalten.
+   Vorschau prüft Typ/Fingerprint ohne Secret-Material zurückzugeben. Die
+   spätere Zuordnungsprüfung der signierten XMPP-Identität bleibt erhalten.
+   Kein automatisches Veröffentlichen und kein Import ohne Benutzerauswahl.
 
 Offener Serverpunkt: eigener täglicher Raum-Crawler als Prosody-Modul.
 

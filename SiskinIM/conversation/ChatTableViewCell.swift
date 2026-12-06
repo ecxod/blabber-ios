@@ -28,6 +28,14 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
     @IBOutlet var messageTextView: MessageTextView!
         
     var id: Int = 0;
+    private var keyBlocks: [OpenPGPChatKey.Block] = []
+    private var keyAccount: BareJID?
+    private var keyOwner: BareJID?
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        keyBlocks = []; keyAccount = nil; keyOwner = nil
+    }
 
     override func layoutMessageContent(in bubble: UIView, views: [UIView], constraints: [NSLayoutConstraint]) {
         let footer = makeMetadataFooter()
@@ -79,6 +87,10 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
         messageTextView.backgroundColor = .clear;
         messageTextView.textView.backgroundColor = .clear;
         id = item.id;
+        keyBlocks = []
+        keyAccount = item.conversation.account
+        let conversation = DBChatStore.instance.conversation(for: item.conversation.account, with: item.conversation.jid)
+        keyOwner = conversation is Room || conversation is Channel ? nil : item.conversation.jid
     }
     
     func set(item: ConversationEntry, message inMessage: String, correctionTimestamp: Date?, nickname: String? = nil) {
@@ -102,7 +114,7 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
         
             
         if let detect = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue | NSTextCheckingResult.CheckingType.phoneNumber.rawValue | NSTextCheckingResult.CheckingType.address.rawValue | NSTextCheckingResult.CheckingType.date.rawValue) {
-            let matches = detect.matches(in: message, options: .reportCompletion, range: NSMakeRange(0, message.count));
+            let matches = detect.matches(in: message, options: .reportCompletion, range: NSRange(message.startIndex..., in: message));
             for match in matches {
                 var url: URL? = nil;
                 if match.url != nil {
@@ -132,6 +144,12 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
             attrText.fixAttributes(in: NSRange(location: 0, length: attrText.length));
 
         }
+        keyBlocks = OpenPGPChatKey.blocks(in: attrText.string)
+        for (index, block) in keyBlocks.enumerated() {
+            if let url = URL(string: "blabber-key-import://key/\(index)") {
+                attrText.addAttribute(.link, value: url, range: block.range)
+            }
+        }
         self.messageTextView.attributedText = attrText;
         setNeedsLayout();
         
@@ -158,6 +176,12 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
     }
     
     func textView(_ textView: UITextView, shouldInteractWith URL: URL, in characterRange: NSRange, interaction: UITextItemInteraction) -> Bool {
+        if URL.scheme == "blabber-key-import" {
+            guard interaction == .invokeDefaultAction, URL.host == "key", let index = Int(URL.lastPathComponent), keyBlocks.indices.contains(index),
+                  let account = keyAccount, let owner = OpenPGPKeysViewController.chatPresenter() else { return false }
+            OpenPGPKeysViewController.presentChatImport(data: keyBlocks[index].data, account: account, suggestedOwner: keyOwner, on: owner)
+            return false
+        }
         UIApplication.shared.open(URL);
         return false;
     }
