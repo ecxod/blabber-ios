@@ -31,6 +31,15 @@ class OMEMOIdentityTableViewCell: UITableViewCell {
     
     var valueChangedListener: ((UISwitch) -> Void)?;
 
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        deviceLabel = UILabel(); identityLabel = UILabel(); trustSwitch = UISwitch()
+        contentView.addSubview(identityLabel)
+        trustSwitch.addTarget(self, action: #selector(valueChanged(_:)), for: .valueChanged)
+        installFingerprintLayout()
+    }
+    required init?(coder: NSCoder) { super.init(coder: coder) }
+
     /// One regular iOS system font for every OMEMO fingerprint. Never shrink an
     /// individual value to fit: grow its row and wrap at the existing groups.
     static func styleFingerprint(_ label: UILabel) {
@@ -55,6 +64,10 @@ class OMEMOIdentityTableViewCell: UITableViewCell {
 
     override func awakeFromNib() {
         super.awakeFromNib();
+        installFingerprintLayout()
+    }
+
+    private func installFingerprintLayout() {
         guard let identity = identityLabel, let toggle = trustSwitch else { return };
         let device = deviceLabel ?? UILabel();
         deviceLabel = device;

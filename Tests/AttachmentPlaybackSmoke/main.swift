@@ -85,6 +85,15 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
             }
         }
         let poor = GroupNameAppearance.Colors(foreground: .red, background: .systemPink)
+        let fingerprintCell = OMEMOIdentityTableViewCell(style: .default, reuseIdentifier: nil)
+        fingerprintCell.deviceLabel?.text = "Device: 2147483647"
+        fingerprintCell.identityLabel.text = Array(repeating: "01234567", count: 8).joined(separator: " ")
+        let fitting = fingerprintCell.contentView.systemLayoutSizeFitting(CGSize(width: 320, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+        fingerprintCell.frame = CGRect(x: 0, y: 0, width: 320, height: max(120, fitting.height))
+        fingerprintCell.layoutIfNeeded()
+        let switchFrame = fingerprintCell.trustSwitch.convert(fingerprintCell.trustSwitch.bounds, to: fingerprintCell.contentView)
+        Self.check(switchFrame.width >= 40 && switchFrame.height >= 30 && switchFrame.minX >= 0 && switchFrame.maxX <= 320, "Contact OMEMO trust switch must retain its native size within a small iPhone width")
+        Self.check(fingerprintCell.identityLabel.numberOfLines == 0 && !fingerprintCell.identityLabel.adjustsFontSizeToFitWidth, "Contact fingerprints must wrap using one regular font")
         for preserve in [true, false] {
             let corrected = GroupNameAppearance.readable(poor, preserveForeground: preserve)
             Self.check(GroupNameAppearance.contrast(corrected.foreground, corrected.background) >= 4.5, "Manual red/pink choices must receive a readable contrast correction")

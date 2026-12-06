@@ -60,6 +60,16 @@ Im Quellcode vorbereitet, noch nicht mit Xcode gebaut / am iPhone geprüft:
    Minuten Abstand. Angrenzende sichtbare Zeilen aktualisieren sich nach
    Einfügen/Ändern/Löschen. Keine Zusammenführung in Datenbank oder Archiv.
 
+8. Informationen zum Chatpartner -> Verschlüsselung: nur noch die zwei
+   Einträge PGP-Eigenschaften und OMEMO-Eigenschaften. Keine zusätzliche
+   Auswahl der Nachrichtenverschlüsselung und keine Fingerprints direkt
+   auf der Informationsseite. PGP öffnet die bestehende kontaktgebundene
+   Schlüsselverwaltung; OMEMO eine separate Seite mit ausschließlich den
+   Geräten des gewählten Kontakts, einschließlich Vertrauensschaltern.
+   Programmgenerierte OMEMO-Zeilen verwenden dasselbe Schrift-/Umbruch-
+   layout wie die bisherige Ansicht. Keine Löschaktion für eigene PEP-
+   Geräte in der Kontaktansicht. Nutzer bestätigt: alle Punkte für Update.
+
 Offener Serverpunkt: eigener täglicher Raum-Crawler als Prosody-Modul.
 
 XEP-0030 disco#items kann öffentlich sichtbare Räume eines bekannten

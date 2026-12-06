@@ -23,6 +23,64 @@ import UIKit
 import Martin
 import MartinOMEMO
 
+/// A contact's identities only. Unlike account key management this screen must
+/// never remove device IDs from our own PEP device list.
+private final class ContactOMEMOPropertiesController: UITableViewController {
+    private let account: BareJID
+    private let contact: BareJID
+    private var identities: [Identity] = []
+    init(account: BareJID, contact: BareJID) {
+        self.account = account; self.contact = contact
+        super.init(style: .insetGrouped)
+    }
+    required init?(coder: NSCoder) { fatalError("Use init(account:contact:)") }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = NSLocalizedString("OMEMO properties", comment: "contact encryption properties")
+        tableView.accessibilityIdentifier = "contactOMEMOPropertiesList"
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 120
+        tableView.register(OMEMOIdentityTableViewCell.self, forCellReuseIdentifier: "ContactOMEMOIdentity")
+    }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar)
+        reloadIdentities()
+    }
+    private func reloadIdentities() {
+        identities = DBOMEMOStore.instance.identities(forAccount: account, andName: contact.stringValue)
+            .sorted { $0.address.deviceId < $1.address.deviceId }
+        tableView.reloadData()
+    }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { identities.count }
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { contact.stringValue }
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        identities.isEmpty ? NSLocalizedString("No OMEMO device keys are known for this contact yet.", comment: "empty contact identities") : nil
+    }
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let identity = identities[indexPath.row]
+        let cell = tableView.dequeueReusableCell(withIdentifier: "ContactOMEMOIdentity", for: indexPath) as! OMEMOIdentityTableViewCell
+        cell.deviceLabel?.text = String.localizedStringWithFormat(NSLocalizedString("Device: %@", comment: "label for omemo device id"), "\(identity.address.deviceId)")
+        let value = String(identity.fingerprint.dropFirst(2))
+        cell.identityLabel.text = stride(from: 0, to: value.count, by: 8).map { offset in
+            String(value.dropFirst(offset).prefix(8))
+        }.joined(separator: " ")
+        cell.trustSwitch.isEnabled = identity.status.isActive
+        cell.trustSwitch.isOn = identity.status.trust == .trusted || identity.status.trust == .undecided
+        cell.trustSwitch.accessibilityLabel = cell.deviceLabel?.text
+        cell.valueChangedListener = { [weak self] toggle in
+            guard let self = self else { return }
+            let saved = DBOMEMOStore.instance.setStatus(identity.status.toTrust(toggle.isOn ? .trusted : .compromised), forIdentity: identity.address, andAccount: self.account)
+            self.reloadIdentities()
+            if !saved {
+                let alert = UIAlertController(title: self.title, message: NSLocalizedString("The key trust setting could not be saved.", comment: "contact identity save error"), preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default)); self.present(alert, animated: true)
+            }
+        }
+        return cell
+    }
+}
+
 class ContactViewController: UITableViewController {
     
     var account: BareJID!;
@@ -34,7 +92,6 @@ class ContactViewController: UITableViewController {
     }
     
     var chat: Chat?;
-    var omemoIdentities: [Identity] = [];
     
     var addresses: [VCard.Address] {
         return vcard?.addresses ?? [];
@@ -63,7 +120,6 @@ class ContactViewController: UITableViewController {
                 }
             }
         })
-        omemoIdentities = DBOMEMOStore.instance.identities(forAccount: account, andName: jid.stringValue);
         tableView.contentInset = UIEdgeInsets(top: -1, left: 0, bottom: 0, right: 0);
         reloadData();
     }
@@ -131,7 +187,7 @@ class ContactViewController: UITableViewController {
         case .attachments:
             return 1;
         case .encryption:
-            return omemoIdentities.count + 2;
+            return 2;
         case .phones:
             return phones.count;
         case .emails:
@@ -194,42 +250,11 @@ class ContactViewController: UITableViewController {
             let cell = tableView.dequeueReusableCell(withIdentifier: "AttachmentsCell", for: indexPath);
             return cell;
         case .encryption:
-            if indexPath.row == 1 {
-                let cell = UITableViewCell(style: .default, reuseIdentifier: nil);
-                cell.textLabel?.text = NSLocalizedString("OpenPGP fingerprints", comment: "");
-                cell.accessoryType = .disclosureIndicator;
-                return cell;
-            };
-            if indexPath.row == 0 {
-                let cell = tableView.dequeueReusableCell(withIdentifier: "OMEMOEncryptionCell", for: indexPath) as! EnumTableViewCell;
-                if let chat = self.chat {
-                    cell.bind({ cell in
-                        cell.assign(from: chat.optionsPublisher.map({ $0.encryption?.description ?? NSLocalizedString("Default", comment: "encryption default label") }).receive(on: DispatchQueue.main).eraseToAnyPublisher());
-                    })
-                } else {
-                    cell.detailTextLabel?.text = NSLocalizedString("Default", comment: "encryption default label");
-                }
-                return cell;
-            } else {
-                let cell = tableView.dequeueReusableCell(withIdentifier: "OMEMOIdentityCell", for: indexPath) as! OMEMOIdentityTableViewCell;
-                let identity = omemoIdentities[indexPath.row - 2];
-                var fingerprint = String(identity.fingerprint.dropFirst(2));
-                var idx = fingerprint.startIndex;
-                for _ in 0..<(fingerprint.count / 8) {
-                    idx = fingerprint.index(idx, offsetBy: 8);
-                    fingerprint.insert(" ", at: idx);
-                    idx = fingerprint.index(after: idx);
-                }
-                cell.deviceLabel?.text = String.localizedStringWithFormat(NSLocalizedString("Device: %@", comment: "label for omemo device id"), "\(identity.address.deviceId)");
-                cell.identityLabel.text = fingerprint;
-                cell.trustSwitch.isEnabled = identity.status.isActive;
-                cell.trustSwitch.isOn = identity.status.trust == .trusted || identity.status.trust == .undecided;
-                let account = self.account!;
-                cell.valueChangedListener = { (sender) in
-                    _ = DBOMEMOStore.instance.setStatus(identity.status.toTrust(sender.isOn ? .trusted : .compromised), forIdentity: identity.address, andAccount: account);
-                }
-                return cell;
-            }
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString(indexPath.row == 0 ? "PGP properties" : "OMEMO properties", comment: "contact encryption properties")
+            cell.accessibilityIdentifier = indexPath.row == 0 ? "contactPGPProperties" : "contactOMEMOProperties"
+            cell.accessoryType = .disclosureIndicator
+            return cell
         case .phones:
             let cell = tableView.dequeueReusableCell(withIdentifier: "ContactFormCell", for: indexPath) as! ContactFormTableViewCell;
             let phone = phones[indexPath.row];
@@ -309,24 +334,12 @@ class ContactViewController: UITableViewController {
         case .attachments:
             return;
         case .encryption:
-            if indexPath.row == 1 {
-                navigationController?.pushViewController(OpenPGPKeysViewController(account: account, contact: jid), animated: true);
-                return;
-            };
             if indexPath.row == 0 {
-                // handle change of encryption method!
-                let controller = TablePickerViewController<ChatEncryption?>(style: .grouped, options: [nil, ChatEncryption.openpgp, ChatEncryption.omemo, ChatEncryption.none], value: chat?.options.encryption, labelFn: { value in
-                    guard let v = value else {
-                        return NSLocalizedString("Default", comment: "encryption default label");
-                    }
-                    return v.description;
-                });
-                controller.sink(receiveValue: { [weak self] value in
-                    self?.chat?.updateOptions({ options in
-                        options.encryption = value;
-                    })
-                });
-                self.navigationController?.pushViewController(controller, animated: true);
+                let controller = OpenPGPKeysViewController(account: account, contact: jid)
+                controller.screenTitle = NSLocalizedString("PGP properties", comment: "contact encryption properties")
+                navigationController?.pushViewController(controller, animated: true)
+            } else {
+                navigationController?.pushViewController(ContactOMEMOPropertiesController(account: account, contact: jid), animated: true)
             }
         case .phones:
             if let url = URL(string: "tel:" + phones[indexPath.row].number!) {
@@ -453,32 +466,6 @@ class ContactViewController: UITableViewController {
     }
     */
 
-    internal class ContactMessageEncryptionItem: TablePickerViewItemsProtocol {
-        
-        public static func description(of value: ChatEncryption?) -> String {
-            guard value != nil else {
-                return NSLocalizedString("Default", comment: "encryption default label");
-            }
-            switch value! {
-            case .omemo:
-                return NSLocalizedString("OMEMO", comment: "encryption type");
-            case .openpgp:
-                return "OpenPGP (OX)";
-            case .none:
-                return NSLocalizedString("None", comment: "encryption type");
-            }
-        }
-        
-        let description: String;
-        let value: ChatEncryption?;
-        
-        init(value: ChatEncryption?) {
-            self.value = value;
-            self.description = ContactMessageEncryptionItem.description(of: value);
-        }
-        
-    }
-    
     enum Sections {
         case basic
         case settings

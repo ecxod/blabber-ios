@@ -4,6 +4,7 @@ import Martin
 /// Files/Keychain key management stays in the app. It does not depend on an
 /// external key server or on another installed application.
 final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDelegate {
+    var screenTitle: String?
     private var account: BareJID?;
     private let contact: BareJID?;
     private var keys: [OpenPGPKeyStore.PublicKey] = [];
@@ -35,7 +36,7 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     deinit { if let observer = observer { NotificationCenter.default.removeObserver(observer) } }
     override func viewDidLoad() {
         super.viewDidLoad();
-        title = "OpenPGP (OX)";
+        title = screenTitle ?? "OpenPGP (OX)";
         tableView.rowHeight = UITableView.automaticDimension;
         tableView.estimatedRowHeight = 88;
         observer = NotificationCenter.default.addObserver(forName: OpenPGPKeyStore.changed, object: nil, queue: .main) { [weak self] _ in self?.reload() };

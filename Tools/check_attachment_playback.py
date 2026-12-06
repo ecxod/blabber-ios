@@ -49,6 +49,7 @@ sources = [
     'SiskinIM/chat/ConversationKeyboardTextView.swift',
     'SiskinIM/ui/GroupNameAppearance.swift',
     'SiskinIM/ui/BlabberIconStyle.swift',
+    'SiskinIM/contacts/OMEMOIdentityTableViewCell.swift',
 ]
 bundle = 'de.xmpp.siskin.attachment-smoke'
 info = output / 'SmokeInfo.plist'

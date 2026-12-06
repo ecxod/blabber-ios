@@ -1438,3 +1438,9 @@
 "The key file could not be read or exceeds 16 MB." = "The key file could not be read or exceeds 16 MB.";
 "Unsupported OpenPGP key version" = "Unsupported OpenPGP key version";
 "OpenPGP XMPP identity self-signature is invalid" = "OpenPGP XMPP identity self-signature is invalid";
+
+/* Contact encryption properties. */
+"PGP properties" = "PGP properties";
+"OMEMO properties" = "OMEMO properties";
+"No OMEMO device keys are known for this contact yet." = "No OMEMO device keys are known for this contact yet.";
+"The key trust setting could not be saved." = "The key trust setting could not be saved.";

@@ -1438,3 +1438,9 @@
 "The key file could not be read or exceeds 16 MB." = "Die Schlüsseldatei konnte nicht gelesen werden oder ist größer als 16 MB.";
 "Unsupported OpenPGP key version" = "Diese OpenPGP-Schlüsselversion wird nicht unterstützt.";
 "OpenPGP XMPP identity self-signature is invalid" = "Die Selbstsignatur der XMPP-Identität dieses Schlüssels ist ungültig.";
+
+/* Contact encryption properties. */
+"PGP properties" = "PGP-Eigenschaften";
+"OMEMO properties" = "OMEMO-Eigenschaften";
+"No OMEMO device keys are known for this contact yet." = "Für diesen Kontakt sind noch keine OMEMO-Geräteschlüssel bekannt.";
+"The key trust setting could not be saved." = "Die Vertrauenseinstellung für den Schlüssel konnte nicht gespeichert werden.";
