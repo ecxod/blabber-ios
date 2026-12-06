@@ -45,7 +45,9 @@ finally:
 app = temp / 'store-simulator/Build/Products/Debug-iphonesimulator/Siskin.app'
 bundle = 'de.xmpp.siskin'
 info = plistlib.loads((app / 'Info.plist').read_bytes())
-if b'store-screenshot-ready' not in (app / info['CFBundleExecutable']).read_bytes():
+# Xcode 16+ can put Debug code in a sidecar dylib and leave a tiny launcher.
+executables = [app / info['CFBundleExecutable']] + list(app.glob('*.debug.dylib'))
+if not any(b'store-screenshot-ready' in path.read_bytes() for path in executables):
     raise SystemExit('Screenshot bootstrap was not compiled; check the explicit BLABBER_STORE_SCREENSHOTS flag')
 run(['codesign', '--verify', '--deep', '--strict', app])
 runtimes = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'runtimes', '--json']))['runtimes']
