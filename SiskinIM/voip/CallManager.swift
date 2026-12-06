@@ -427,12 +427,13 @@ class CallManager: NSObject, CXProviderDelegate {
         }
     }
 
-    func finished(_ call: Call) {
-        DispatchQueue.main.async {
-            guard self.activeCallsByUuid[call.uuid] != nil else { return }
-            self.provider.reportCall(with: call.uuid, endedAt: Date(), reason: call.diagnostics.hasConnected ? .remoteEnded : .failed)
-            self.callEnded(call)
-        }
+    fileprivate func finished(_ call: Call) {
+        // reset calls this on the main queue. Remove the completed call before
+        // queued session-termination callbacks can request a second CallKit end.
+        assert(Thread.isMainThread)
+        guard self.activeCallsByUuid[call.uuid] != nil else { return }
+        self.provider.reportCall(with: call.uuid, endedAt: Date(), reason: call.diagnostics.hasConnected ? .remoteEnded : .failed)
+        self.callEnded(call)
     }
     private func callEnded(_ call: CallBase) {
         // Keep the call's connection demand until reset has sent termination
