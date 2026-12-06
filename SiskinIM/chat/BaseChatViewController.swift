@@ -97,6 +97,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        NotificationCenter.default.addObserver(self, selector: #selector(sendFailureNotice(_:)), name: TransientSendFailure.changed, object: nil)
         MessageSearchResultsController.install(on: self, account: conversation.account, jid: conversation.jid) { [weak self] entry in
             guard let self = self else { return }
             MessageSearchResultsController.finishSelection(on: self) { [weak self] in
@@ -204,6 +205,20 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         alert.popoverPresentationController?.sourceRect = sender.bounds;
         present(alert, animated: true);
     }
+    @objc private func sendFailureNotice(_ note: Notification) {
+        guard note.userInfo?["account"] as? String == conversation.account.stringValue,
+              note.userInfo?["jid"] as? String == conversation.jid.stringValue,
+              viewIfLoaded?.window != nil else { return }
+        if let draft = note.userInfo?["draft"] as? String {
+            let current = messageText ?? ""
+            messageText = current.isEmpty || draft.contains(current) ? draft : current + "\n" + draft
+        }
+        guard let error = note.object as? Error else { return }
+        if OpenPGPKeyConflictPresenter.present(error, account: conversation.account, from: self) { return }
+        showComposerNotice(error.localizedDescription)
+    }
+    @objc private func dismissComposerNotice() { noticeView?.removeFromSuperview(); noticeView = nil }
+
     func showComposerNotice(_ text: String) {
         noticeView?.removeFromSuperview();
         let notice = UIView();
@@ -213,6 +228,9 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         let label = UILabel(); label.translatesAutoresizingMaskIntoConstraints = false;
         label.numberOfLines = 0; label.font = UIFont.preferredFont(forTextStyle: .footnote); label.textColor = .label; label.text = text;
         notice.accessibilityIdentifier = "chatEncryptionNotice";
+        let swipe = UISwipeGestureRecognizer(target: self, action: #selector(dismissComposerNotice))
+        swipe.direction = [.left, .right, .up, .down]; notice.addGestureRecognizer(swipe)
+        notice.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(dismissComposerNotice)))
         notice.addSubview(label); view.addSubview(notice); noticeView = notice;
         NSLayoutConstraint.activate([
             notice.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),

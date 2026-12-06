@@ -279,6 +279,15 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
                 default:
                     break;
                 }
+                if [.openpgp, .openpgpLegacy].contains(encryption), !isAttachment, correctedMessageOriginId == nil, error.errorCondition == .unexpected_request {
+                    TransientSendFailure.report(account: self.account, jid: self.jid, text: content, error: error) {
+                        if let id = DBChatHistoryStore.instance.findItemId(for: self, originId: stanzaId, sender: .none),
+                           let item = DBChatHistoryStore.instance.message(for: self, withId: id) {
+                            if case .outgoing(.unsent) = item.state { DBChatHistoryStore.instance.remove(item: item) }
+                        }
+                    }
+                    return
+                }
                 DBChatHistoryStore.instance.markOutgoingAsError(for: self, stanzaId: message.id!, errorCondition: .undefined_condition, errorMessage: error.message)
             }
         })
@@ -292,7 +301,9 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
                 OpenPGPLegacyService.shared.encrypt(message: message, client: client, recipients: [self.jid]) { result in
                     switch result {
                     case .success(let sealed): super.send(message: sealed) { result in completionHandler(result); callback() }
-                    case .failure(let error): completionHandler(.failure(.unexpected_request(error.localizedDescription))); callback()
+                    case .failure(let error):
+                        if message.oob != nil { OpenPGPKeyConflictPresenter.presentIfVisible(error, account: self.account) }
+                        completionHandler(.failure(.unexpected_request(error.localizedDescription))); callback()
                     }
                 }
             case .openpgp:
@@ -304,6 +315,7 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
                     case .success(let sealed):
                         super.send(message: sealed, completionHandler: { result in completionHandler(result); callback() });
                     case .failure(let error):
+                        if message.oob != nil { OpenPGPKeyConflictPresenter.presentIfVisible(error, account: self.account) }
                         if let missing = error as? OpenPGPKeyStore.MissingPublicKey, missing.jid == self.jid.stringValue {
                             var info: [String: Any] = ["account": self.account.stringValue, "jid": self.jid.stringValue];
                             if message.oob == nil, let draft = message.body { info["draft"] = draft; info["correction"] = message.lastMessageCorrectionId };

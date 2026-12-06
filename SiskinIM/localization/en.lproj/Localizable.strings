@@ -1517,3 +1517,33 @@
 "Use this key for this contact" = "Use this key for this contact";
 "Profile" = "Profile";
 "Presence" = "Presence";
+
+"Choose OpenPGP keys" = "Choose OpenPGP keys";
+
+"Delete failed message" = "Delete failed message";
+
+"Diagnostic client ID" = "Diagnostic client ID";
+
+"OpenPGP" = "OpenPGP";
+
+"Restore published keys and continue" = "Restore published keys and continue";
+
+"Selected for OX encryption" = "Selected for OX encryption";
+
+"Selected for classic PGP encryption" = "Selected for classic PGP encryption";
+
+"Still published, but deleted locally:\n%@\n\nImported keys selected for encryption:\n%@" = "Still published, but deleted locally:\n%@\n\nImported keys selected for encryption:\n%@";
+
+"The call ended before a connection was established. Call diagnostics have been recorded." = "The call ended before a connection was established. Call diagnostics have been recorded.";
+
+"This contact still publishes deleted keys: %@. Selected keys for encryption: %@." = "This contact still publishes deleted keys: %@. Selected keys for encryption: %@.";
+
+"Use only the imported keys" = "Use only the imported keys";
+
+"Use only this key for OX" = "Use only this key for OX";
+
+"Use only this key for classic PGP" = "Use only this key for classic PGP";
+
+"Verbose mode" = "Verbose mode";
+
+"TestFlight records detailed call stages by default. Our server can change this per account. Turning diagnostics off here always takes priority." = "TestFlight records detailed call stages by default. Our server can change this per account. Turning diagnostics off here always takes priority.";

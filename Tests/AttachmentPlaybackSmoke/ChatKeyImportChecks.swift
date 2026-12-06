@@ -20,6 +20,17 @@ enum ChatKeyImportChecks {
         try Data(publicKey.utf8).write(to: file)
         try check(OpenPGPChatKey.isCandidate(file: file), "Recognize armored attachment")
         try check(try OpenPGPChatKey.read(file: file) == Data(publicKey.utf8), "Read exact local bytes")
+        for ext in ["txt", "asc", "pgp", "key"] {
+            let attachment = file.deletingPathExtension().appendingPathExtension(ext)
+            defer { try? FileManager.default.removeItem(at: attachment) }
+            for encoding in [String.Encoding.utf8, .utf16] {
+                try (String(repeating: "comment ", count: 300) + "\n" + publicKey).data(using: encoding)!.write(to: attachment)
+                try check(OpenPGPChatKey.isCandidate(file: attachment), "Find keys after comments in all four extensions and encodings")
+                try check(try OpenPGPChatKey.read(file: attachment) == Data(publicKey.utf8), "Extract only selected armored key")
+            }
+            try Data("ordinary text".utf8).write(to: attachment)
+            try check(!OpenPGPChatKey.isCandidate(file: attachment), "Do not hijack normal text attachments")
+        }
         let binaryPrefixes: [[UInt8]] = [[0xc6, 0x01, 0x04], [0x94, 0x01, 0x04]]
         for bytes in binaryPrefixes {
             try Data(bytes).write(to: file)

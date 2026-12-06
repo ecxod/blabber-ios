@@ -22,6 +22,18 @@ final class OpenPGPKeyStore {
         // Legacy trusted entries were explicitly confirmed (or locally owned).
         var isVerified: Bool { verified ?? trusted }
     }
+    enum Format: String, Codable { case ox, classic }
+    struct PublishedKeyConflict: LocalizedError {
+        let jid: String
+        let deleted: [String]
+        let selected: [String]
+        let imported: [String]
+        let format: Format
+        var errorDescription: String? {
+            String(format: NSLocalizedString("This contact still publishes deleted keys: %@. Selected keys for encryption: %@.", comment: "PGP conflict fingerprints"), deleted.joined(separator: ", "), selected.joined(separator: ", "))
+        }
+    }
+    private struct Selection: Codable { let account: String; let jid: String; let format: Format; let fingerprints: [String] }
     private struct Account: Codable {
         var active: String?;
         var fingerprints: [String] = [];
@@ -31,12 +43,14 @@ final class OpenPGPKeyStore {
         var accounts: [String: Account] = [:];
         var publicKeys: [PublicKey] = [];
         var removedKeys: [RemovedKey]?;
+        var selections: [Selection]?;
     }
     private struct RemovedKey: Codable {
         var account: String;
         var jid: String;
         var fingerprint: String;
         var advertised: Bool;
+        var publicKey: PublicKey? = nil
     }
     struct MissingPublicKey: LocalizedError {
         let jid: String;
@@ -87,6 +101,7 @@ final class OpenPGPKeyStore {
                 throw OpenPGPCrypto.Failure("Select another active private key before deleting this key.");
             };
             let previous = state;
+            let removedPublic = state.publicKeys.last { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint } ?? (state.removedKeys ?? []).last { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint }?.publicKey
             let wasAdvertised = state.publicKeys.contains { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint && $0.advertised } || (state.removedKeys ?? []).contains { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint && $0.advertised };
             let versions = privateKey ? [fingerprint] + (state.accounts[account]?.archivedVersions ?? []).filter { $0.hasPrefix(fingerprint + "@") } : [];
             // Hold recoverable copies only while committing this local deletion.
@@ -106,7 +121,7 @@ final class OpenPGPKeyStore {
                 state.accounts[account]?.archivedVersions?.removeAll { privateKey && $0.hasPrefix(fingerprint + "@") };
                 state.publicKeys.removeAll { $0.account == account && $0.jid == jid && $0.fingerprint == fingerprint };
                 state.removedKeys = (state.removedKeys ?? []).filter { !($0.account == account && $0.jid == jid && $0.fingerprint == fingerprint) };
-                state.removedKeys?.append(RemovedKey(account: account, jid: jid, fingerprint: fingerprint, advertised: wasAdvertised));
+                state.removedKeys?.append(RemovedKey(account: account, jid: jid, fingerprint: fingerprint, advertised: wasAdvertised, publicKey: removedPublic));
                 try save();
             } catch {
                 state = previous;
@@ -236,17 +251,64 @@ final class OpenPGPKeyStore {
         }
     }
     func legacyRecipients(account: String, jid: String) throws -> [OpenPGPCrypto.Key] {
+        try selectedRecipients(account: account, jid: jid, format: .classic)
+    }
+    func explicitSelection(account: String, jid: String, format: Format) -> [String] {
+        locked { (state.selections ?? []).first { $0.account == account && $0.jid == jid && $0.format == format }?.fingerprints ?? [] }
+    }
+    func chooseRecipients(account: String, jid: String, format: Format, fingerprints: [String]) throws {
         try locked {
-            guard jid == account || !(state.removedKeys ?? []).contains(where: { $0.account == account && $0.jid == jid && $0.advertised }) else {
-                throw OpenPGPCrypto.Failure("This contact still publishes a key you deleted. The message was not sent.")
+            guard jid != account, !fingerprints.isEmpty, Set(fingerprints).count == fingerprints.count else { throw OpenPGPCrypto.Failure("Invalid public key selection") }
+            let available = keys(account: account, jid: jid).filter { $0.trusted && $0.canEncrypt && $0.serverProposal != true && (format == .classic || $0.legacyOnly != true) }
+            guard fingerprints.allSatisfy({ fp in available.contains { $0.fingerprint == fp } }) else { throw OpenPGPCrypto.Failure("The selected OpenPGP keys cannot encrypt new messages.") }
+            let previous = state
+            state.selections = (state.selections ?? []).filter { !($0.account == account && $0.jid == jid && $0.format == format) }
+            state.selections?.append(Selection(account: account, jid: jid, format: format, fingerprints: fingerprints.sorted()))
+            do { try save() } catch { state = previous; throw error }
+        }
+    }
+    /// Restore public material only. Private keys and personal verification are
+    /// never recreated. Old deletions without cached public data are refetched.
+    func restorePublished(account: String, jid: String, fingerprints: [String], format: Format) throws {
+        try locked {
+            guard jid != account else { throw OpenPGPCrypto.Failure("Import your private key backup to restore an own key.") }
+            let previous = state
+            for removed in state.removedKeys ?? [] where removed.account == account && removed.jid == jid && fingerprints.contains(removed.fingerprint) {
+                if var key = removed.publicKey {
+                    key.trusted = true; key.verified = false; key.advertised = removed.advertised
+                    key.serverProposal = false
+                    state.publicKeys.append(key)
+                }
             }
+            state.removedKeys?.removeAll { $0.account == account && $0.jid == jid && fingerprints.contains($0.fingerprint) }
+            state.selections?.removeAll { $0.account == account && $0.jid == jid && $0.format == format }
+            do { try save() } catch { state = previous; throw error }
+        }
+    }
+    private func selectedRecipients(account: String, jid: String, format: Format) throws -> [OpenPGPCrypto.Key] {
+        try locked {
             let local = jid == account ? Set(state.accounts[account]?.fingerprints ?? []) : []
-            let versions = keys(account: account, jid: jid)
+            let versions = keys(account: account, jid: jid).filter { $0.serverProposal != true && (format == .classic || $0.legacyOnly != true) }
             let latest = Dictionary(grouping: versions, by: { $0.fingerprint }).values.compactMap { $0.last }
-            let selected = latest.filter { $0.serverProposal != true && ($0.advertised || $0.manuallyImported == true || (local.contains($0.fingerprint) && $0.canEncrypt)) }
+            let imported = latest.filter { $0.manuallyImported == true && $0.trusted && $0.canEncrypt }.map { $0.fingerprint }.sorted()
+            let deleted = (state.removedKeys ?? []).filter { $0.account == account && $0.jid == jid && $0.advertised }.map { $0.fingerprint }.sorted()
+            let pin = (state.selections ?? []).first { $0.account == account && $0.jid == jid && $0.format == format }
+            let selected: [PublicKey]
+            if let pin = pin, jid != account {
+                selected = latest.filter { pin.fingerprints.contains($0.fingerprint) }
+                guard selected.count == pin.fingerprints.count else { throw OpenPGPCrypto.Failure("A deliberately selected OpenPGP key is missing. Import it again or change the selection in PGP properties.") }
+            } else {
+                if jid != account && !deleted.isEmpty {
+                    throw PublishedKeyConflict(jid: jid, deleted: deleted, selected: imported, imported: imported, format: format)
+                }
+                let published = latest.filter { $0.advertised }
+                let fallback = latest.filter { $0.manuallyImported == true }
+                let chosen = format == .classic ? latest.filter { $0.advertised || $0.manuallyImported == true } : (published.isEmpty ? fallback : published)
+                selected = latest.filter { key in chosen.contains { $0.fingerprint == key.fingerprint } || (local.contains(key.fingerprint) && key.canEncrypt) }
+            }
             guard !selected.isEmpty else { throw MissingPublicKey(jid: jid) }
             guard selected.allSatisfy({ $0.trusted && $0.canEncrypt }) else { throw OpenPGPCrypto.Failure("The selected OpenPGP keys cannot encrypt new messages.") }
-            return selected.map { .init(jid: jid, data: $0.data, legacyOnly: $0.legacyOnly) }
+            return selected.sorted { $0.fingerprint < $1.fingerprint }.map { .init(jid: jid, data: $0.data, legacyOnly: $0.legacyOnly) }
         }
     }
 
@@ -281,25 +343,6 @@ final class OpenPGPKeyStore {
         };
     }
     func recipients(account: String, jid: String) throws -> [OpenPGPCrypto.Key] {
-        return try locked {
-            // Never silently omit one of a contact's advertised device keys.
-            guard jid == account || !(state.removedKeys ?? []).contains(where: { $0.account == account && $0.jid == jid && $0.advertised }) else {
-                throw OpenPGPCrypto.Failure("This contact still publishes a key you deleted. The message was not sent.");
-            };
-            let local: Set<String> = jid == account ? Set(state.accounts[account]?.fingerprints ?? []) : [];
-            let versions = self.keys(account: account, jid: jid).filter { $0.legacyOnly != true && $0.serverProposal != true };
-            let latest = Dictionary(grouping: versions, by: { $0.fingerprint }).values.compactMap { $0.last };
-            let published = latest.filter { $0.advertised };
-            let fallback = latest.filter { $0.manuallyImported == true };
-            let selected = published.isEmpty ? fallback : published;
-            let keys = latest.filter { key in selected.contains(where: { $0.fingerprint == key.fingerprint }) || (local.contains(key.fingerprint) && key.canEncrypt) }.sorted { $0.fingerprint < $1.fingerprint };
-            guard !keys.isEmpty else {
-                throw MissingPublicKey(jid: jid);
-            };
-            guard keys.allSatisfy({ $0.trusted && $0.canEncrypt }) else {
-                throw OpenPGPCrypto.Failure("The published OpenPGP keys cannot currently be used for encryption. The message was not sent.");
-            };
-            return keys.map { .init(jid: jid, data: $0.data) };
-        };
+        try selectedRecipients(account: account, jid: jid, format: .ox)
     }
 }

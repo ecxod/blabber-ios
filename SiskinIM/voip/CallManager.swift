@@ -62,7 +62,6 @@ class CallManager: NSObject, CXProviderDelegate {
     private let provider: CXProvider;
     private let callController: CXCallController;
     
-    private let dispatcher = QueueDispatcher(label: "CallManager");
     @Published
     private var activeCalls: [CallBase] = [];
     private var activeCallsByUuid: [UUID: CallBase] = [:];
@@ -112,7 +111,7 @@ class CallManager: NSObject, CXProviderDelegate {
 //    }
     
     func reportIncomingCall(_ call: CallBase, completionHandler: @escaping(Result<Void,Error>)->Void) {
-        dispatcher.sync {
+        DispatchQueue.main.async {
             guard self.activeCalls.allSatisfy({ !call.isEqual($0) }) else {
                 completionHandler(.failure(XMPPError.conflict("Call already registered!")));
                 return;
@@ -126,6 +125,9 @@ class CallManager: NSObject, CXProviderDelegate {
             }
             
             self.activeCalls.append(call);
+            self.activeCallsByUuid[call.uuid] = call
+            if let call = call as? Call { call.diagnostics.record(.callkitRegistered) }
+            call.ringing()
                     
             #if targetEnvironment(simulator)
             call.accept(offerMedia: call.media, completionHandler: completionHandler);
@@ -137,17 +139,15 @@ class CallManager: NSObject, CXProviderDelegate {
                     
             self.logger.debug("reporting incoming call: \(call.uuid)")
             self.provider.reportNewIncomingCall(with: call.uuid, update: update, completion: { err in
+                DispatchQueue.main.async {
                 guard let error = err else {
-                    self.activeCallsByUuid[call.uuid] = call;
                     
-                    self.dispatcher.sync {
-                        call.ringing();
-                    }
                     completionHandler(.success(Void()));
                     return;
                 }
 
-                self.callEnded(call);
+                if let call = call as? Call { call.diagnostics.recordError(.callkitAnswer, error: error); CallDiagnostics.report(.callkitAnswer, trace: call.diagnostics) }
+                self.callEnded(call); call.reset()
                 
                 guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
                     completionHandler(.failure(ErrorCondition.not_authorized));
@@ -159,18 +159,22 @@ class CallManager: NSObject, CXProviderDelegate {
                 }
 
                 completionHandler(.failure(error));
+                }
             })
             #endif
         }
     }
     
     func reportOutgoingCall(_ call: CallBase, completionHandler: @escaping(Result<Void,Error>)->Void) {
-        dispatcher.async {
+        DispatchQueue.main.async {
             guard self.activeCalls.allSatisfy({ !call.isEqual($0) }) else {
                 completionHandler(.failure(XMPPError.conflict("Call already registered!")));
                 return;
             }
             self.activeCalls.append(call);
+            self.activeCallsByUuid[call.uuid] = call
+            if let call = call as? Call { call.diagnostics.record(.callkitRegistered) }
+            call.ringing()
 
             if #available(iOS 15.0, *) {
                 let recipient = INPerson(personHandle: INPersonHandle(value: call.jid.stringValue, type: .unknown), nameComponents: nil, displayName: call.name, image: AvatarManager.instance.avatar(for: call.jid, on: call.account)?.inImage(), contactIdentifier: nil, customIdentifier: call.jid.stringValue, isMe: false, suggestionType: .instantMessageAddress);
@@ -185,17 +189,22 @@ class CallManager: NSObject, CXProviderDelegate {
             startCallAction.contactIdentifier = call.name;
             let transaction = CXTransaction(action: startCallAction);
             self.logger.debug("reporting outgoing call: \(call.uuid)")
+            (call as? Call)?.diagnostics.record(.callkitRequested)
             self.callController.request(transaction, completion: { err in
+                DispatchQueue.main.async {
                 guard let error = err else {
-                    self.activeCallsByUuid[call.uuid] = call;
-                    call.ringing();
                     completionHandler(.success(Void()));
                     return;
                 }
                 
+                if let call = call as? Call {
+                    call.diagnostics.recordError(.callkitStart, error: error)
+                    CallDiagnostics.report(.callkitStart, trace: call.diagnostics)
+                }
                 self.callEnded(call);
-
+                call.reset()
                 completionHandler(.failure(error));
+                }
             });
         }
     }
@@ -214,12 +223,20 @@ class CallManager: NSObject, CXProviderDelegate {
 
     func providerDidReset(_ provider: CXProvider) {
         self.logger.debug("provider did reset!");
+        for call in activeCalls {
+            (call as? Call)?.diagnostics.record(.providerReset)
+            call.reset()
+        }
+        activeCalls.removeAll(); activeCallsByUuid.removeAll()
     }
     
     func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
         self.logger.debug("starting call: \(action.uuid)")
 
         guard let call = activeCallsByUuid[action.callUUID] else {
+            let trace = CallDiagnosticTrace(incoming: false, video: false)
+            trace.record(.callkitMissingCall)
+            CallDiagnostics.report(.missingCall, trace: trace)
             action.fail();
             return;
         }
@@ -231,11 +248,11 @@ class CallManager: NSObject, CXProviderDelegate {
                 action.fulfill(withDateStarted: Date());
             case .failure(let error):
                 if let call = call as? Call {
-                    call.diagnostics.record(.callkitStart, code: (error as NSError).code)
+                    call.diagnostics.recordError(.callkitStart, error: error)
                     CallDiagnostics.report(.callkitStart, trace: call.diagnostics)
                 }
                 action.fail();
-                self.callEnded(call);
+                DispatchQueue.main.async { self.callEnded(call) }
                 call.reset();
             }
         });
@@ -245,6 +262,9 @@ class CallManager: NSObject, CXProviderDelegate {
         self.logger.debug("answering call: \(action.uuid)")
 
         guard let call = activeCallsByUuid[action.callUUID] else {
+            let trace = CallDiagnosticTrace(incoming: false, video: false)
+            trace.record(.callkitMissingCall)
+            CallDiagnostics.report(.missingCall, trace: trace)
             action.fail();
             return;
         }
@@ -264,10 +284,11 @@ class CallManager: NSObject, CXProviderDelegate {
                         action.fulfill();
                     case .failure(let error):
                         if let call = call as? Call {
-                            call.diagnostics.record(.callkitAnswer, code: (error as NSError).code)
+                            call.diagnostics.recordError(.callkitAnswer, error: error)
                             CallDiagnostics.report(.callkitAnswer, trace: call.diagnostics)
                         }
-                        self.callEnded(call);
+                        DispatchQueue.main.async { self.callEnded(call) }
+                        call.reset()
                         action.fail();
                     }
                 });
@@ -288,6 +309,9 @@ class CallManager: NSObject, CXProviderDelegate {
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
         self.logger.debug("ending call: \(action.uuid)")
         guard let call = activeCallsByUuid[action.callUUID] else {
+            let trace = CallDiagnosticTrace(incoming: false, video: false)
+            trace.record(.callkitMissingCall)
+            CallDiagnostics.report(.missingCall, trace: trace)
             action.fail();
             return;
         }
@@ -299,6 +323,9 @@ class CallManager: NSObject, CXProviderDelegate {
     
     func provider(_ provider: CXProvider, perform action: CXSetMutedCallAction) {
         guard let call = activeCallsByUuid[action.callUUID] else {
+            let trace = CallDiagnosticTrace(incoming: false, video: false)
+            trace.record(.callkitMissingCall)
+            CallDiagnostics.report(.missingCall, trace: trace)
             action.fail();
             return;
         }
@@ -332,7 +359,8 @@ class CallManager: NSObject, CXProviderDelegate {
         let muteCallAction = CXSetMutedCallAction(call: call.uuid, muted: value);
         callController.request(CXTransaction(action: muteCallAction), completion: { error in
             if let error = error {
-                fatalError(error.localizedDescription)
+                call.diagnostics.recordError(.callkitStart, error: error)
+                CallDiagnostics.report(.callkitStart, trace: call.diagnostics)
             }
         });
     }
@@ -348,7 +376,9 @@ class CallManager: NSObject, CXProviderDelegate {
                 #if targetEnvironment(simulator)
                 call.reset();
                 #else
-                fatalError(error.localizedDescription)
+                if let call = call as? Call { CallDiagnostics.report(.callkitStart, trace: call.diagnostics) }
+                call.reset()
+                DispatchQueue.main.async { self.callEnded(call) }
                 #endif
             }
         }
@@ -356,7 +386,7 @@ class CallManager: NSObject, CXProviderDelegate {
     
     func endCall(on account: BareJID, with jid: BareJID, sid: String, completionHandler: @escaping ()->Void) {
         logger.debug("endCall(on account) called");
-        dispatcher.async {
+        DispatchQueue.main.async {
             guard let call = self.activeCalls.first(where: { $0.account == account && $0.jid == jid && $0.sid == sid }) else {
                 completionHandler();
                 return;
@@ -372,7 +402,7 @@ class CallManager: NSObject, CXProviderDelegate {
     
     func endCall(on account: BareJID, sid: String, completionHandler: (()->Void)? = nil) {
         logger.debug("endCall(on account) called");
-        dispatcher.async {
+        DispatchQueue.main.async {
             guard let call = self.activeCalls.first(where: { $0.account == account && $0.sid == sid }) else {
                 completionHandler?();
                 return;
@@ -386,6 +416,20 @@ class CallManager: NSObject, CXProviderDelegate {
         }
     }
 
+    func recordSignal(account: BareJID, sid: String, stage: CallDiagnosticTrace.Stage, fromOwnAccount: Bool) {
+        DispatchQueue.main.async {
+            guard let call = self.activeCalls.first(where: { $0.account == account && $0.sid == sid }) as? Call else { return }
+            call.diagnostics.record(stage, code: fromOwnAccount ? 1 : 0)
+        }
+    }
+
+    func finished(_ call: Call) {
+        DispatchQueue.main.async {
+            guard self.activeCallsByUuid[call.uuid] != nil else { return }
+            self.provider.reportCall(with: call.uuid, endedAt: Date(), reason: call.diagnostics.hasConnected ? .remoteEnded : .failed)
+            self.callEnded(call)
+        }
+    }
     private func callEnded(_ call: CallBase) {
         self.activeCallsByUuid.removeValue(forKey: call.uuid);
         if let idx = self.activeCalls.firstIndex(where: { $0 === call }) {
@@ -447,7 +491,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     
     private(set) var state: State = .new;
     
-    var webrtcSid: String?;
+    var webrtcSid: String? = String(UInt64.random(in: UInt64.min...UInt64.max));
     
     private(set) var currentConnection: RTCPeerConnection?;
     
@@ -505,13 +549,13 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "voip");
     
-    init(client: XMPPClient, with jid: BareJID, sid: String, direction: Direction, media: [Media]) {
+    init(client: XMPPClient, with jid: BareJID, sid: String, direction: Direction, media: [Media], trace: CallDiagnosticTrace? = nil) {
         self.client = client;
         self.jid = jid;
         self.sid = sid;
         self.media = media;
         self.direction = direction;
-        self.diagnostics = CallDiagnosticTrace(incoming: direction == .incoming, video: media.contains(.video))
+        self.diagnostics = trace ?? CallDiagnosticTrace(incoming: direction == .incoming, video: media.contains(.video), account: client.userBareJid.stringValue)
     }
     
     func isEqual(_ call: CallBase) -> Bool {
@@ -524,6 +568,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     func start(completionHandler: @escaping (Result<Void,Error>)->Void) {
         DispatchQueue.main.async {
             CallManager.showCallController(completionHandler: { controller in
+                guard self.state != .ended else { controller.dismiss(animated: false); return }
                 self.delegate = controller;
             });
         }
@@ -561,14 +606,16 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
         if direction == .incoming {
             session = JingleManager.instance.session(forCall: self);
         }
-        webrtcSid = String(UInt64.random(in: UInt64.min...UInt64.max));
+        if webrtcSid == nil { webrtcSid = String(UInt64.random(in: UInt64.min...UInt64.max)) }
         changeState(.ringing);
     }
     
     func reset() {
          DispatchQueue.main.async {
-             if self.state == .connecting { CallDiagnostics.report(.endedBeforeConnected, trace: self.diagnostics) }
+             guard self.state != .ended else { return }
              self.diagnostics.record(.ended)
+             if !self.diagnostics.hasConnected && !self.diagnostics.userEnded { CallDiagnostics.report(.endedBeforeConnected, trace: self.diagnostics) }
+             CallDiagnostics.report(.callEnded, trace: self.diagnostics)
              if self.state == .connected { self.reportConnectionSnapshot() }
              self.currentConnection?.close();
              self.currentConnection = nil;
@@ -594,6 +641,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
              }
              self.establishingSessions.removeAll();
              self.state = .ended;
+             CallManager.instance?.finished(self)
          }
      }
     
@@ -632,7 +680,9 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     }
 
     func initiateOutgoingCall(with callee: JID? = nil, completionHandler: @escaping (Result<Void,Error>)->Void) {
-        guard let client = XmppService.instance.getClient(for: account) else {
+        guard let client = XmppService.instance.getClient(for: account), client.isConnected else {
+            diagnostics.record(.clientUnavailable)
+            CallDiagnostics.report(.clientUnavailable, trace: diagnostics)
             completionHandler(.failure(ErrorCondition.item_not_found));
             return;
         }
@@ -657,15 +707,19 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
             }
         }
                 
+        self.diagnostics.record(.capabilities, count: withJingle.count)
         self.changeState(.ringing);
         initiateWebRTC(offerMedia: media, completionHandler: { result in
             switch result {
             case .success(_):
                 completionHandler(.success(Void()));
                 if withJMI.count == withJingle.count {
+                    self.diagnostics.record(.messageInitiation, count: withJMI.count)
                     let session = JingleManager.instance.open(for: client, with: JID(self.jid), sid: self.sid, role: .initiator, initiationType: .message);
                     self.session = session;
-                    _ = session.initiate(descriptions: self.media.map({ Jingle.MessageInitiationAction.Description(xmlns: "urn:xmpp:jingle:apps:rtp:1", media: $0.rawValue) }));
+                    session.initiate(descriptions: self.media.map({ Jingle.MessageInitiationAction.Description(xmlns: "urn:xmpp:jingle:apps:rtp:1", media: $0.rawValue) })).sink(receiveCompletion: { result in
+                        if case .failure(let error) = result { self.diagnostics.recordError(.sessionInitiationFailed, error: error); CallDiagnostics.report(.sessionInitiation, trace: self.diagnostics) }
+                    }, receiveValue: { _ in }).store(in: &self.cancellables)
                 } else {
                     // we need to establish multiple 1-1 sessions...
                     guard let peerConnection = self.currentConnection else {
@@ -677,6 +731,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                             self.reset();
                         case .success(let sdp):
                             DispatchQueue.main.async {
+                                self.diagnostics.record(.iqInitiation, count: withJingle.count)
                                 for jid in withJingle {
                                     let session = JingleManager.instance.open(for: client, with: jid, sid: self.sid, role: .initiator, initiationType: .iq);
                                     session.$state.removeDuplicates().receive(on: DispatchQueue.main).sink(receiveValue: { state in
@@ -702,6 +757,8 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                                                 self.establishingSessions.remove(at: idx);
                                             }
                                             if self.establishingSessions.isEmpty && self.session == nil {
+                                                self.diagnostics.record(.sessionInitiationFailed)
+                                                CallDiagnostics.report(.sessionInitiation, trace: self.diagnostics)
                                                 self.reset();
                                             }
                                         default:
@@ -709,7 +766,9 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                                         }
                                     }).store(in: &self.cancellables);
                                     self.establishingSessions.append(session);
-                                    _ = session.initiate(contents: sdp.contents, bundle: sdp.bundle);
+                                    session.initiate(contents: sdp.contents, bundle: sdp.bundle).sink(receiveCompletion: { result in
+                                        if case .failure(let error) = result { self.diagnostics.recordError(.sessionInitiationFailed, error: error); CallDiagnostics.report(.sessionInitiation, trace: self.diagnostics) }
+                                    }, receiveValue: { _ in }).store(in: &self.cancellables)
                                 }
                             }
                         }
@@ -734,7 +793,9 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                     return
                 }
                 self.connectRemoteSDPPublishers(session: session);
-                _ = session.initiate(contents: sdp.contents, bundle: sdp.bundle);
+                session.initiate(contents: sdp.contents, bundle: sdp.bundle).sink(receiveCompletion: { result in
+                                        if case .failure(let error) = result { self.diagnostics.recordError(.sessionInitiationFailed, error: error); CallDiagnostics.report(.sessionInitiation, trace: self.diagnostics) }
+                                    }, receiveValue: { _ in }).store(in: &self.cancellables)
                 self.enableLocalCandidates()
             case .failure(_):
                 self.reset();
@@ -766,7 +827,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                     if servers.isEmpty { CallDiagnostics.report(.noIceServers, trace: self.diagnostics) }
                     self.initiateWebRTC(iceServers: servers, offerMedia: media, completionHandler: completionHandler);
                 case .failure(let error):
-                    self.diagnostics.record(.discoveryFailed, code: (error as NSError).code)
+                    self.diagnostics.recordError(.discoveryFailed, error: error)
                     CallDiagnostics.report(.discoveryFailed, trace: self.diagnostics)
                     self.initiateWebRTC(iceServers: [], offerMedia: media, completionHandler: completionHandler);
                 }
@@ -796,7 +857,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                     try avsession.setPreferredIOBufferDuration(0.005)
                     //try avsession.setPreferredSampleRate(4_410)
                 } catch {
-                    diagnostics.record(.audioActivated, code: (error as NSError).code)
+                    diagnostics.recordError(.audioActivated, error: error)
                     CallDiagnostics.report(.audioConfiguration, trace: diagnostics)
                     currentConnection?.close()
                     currentConnection = nil
@@ -814,6 +875,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
             #else
             let hasAvPermission = AVCaptureDevice.authorizationStatus(for: .video) == .authorized;
             #endif
+            if media.contains(.video) { diagnostics.record(.cameraPermission, code: hasAvPermission ? 1 : 0) }
             if media.contains(.video) && hasAvPermission {
                 let videoSource = VideoCallController.peerConnectionFactory.videoSource();
                 self.localVideoSource = videoSource;
@@ -828,6 +890,8 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                 
                 #if targetEnvironment(simulator)
                 localVideoCapturer.startCapturing(fromFileNamed: "foreman.mp4", onError: { error in
+                    self.diagnostics.recordError(.cameraFailed, error: error)
+                    CallDiagnostics.report(.cameraFailed, trace: self.diagnostics)
                     self.logger.debug("failed to start video capturer: \(error)");
                 });
                 self.delegate?.call(self, didReceiveLocalVideoTrack: localVideoTrack);
@@ -838,6 +902,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                     self.logger.debug("\(self), starting video capture on: \(device), with: \(format), fps: \(RTCCameraVideoCapturer.fps(for: format))");
                     self.localCameraDeviceID = device.uniqueID;
                     localVideoCapturer.startCapture(with: device, format: format, fps: RTCCameraVideoCapturer.fps(for:  format), completionHandler: { error in
+                        if let error = error { self.diagnostics.recordError(.cameraFailed, error: error); CallDiagnostics.report(.cameraFailed, trace: self.diagnostics) }
                         self.logger.debug("\(self), video capturer started!");
 
                     });
@@ -845,6 +910,8 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                     self.currentConnection?.add(localVideoTrack, streamIds: ["RTCmS"]);
                     completionHandler(.success(Void()));
                 } else {
+                    diagnostics.record(.cameraUnavailable)
+                    CallDiagnostics.report(.cameraFailed, trace: diagnostics)
                     completionHandler(.failure(ErrorCondition.not_authorized));
                 }
                 #endif
@@ -925,7 +992,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
             self.remoteSessionSemaphore.signal();
             switch result {
             case .failure(let error):
-                self.diagnostics.record(.remoteDescription, code: (error as NSError).code)
+                self.diagnostics.recordError(.remoteDescription, error: error)
                 CallDiagnostics.report(.remoteDescription, trace: self.diagnostics)
                 self.logger.error("error setting remote description: \(error)");
                 self.reset();
@@ -1003,7 +1070,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                 self.setLocalDescription(peerConnection: peerConnection, sdp: sdpOffer!, creatorProvider: creatorProvider, localRole: localRole, completionHandler: completionHandler);
                 return;
             }
-            self.diagnostics.record(.localOffer, code: (error as NSError).code)
+            self.diagnostics.recordError(.localOffer, error: error)
             CallDiagnostics.report(.offer, trace: self.diagnostics)
             completionHandler(.failure(error));
         });
@@ -1017,7 +1084,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                 self.setLocalDescription(peerConnection: peerConnection, sdp: sdpAnswer!, creatorProvider: creatorProvider, localRole: localRole, completionHandler: completionHandler);
                 return;
             }
-            self.diagnostics.record(.localAnswer, code: (error as NSError).code)
+            self.diagnostics.recordError(.localAnswer, error: error)
             CallDiagnostics.report(.answer, trace: self.diagnostics)
             completionHandler(.failure(error));
         });
@@ -1029,6 +1096,8 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
             guard let error = err else {
                 // session may be unavailable, and we need it to get content creator from it.. or we may have many sessions for a single RTCPeerConnection (initiating outgoing call using plain Jingle)
                 guard let (sdp, _) = SDP.parse(sdpString: localSDP.sdp, creatorProvider: creatorProvider, localRole: localRole) else {
+                    self.diagnostics.record(.localSDPInvalid)
+                    CallDiagnostics.report(.localSDPInvalid, trace: self.diagnostics)
                     completionHandler(.failure(ErrorCondition.not_acceptable));
                     return;
                 }
@@ -1037,7 +1106,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                 completionHandler(.success(sdp));
                 return;
             }
-            self.diagnostics.record(.localDescription, code: (error as NSError).code)
+            self.diagnostics.recordError(.localDescription, error: error)
             CallDiagnostics.report(.localDescription, trace: self.diagnostics)
             completionHandler(.failure(error));
         });
@@ -1276,7 +1345,7 @@ extension Call: RTCPeerConnectionDelegate {
         }
         peerConnection.add(RTCIceCandidate(sdp: candidate.toSDP(), sdpMLineIndex: Int32(idx), sdpMid: contentName)) { error in
             if let error = error {
-                self.diagnostics.record(.remoteCandidate, code: (error as NSError).code)
+                self.diagnostics.recordError(.remoteCandidate, error: error)
                 CallDiagnostics.report(.candidateRejected, trace: self.diagnostics)
             }
         }
@@ -1354,6 +1423,7 @@ extension Call: RTCPeerConnectionDelegate {
 extension Call {
     
     func sessionTerminated() {
+        diagnostics.record(.sessionTerminated)
         DispatchQueue.main.async {
             CallManager.instance?.endCall(self);
         }

@@ -250,3 +250,19 @@ Nächster Sammelbuild nach TestFlight-Build 55:
 - Auch fehlgeschlagene OX-/klassische PGP-Gruppennachrichten bleiben als
   nicht gesendete Fehlerzeile mit Text und gewähltem Verfahren erhalten.
   Anhänge werden vor dem Abschluss des Upload-Vorgangs lokal gesichert.
+
+Update nach Build 60: PGP-Schlüsselkonflikte und Anrufdiagnose
+
+- Konflikte mit gelöschten, weiter veröffentlichten Schlüsseln nennen die
+  Fingerabdrücke. Explizit nur importierte Schlüssel verwenden oder veröffentlichte
+  öffentliche Schlüssel wiederherstellen. Pro Kontakt und Format lässt sich ein
+  bestimmter Schlüssel auswählen; automatische PEP-Aktualisierung ersetzt diese
+  Auswahl nicht. Keine automatische Wiederherstellung persönlicher Bestätigung.
+- Schlüsselanhänge .txt/.asc/.pgp/.key einschließlich UTF-16 und Kommentartext
+  erkennen. Gewöhnliche Textdateien bleiben Dateien. Größenlimit 16 MiB.
+- PGP-Textversandfehler als wegwischbare Meldung, Originaltext als Entwurf;
+  alte fehlgeschlagene Nachrichten und Anhänge sind lokal löschbar.
+- CallKit-Registrierung vor dem Startauftrag; stabile WebRTC-Sitzungs-ID.
+  Auch Abbrüche während des Klingelns erfassen und sichtbar erklären.
+  Ausführliche TestFlight-Ereignisse und Fernsteuerung gemäß call-diagnostics.md.
+  Eine tatsächliche Audioverbindung mit Android muss am Gerät geprüft werden.

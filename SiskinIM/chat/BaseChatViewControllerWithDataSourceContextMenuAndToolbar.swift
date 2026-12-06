@@ -26,7 +26,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
 
     fileprivate weak var timestampsSwitch: UIBarButtonItem? = nil;
     
-    var contextActions: [ContextAction] = [.showMap, .copy, .reply, .share, .report, .correct, .retract, .moderate, .more];
+    var contextActions: [ContextAction] = [.showMap, .copy, .reply, .share, .report, .correct, .retract, .moderate, .deleteFailed, .more];
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
@@ -164,6 +164,8 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
     
     public func executeContext(action: ContextAction, forItem item: ConversationEntry, at indexPath: IndexPath) {
         switch action {
+        case .deleteFailed:
+            if item.state.isError && item.state.direction == .outgoing { DBChatHistoryStore.instance.remove(item: item) }
         case .showMap:
             self.conversationLogController?.showMap(item: item);
         case .copy:
@@ -213,6 +215,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
     
     public func canExecuteContext(action: ContextAction, forItem item: ConversationEntry, at indexPath: IndexPath) -> Bool {
         switch action {
+        case .deleteFailed: return item.state.isError && item.state.direction == .outgoing
         case .showMap:
             guard case .location(_) = item.payload else {
                 return false;
@@ -255,9 +258,11 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         case moderate
         case more
         case showMap
+        case deleteFailed
         
         var title: String {
             switch self {
+            case .deleteFailed: return NSLocalizedString("Delete failed message", comment: "delete local error bubble")
             case .showMap:
                 return NSLocalizedString("Show map", comment: "context action label");
             case .copy:
@@ -281,6 +286,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         
         var image: UIImage? {
             switch self {
+            case .deleteFailed: return BlabberIconStyle.image(systemName: "trash")
             case .showMap:
                 return BlabberIconStyle.image(systemName: "map")
             case .copy:
@@ -304,7 +310,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         
         var isDesctructive: Bool {
             switch self {
-            case .retract, .moderate:
+            case .retract, .moderate, .deleteFailed:
                 return true;
             default:
                 return false;

@@ -172,6 +172,8 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                 NSLocalizedString(key.isVerified ? "Verified" : (key.trusted ? "Accepted automatically" : "Not verified"), comment: ""),
                 key.serverProposal == true ? NSLocalizedString("Found on a public keyserver · confirm assignment", comment: "key source") : (key.advertised ? nil : NSLocalizedString("Archive key", comment: "")),
                 key.legacyOnly == true ? NSLocalizedString("Classic OpenPGP only", comment: "key format") : nil,
+                store.explicitSelection(account: key.account, jid: key.jid, format: .ox).contains(key.fingerprint) ? NSLocalizedString("Selected for OX encryption", comment: "selected key") : nil,
+                store.explicitSelection(account: key.account, jid: key.jid, format: .classic).contains(key.fingerprint) ? NSLocalizedString("Selected for classic PGP encryption", comment: "selected key") : nil,
                 key.canEncrypt ? nil : NSLocalizedString("Cannot encrypt new messages", comment: "")].compactMap { $0 }.joined(separator: " · ");
             cell.accessoryType = key.isVerified ? .checkmark : .none;
         } else {
@@ -239,6 +241,16 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                 do { try self.store.acceptSuggestion(account: key.account, jid: key.jid, fingerprint: key.fingerprint); OpenPGPArchiveStore.shared.retry(account: key.account) }
                 catch { self.show(error) }
             })
+        }
+        if !own && key.trusted && key.canEncrypt {
+            let formats: [OpenPGPKeyStore.Format] = key.legacyOnly == true ? [.classic] : [.ox, .classic]
+            for format in formats {
+                let title = format == .ox ? NSLocalizedString("Use only this key for OX", comment: "PGP recipient choice") : NSLocalizedString("Use only this key for classic PGP", comment: "PGP recipient choice")
+                alert.addAction(UIAlertAction(title: title, style: .default) { _ in
+                    do { try self.store.chooseRecipients(account: key.account, jid: key.jid, format: format, fingerprints: [key.fingerprint]); self.reload() }
+                    catch { self.show(error) }
+                })
+            }
         }
         alert.addAction(UIAlertAction(title: NSLocalizedString("Copy fingerprint", comment: ""), style: .default) { _ in UIPasteboard.general.string = key.fingerprint });
         alert.addAction(UIAlertAction(title: NSLocalizedString(key.isVerified ? "Remove verification" : "I have verified this fingerprint", comment: ""), style: .default) { _ in

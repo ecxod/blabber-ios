@@ -165,12 +165,16 @@ class JingleManager: JingleSessionManager {
                 }
             });
         case .retract(let id):
+            CallManager.instance?.recordSignal(account: context.userBareJid, sid: id, stage: .messageRetract, fromOwnAccount: jid.bareJid == context.userBareJid)
             self.sessionTerminated(account: context.userBareJid, with: jid, sid: id);
         case .accept(let id):
+            CallManager.instance?.recordSignal(account: context.userBareJid, sid: id, stage: .messageAccept, fromOwnAccount: jid.bareJid == context.userBareJid)
             self.sessionTerminated(account: context.userBareJid, sid: id);
         case .reject(let id):
+            CallManager.instance?.recordSignal(account: context.userBareJid, sid: id, stage: .messageReject, fromOwnAccount: jid.bareJid == context.userBareJid)
             self.sessionTerminated(account: context.userBareJid, sid: id);
         case .proceed(let id):
+            CallManager.instance?.recordSignal(account: context.userBareJid, sid: id, stage: .messageProceed, fromOwnAccount: jid.bareJid == context.userBareJid)
             guard let session = self.session(for: context, with: jid, sid: id) else {
                 return;
             }

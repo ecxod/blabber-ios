@@ -14,6 +14,12 @@ final class OpenPGPLegacyService {
             OpenPGPKeyserverSearch.shared.search(account: client.userBareJid.stringValue, jid: jid.stringValue, completion: completion)
         }
     }
+    func ensurePublicKey(client: XMPPClient, jid: BareJID, completion: @escaping (Result<Void, Error>) -> Void) {
+        prepare(client: client, jid: jid) {
+            do { _ = try self.store.legacyRecipients(account: client.userBareJid.stringValue, jid: jid.stringValue); completion(.success(Void())) }
+            catch { completion(.failure(error)) }
+        }
+    }
     func encrypt(message: Message, client: XMPPClient, recipients: [BareJID], completion: @escaping (Result<Message, Error>) -> Void) {
         let account = client.userBareJid
         let lock = NSLock()
@@ -36,6 +42,7 @@ final class OpenPGPLegacyService {
             self.prepare(client: client, jid: jid) {
                 do { _ = try self.store.legacyRecipients(account: account.stringValue, jid: jid.stringValue); collect(index + 1) }
                 catch {
+                    if error is OpenPGPKeyStore.PublishedKeyConflict { finish(.failure(error)); return }
                     let proposal = self.store.keys(account: account.stringValue, jid: jid.stringValue).contains { $0.serverProposal == true }
                     finish(.failure(OpenPGPCrypto.Failure(proposal ? "A public key was found on a keyserver. Open this contact's PGP properties and confirm its assignment before using it." : "No usable public key is available for this contact. Link its email address or import its public key.")))
                 }

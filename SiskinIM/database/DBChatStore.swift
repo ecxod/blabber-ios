@@ -232,6 +232,19 @@ open class DBChatStore: ContextLifecycleAware {
         }
     }
 
+    func preserveFailedDraft(_ text: String, for account: BareJID, with jid: BareJID, completion: @escaping (String?) -> Void) {
+        dispatcher.async {
+            let draft = try? Database.main.writer { database -> String in
+                let previous = try database.select(query: .chatFindMessageDraft, params: ["account": account, "jid": jid]).mapFirst { $0.string(for: "message_draft") } ?? nil
+                let current = previous ?? ""
+                let merged = current.isEmpty || current == text ? text : current + "\n" + text
+                try database.update(query: .chatUpdateMessageDraft, params: [merged, account, jid, merged])
+                return merged
+            }
+            completion(draft)
+        }
+    }
+
     func storeMessage(draft: String?, for account: BareJID, with jid: BareJID) {
         dispatcher.async {
             try! Database.main.writer({ database in

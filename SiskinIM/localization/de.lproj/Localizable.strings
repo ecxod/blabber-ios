@@ -1517,3 +1517,33 @@
 "Use this key for this contact" = "Diesen Schlüssel für den Kontakt verwenden";
 "Profile" = "Profil";
 "Presence" = "Status";
+
+"Choose OpenPGP keys" = "OpenPGP-Schlüssel auswählen";
+
+"Delete failed message" = "Fehlgeschlagene Nachricht löschen";
+
+"Diagnostic client ID" = "Diagnose-ID dieses Geräts";
+
+"OpenPGP" = "OpenPGP";
+
+"Restore published keys and continue" = "Veröffentlichte Schlüssel wiederherstellen und fortfahren";
+
+"Selected for OX encryption" = "Für OX-Verschlüsselung ausgewählt";
+
+"Selected for classic PGP encryption" = "Für klassisches PGP ausgewählt";
+
+"Still published, but deleted locally:\n%@\n\nImported keys selected for encryption:\n%@" = "Weiterhin veröffentlicht, aber lokal gelöscht:\n%@\n\nImportierte Schlüssel für die Verschlüsselung:\n%@";
+
+"The call ended before a connection was established. Call diagnostics have been recorded." = "Der Anruf wurde beendet, bevor eine Verbindung zustande kam. Die Anrufdiagnose wurde aufgezeichnet.";
+
+"This contact still publishes deleted keys: %@. Selected keys for encryption: %@." = "Dieser Kontakt veröffentlicht weiterhin gelöschte Schlüssel: %@. Für die Verschlüsselung ausgewählte Schlüssel: %@.";
+
+"Use only the imported keys" = "Nur die importierten Schlüssel verwenden";
+
+"Use only this key for OX" = "Nur diesen Schlüssel für OX verwenden";
+
+"Use only this key for classic PGP" = "Nur diesen Schlüssel für klassisches PGP verwenden";
+
+"Verbose mode" = "Ausführliche Diagnose";
+
+"TestFlight records detailed call stages by default. Our server can change this per account. Turning diagnostics off here always takes priority." = "TestFlight zeichnet standardmäßig ausführliche Anrufphasen auf. Unser Server kann dies pro Konto ändern. Wenn du die Diagnose hier ausschaltest, hat das immer Vorrang.";

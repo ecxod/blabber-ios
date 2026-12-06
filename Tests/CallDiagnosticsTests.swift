@@ -5,6 +5,10 @@ import Sentry
 struct CallDiagnosticsTests {
     static func main() throws {
         // Never start the SDK in this test: no requests reach the production DSN.
+        precondition(CallDiagnosticPolicy.defaultMode(receipt: nil) == .normal)
+        precondition(CallDiagnosticPolicy.defaultMode(receipt: URL(fileURLWithPath: "/receipt/sandboxReceipt")) == .verbose)
+        precondition(CallDiagnosticPolicy.defaultMode(receipt: nil, debug: true) == .verbose)
+        precondition(CallDiagnosticPolicy.validIdentifier("global") && !CallDiagnosticPolicy.validIdentifier("jid@example.org"))
         let options = Options()
         CallDiagnostics.configure(options)
         precondition(!options.sendDefaultPii && !options.enableCrashHandler)
@@ -56,6 +60,17 @@ struct CallDiagnosticsTests {
         precondition(clean.user == nil && clean.request == nil && clean.exceptions == nil)
         precondition(clean.breadcrumbs?.isEmpty ?? true)
         precondition(text.contains("iceFailed") && text.contains("iPhone"))
+        let call = CallDiagnosticTrace(incoming: false, video: true, account: secret)
+        call.recordError(.remoteDescription, error: NSError(domain: secret, code: 17, userInfo: [NSLocalizedDescriptionKey: "SDP parse failed " + secret]))
+        call.record(.connected); call.record(.userHangup)
+        precondition(call.hasConnected && call.userEnded)
+        source.extra = ["call": call.payload, "sequence": 7, "secret": secret]
+        source.tags = ["call_stage": "remoteDescription", "diagnostic_mode": "verbose", "client_id": UUID().uuidString, "policy_rule": "global", "jid": secret]
+        let progress = CallDiagnostics.sanitize(source)!
+        let progressText = String(decoding: try JSONSerialization.data(withJSONObject: progress.serialize()), as: UTF8.self)
+        precondition(!progressText.contains(secret) && progressText.contains("error_hints") && progressText.contains("parse"))
+        source.extra?["sequence"] = 401
+        precondition(CallDiagnostics.sanitize(source) == nil)
         source.logger = "unrelated"
         precondition(CallDiagnostics.sanitize(source) == nil)
         source.logger = "blabber.calls"

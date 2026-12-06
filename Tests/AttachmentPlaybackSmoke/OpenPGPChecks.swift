@@ -50,6 +50,7 @@ enum OpenPGPChecks {
         SmokeApp.check(roundTrip.fingerprint == fingerprint, "Standard protected private-key export/import changed its fingerprint");
         try deletionAndPublicImport(store: store, account: alice, original: imported, contact: bob, contactKey: b);
         try automaticDiscovery(store: store, account: prefix + "-policy@xmpp.de");
+        try explicitSelection(store: store, account: prefix + "-selection@xmpp.de");
         _ = bPublic;
     }
     private static func deletionAndPublicImport(store: OpenPGPKeyStore, account: String, original: OpenPGPCrypto.Response, contact: String, contactKey: OpenPGPCrypto.Response) throws {
@@ -109,6 +110,36 @@ enum OpenPGPChecks {
         SmokeApp.check(store.keys(account: contact, jid: contact).count == 1, "Deletion crossed an account boundary");
         try store.importPublic(retired, account: account, jid: account);
         SmokeApp.check(!store.removedFingerprints(account: account, jid: account).contains(retiredFingerprint), "Explicit own public reimport did not undo deletion");
+    }
+    private static func explicitSelection(store: OpenPGPKeyStore, account: String) throws {
+        let contact = account + ".contact"
+        let wrong = try OpenPGPCrypto.execute(.init(operation: "generate", account: contact))
+        let correct = try OpenPGPCrypto.execute(.init(operation: "generate", account: contact))
+        try store.discover([wrong], account: account, jid: contact)
+        try store.remove(account: account, jid: contact, fingerprint: wrong.fingerprint!)
+        try store.remove(account: account, jid: contact, fingerprint: wrong.fingerprint!)
+        try store.importPublic(correct, account: account, jid: contact)
+        do {
+            _ = try store.recipients(account: account, jid: contact)
+            throw OpenPGPCrypto.Failure("Deleted publication did not require a deliberate choice")
+        } catch let conflict as OpenPGPKeyStore.PublishedKeyConflict {
+            SmokeApp.check(conflict.deleted == [wrong.fingerprint!] && conflict.imported == [correct.fingerprint!], "Conflict omitted exact fingerprints")
+        }
+        try store.chooseRecipients(account: account, jid: contact, format: .ox, fingerprints: [correct.fingerprint!])
+        try store.discover([wrong], account: account, jid: contact)
+        SmokeApp.check(try store.recipients(account: account, jid: contact).map { $0.data } == [correct.publicKey!], "A stale publication overrode the user's explicit key choice")
+        var blockedClassic = false
+        do { _ = try store.legacyRecipients(account: account, jid: contact) } catch is OpenPGPKeyStore.PublishedKeyConflict { blockedClassic = true }
+        SmokeApp.check(blockedClassic, "OX choice unexpectedly changed classic PGP")
+        try store.chooseRecipients(account: account, jid: contact, format: .classic, fingerprints: [correct.fingerprint!])
+        SmokeApp.check(try store.legacyRecipients(account: account, jid: contact).map { $0.data } == [correct.publicKey!], "Classic PGP ignored the explicitly chosen key")
+        try store.restorePublished(account: account, jid: contact, fingerprints: [wrong.fingerprint!], format: .ox)
+        SmokeApp.check(store.keys(account: account, jid: contact).contains { $0.fingerprint == wrong.fingerprint && !$0.isVerified }, "Public undelete lost cached material or restored personal verification")
+        SmokeApp.check(store.explicitSelection(account: account, jid: contact, format: .ox).isEmpty, "Undelete did not return this format to automatic selection")
+        try store.remove(account: account, jid: contact, fingerprint: correct.fingerprint!)
+        var blockedMissingSelection = false
+        do { _ = try store.legacyRecipients(account: account, jid: contact) } catch { blockedMissingSelection = true }
+        SmokeApp.check(blockedMissingSelection, "Deleting a selected key silently used a different key")
     }
     private static func automaticDiscovery(store: OpenPGPKeyStore, account: String) throws {
         let contact = account + ".contact";

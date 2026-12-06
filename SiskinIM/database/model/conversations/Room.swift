@@ -428,6 +428,11 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
 
     private func sendOpenPGP(message: Message, text: String, correction: String?, attachment: ChatAttachmentAppendix?, original: URL?, completion: (() -> Void)?, legacy: Bool = false) {
         func failed(_ error: Error) {
+            if attachment == nil {
+                TransientSendFailure.report(account: self.account, jid: self.jid, text: text, error: error)
+                completion?()
+                return
+            }
             // A missing member key must not discard the text already cleared
             // from the composer. Retain the intended cipher and any attachment.
             let marker = ConversationEntryEncryption.decrypted(fingerprint: (legacy ? "pgp27:" : "ox:") + (OpenPGPKeyStore.shared.active(account: self.account.stringValue) ?? "pending"))
@@ -498,6 +503,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive };
             var presenter = scene?.windows.first(where: { $0.isKeyWindow })?.rootViewController;
             while let next = presenter?.presentedViewController { presenter = next };
+            if let presenter = presenter, OpenPGPKeyConflictPresenter.present(error, account: self.account, from: presenter) { return }
             presenter?.present(alert, animated: true);
         };
     }

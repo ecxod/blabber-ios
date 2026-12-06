@@ -19,6 +19,7 @@ subprocess.run([
     '-lc++', '-Xlinker', '-ObjC',
     str(root / 'SiskinIM/diagnostics/CallCandidateBuffer.swift'),
     str(root / 'SiskinIM/diagnostics/CallDiagnosticTrace.swift'),
+    str(root / 'SiskinIM/diagnostics/CallDiagnosticPolicy.swift'),
     str(root / 'SiskinIM/diagnostics/CallDiagnostics.swift'),
     str(root / 'Tests/CallDiagnosticsTests.swift'), '-o', str(binary),
 ], check=True, timeout=180)

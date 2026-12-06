@@ -68,6 +68,7 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     
     func callDidStart(_ sender: Call) {
         self.call = sender;
+        sender.diagnostics.record(.uiPresented)
         self.audioSession = AudioSesion(preferSpeaker: true)
         self.updateAvatarView();
         self.updateStateLabel();
@@ -75,7 +76,15 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     
     func callDidEnd(_ sender: Call) {
         self.call = nil;
-        self.dismiss(animated: true, completion: nil);
+        let failed = !sender.diagnostics.hasConnected && !sender.diagnostics.userEnded
+        let host = presentingViewController
+        self.dismiss(animated: true) {
+            guard failed, let host = host else { return }
+            let text = NSLocalizedString("The call ended before a connection was established. Call diagnostics have been recorded.", comment: "early call failure") + "\n\n" + sender.diagnostics.id
+            let alert = UIAlertController(title: NSLocalizedString("Call failed", comment: ""), message: text, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+            host.present(alert, animated: true)
+        }
     }
     
     func callStateChanged(_ sender: Call) {
@@ -176,49 +185,37 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     }
     
     static func call(jid: BareJID, from account: BareJID, media: [Call.Media], completionHandler: @escaping (Result<Void,Error>)->Void) {
+        let trace = CallDiagnosticTrace(incoming: false, video: media.contains(.video), account: account.stringValue)
+        CallDiagnostics.refreshPolicy()
         guard let instance = CallManager.instance else {
+            CallDiagnostics.report(.missingCall, trace: trace)
             completionHandler(.failure(ErrorCondition.not_allowed))
             return;
         }
-        guard let client = XmppService.instance.getClient(for: account) else {
+        guard let client = XmppService.instance.getClient(for: account), client.isConnected else {
+            trace.record(.clientUnavailable)
+            CallDiagnostics.report(.clientUnavailable, trace: trace)
             completionHandler(.failure(ErrorCondition.item_not_found));
             return;
         }
         
         let continueCall = {
             // we do not know "internal id" of a session
-            let call = Call(client: client, with: jid, sid: UUID().uuidString, direction: .outgoing, media: media);
+            let call = Call(client: client, with: jid, sid: UUID().uuidString, direction: .outgoing, media: media, trace: trace);
                 
             checkMediaAvailability(forCall: call, completionHandler: { result in
                 switch result {
                 case .success(_):
                     instance.reportOutgoingCall(call, completionHandler: completionHandler);
                 case .failure(let err):
+                    CallDiagnostics.report(.permissionDenied, trace: trace)
                     completionHandler(.failure(err));
                 }
 
             })
         };
         
-        AVCaptureDevice.requestAccess(for: .audio, completionHandler: { result in
-            if result {
-                if media.contains(.video) {
-                    AVCaptureDevice.requestAccess(for: .audio, completionHandler: { result in
-                        if result {
-                            continueCall();
-                        } else {
-                            completionHandler(.failure(ErrorCondition.not_allowed))
-                        }
-                    });
-                } else {
-                    continueCall();
-                }
-            } else {
-                completionHandler(.failure(ErrorCondition.not_allowed))
-            }
-        });
-        
-        
+        continueCall()
     }
 
     @IBOutlet var titleLabel: UILabel?;
@@ -318,6 +315,7 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     
     @IBAction func disconnectClicked(_ sender: UIButton) {
         if let instance = CallManager.instance, let call = self.call {
+            call.diagnostics.record(.userHangup)
             instance.endCall(call);
         }
         dismiss();

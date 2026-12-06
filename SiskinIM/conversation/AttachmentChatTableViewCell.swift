@@ -174,6 +174,9 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
                     NotificationCenter.default.post(name: Notification.Name("tableViewCellShowEditToolbar"), object: self);
                 })
             ];
+            if item.state.isError && item.state.direction == .outgoing {
+                items.append(makeAction(title: NSLocalizedString("Delete failed message", comment: "delete local error bubble"), image: BlabberIconStyle.image(systemName: "trash"), attributes: .destructive) { _ in DBChatHistoryStore.instance.remove(item: item) })
+            }
             if includeReactions, let host = reactionHost, let reaction = MessageReactionsViewController.menu(item: item, host: host) { items.insert(reaction, at: 0) }
             return UIMenu(title: "", image: nil, identifier: nil, options: [], children: items);
         } else {
@@ -189,6 +192,9 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
                     NotificationCenter.default.post(name: Notification.Name("tableViewCellShowEditToolbar"), object: self);
                 })
             ];
+            if item.state.isError && item.state.direction == .outgoing {
+                items.append(makeAction(title: NSLocalizedString("Delete failed message", comment: "delete local error bubble"), image: BlabberIconStyle.image(systemName: "trash"), attributes: .destructive) { _ in DBChatHistoryStore.instance.remove(item: item) })
+            }
             if includeReactions, let host = reactionHost, let reaction = MessageReactionsViewController.menu(item: item, host: host) { items.insert(reaction, at: 0) }
             return UIMenu(title: "", image: nil, identifier: nil, options: [], children: items);
         }

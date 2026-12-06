@@ -129,6 +129,9 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         }
 
         let alert = UIAlertController(title: NSLocalizedString("Details", comment: "alert title"), message: item.state.errorMessage ?? NSLocalizedString("Unknown error occurred", comment: "alert body"), preferredStyle: .alert);
+        if item.state.isError && item.state.direction == .outgoing {
+            alert.addAction(UIAlertAction(title: NSLocalizedString("Delete failed message", comment: "delete local error bubble"), style: .destructive) { _ in DBChatHistoryStore.instance.remove(item: item) })
+        }
         alert.addAction(UIAlertAction(title: NSLocalizedString("Resend", comment: "button label"), style: .default, handler: {(action) in
             switch item.payload {
             case .message(let message, _):
@@ -200,20 +203,26 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
             showComposerNotice(NSLocalizedString("Classic OpenPGP does not support authenticated message corrections.", comment: "legacy correction")); return
         }
         let correction = correctedMessageOriginId;
-        if selectedEncryption == .openpgp, let client = chat.context as? XMPPClient, client.isConnected {
+        let selectedMode = selectedEncryption
+        if [.openpgp, .openpgpLegacy].contains(selectedMode), let client = chat.context as? XMPPClient, client.isConnected {
             let check = UUID(); openPGPCheck = check;
             checkingOpenPGPSend = true; sendMessageButton?.isEnabled = false;
-            OpenPGPService.shared.ensurePublicKey(client: client, jid: chat.jid) { [weak self] result in
+            let ensure: (@escaping (Result<Void, Error>) -> Void) -> Void = { completion in
+                if selectedMode == .openpgpLegacy { OpenPGPLegacyService.shared.ensurePublicKey(client: client, jid: self.chat.jid, completion: completion) }
+                else { OpenPGPService.shared.ensurePublicKey(client: client, jid: self.chat.jid, completion: completion) }
+            }
+            ensure { [weak self] result in
                 DispatchQueue.main.async {
                     guard let self = self, self.openPGPCheck == check else { return };
                     self.checkingOpenPGPSend = false; self.sendMessageButton?.isEnabled = true;
-                    guard self.selectedEncryption == .openpgp else { return };
+                    guard self.selectedEncryption == selectedMode else { return };
                     switch result {
                     case .success:
                         self.chat.sendMessage(text: text, correctedMessageOriginId: correction);
                         if self.messageText == text && self.correctedMessageOriginId == correction { self.messageText = nil };
                     case .failure(let error):
-                        if let missing = error as? OpenPGPKeyStore.MissingPublicKey, missing.jid == self.chat.jid.stringValue { self.openPGPIsUnavailable() }
+                        if OpenPGPKeyConflictPresenter.present(error, account: self.chat.account, from: self, retry: { [weak self] in self?.sendMessage() }) { return }
+                        if selectedMode == .openpgp, let missing = error as? OpenPGPKeyStore.MissingPublicKey, missing.jid == self.chat.jid.stringValue { self.openPGPIsUnavailable() }
                         else { self.showComposerNotice(NSLocalizedString(error.localizedDescription, comment: "")) };
                     }
                 };
