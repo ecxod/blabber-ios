@@ -60,10 +60,10 @@ info = plistlib.loads((app / 'Info.plist').read_bytes())
 executables = [app / info['CFBundleExecutable']] + list(app.glob('*.debug.dylib'))
 if not any(b'store-screenshot-ready' in path.read_bytes() for path in executables):
     raise SystemExit('Screenshot bootstrap was not compiled; check the explicit BLABBER_STORE_SCREENSHOTS flag')
-# Xcode chooses ad-hoc signing for simulator products even with a certificate
-# argument. Sign this disposable app with the same explicit identity/groups as
-# our passing native Keychain harness; no real account or APNs is used here.
-identity = os.environ['SIGNING_IDENTITY']
+# Preserve simulator-local ad-hoc signing. A device distribution certificate
+# can make SpringBoard deny launching a simulator app. Keep explicit groups
+# for the offline account, matching the native Keychain harness.
+identity = '-'
 for library in app.rglob('*.dylib'):
     run(['codesign', '--force', '--sign', identity, '--timestamp=none', library])
 for framework in sorted(app.rglob('*.framework'), key=lambda p: len(p.parts), reverse=True):
@@ -116,7 +116,7 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
                     break
                 if attempt == 2:
                     launched.check_returncode()
-                time.sleep(3)
+                time.sleep(10)
             deadline = time.monotonic() + 120
             while not ready.exists() and time.monotonic() < deadline:
                 time.sleep(1)

@@ -64,6 +64,20 @@ jobs:
               raise SystemExit('The complete six-screenshot set is required')
           print('All six actual app screenshots are present.')
           PY
+      - name: Preserve completed simulator bundle for bounded infrastructure recovery
+        if: always()
+        run: |
+          app="$RUNNER_TEMP/store-simulator/Build/Products/Debug-iphonesimulator/Siskin.app"
+          if [ -f "$app/Info.plist" ]; then
+            tar -czf "$RUNNER_TEMP/store-simulator-app.tgz" -C "$(dirname "$app")" Siskin.app
+          fi
+      - name: Save disposable simulator app
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: store-simulator-app
+          path: ${{ runner.temp }}/store-simulator-app.tgz
+          if-no-files-found: ignore
       - name: Save actual app screenshots
         if: always()
         uses: actions/upload-artifact@v7.0.2
