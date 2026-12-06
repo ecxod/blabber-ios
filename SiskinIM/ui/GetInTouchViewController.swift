@@ -38,7 +38,7 @@ class GetInTouchViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true);
-        let address = indexPath.row == 0 ? "https://xmpp.de" : "https://github.com/ecxod/siskin-im"
+        let address = indexPath.row == 0 ? "https://xmpp.de" : "https://github.com/ecxod/blabber-ios"
         UIApplication.shared.open(URL(string: address)!)
     }
     

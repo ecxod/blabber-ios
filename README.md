@@ -25,10 +25,10 @@ connections to Tigase. Upstream libraries are fetched from GitHub during builds.
 
 ## Builds and releases
 
-[GitHub Actions](https://github.com/ecxod/siskin-im/actions) runs checks and creates
+[GitHub Actions](https://github.com/ecxod/blabber-ios/actions) runs checks and creates
 signed iPhone archives only for `ios-build-*` tags (or an explicit manual run).
 Pushing to master does not start a second build. Pull requests also compile the
-iOS Simulator app. Signed [releases](https://github.com/ecxod/siskin-im/releases)
+iOS Simulator app. Signed [releases](https://github.com/ecxod/blabber-ios/releases)
 include the IPA and its SHA-256 checksum; `source-release-*` tags run source checks.
 
 The [private push gateway](Backend/README.rst) is deployed on obsi using our own

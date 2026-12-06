@@ -1,10 +1,10 @@
 Blabber iOS – Sammelphase ab 6. Dezember 2026
 
 Vorgabe: Noch keinen Apple-Build starten und kein Release erstellen.
-Christian benennt das Repository selbst in ecxod/blabber-ios um und meldet
-den Abschluss. Bis dahin keinen Push ausführen. Anschließend Remote und
-repositorybezogene Verweise prüfen und anpassen; bestehende Bundle-IDs,
-App-Gruppe und Signierungsdaten gehören nicht zur Repository-Umbenennung.
+Die Umbenennung in ecxod/blabber-ios wurde am 6. Dezember 2026 bestätigt.
+Remote-Adressen und die Verweise auf unser Repository sind angepasst.
+Gesammelte Änderungen dürfen gepusht werden; die Build-/Release-Sperre
+bleibt bestehen. Bundle-IDs, App-Gruppe und Signierungsdaten bleiben gleich.
 
 Im Quellcode vorbereitet, noch nicht mit Xcode gebaut / am iPhone geprüft:
 

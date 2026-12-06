@@ -55,7 +55,7 @@ signing certificates and provisioning credentials must never be committed.
 The private push gateway and its HTTPS endpoint are deployed on obsi; see
 ``Backend/README.rst`` for service paths, safeguards and integration probes.
 The first signed iPhone build completed successfully on 4 December 2026:
-https://github.com/ecxod/siskin-im/actions/runs/47425714444
+https://github.com/ecxod/blabber-ios/actions/runs/47425714444
 It verified signatures and exported the IPA for the main app and both extensions.
 Apple rejected that first IPA with code 90725 because the runner default selected
 Xcode 16.4 / iOS SDK 18.5. The consolidated workflow explicitly selects Xcode 26.3 / SDK

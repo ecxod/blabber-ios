@@ -1,4 +1,4 @@
-name: Siskin checks and releases
+name: Blabber iOS checks and releases
 
 on:
   push:
