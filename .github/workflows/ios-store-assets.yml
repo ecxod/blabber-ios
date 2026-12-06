@@ -1,0 +1,94 @@
+name: App Store screenshots only
+
+on:
+  push:
+    tags: ['store-assets-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blabber-store-assets
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Require UI sources matching the validated 7.5 build 74
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          changed = set(subprocess.check_output(['git', 'diff', '--name-only', 'ios-build-20261206-20^{}', 'HEAD'], text=True).splitlines())
+          allowed = {'Tools/capture_app_store_screenshots.py', 'Tools/AppStoreScreenshotFixture.swift', '.github/workflows/ios-store-assets.yml'}
+          if changed - allowed:
+              raise SystemExit('UI differs from released build 74: ' + ', '.join(sorted(changed - allowed)))
+          print('Application sources match the validated IPA; changes affect only screenshot capture.')
+          PY
+      - name: Install existing signing identity for simulator Keychain and App Groups
+        env:
+          IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
+        run: python3 Tools/configure_signing.py
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.4'
+          cache-dependency-path: Native/OpenPGP/go.sum
+      - uses: actions/cache/restore@v5
+        with:
+          path: ~/Library/Caches/go-build
+          key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
+      - name: Prepare the same pinned native libraries and packages
+        run: |
+          bash Tools/build_openpgp.sh
+          bash update-frameworks.sh
+          python3 Tools/install_sdk_privacy.py
+          xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages"
+      - name: Capture actual iPhone and iPad app views
+        run: |
+          set -o pipefail
+          python3 Tools/capture_app_store_screenshots.py 2>&1 | tee "$RUNNER_TEMP/store-screenshots.log"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'app-store-screenshots'
+          expected = {family + '-' + scene + '.png' for family in ['iphone', 'ipad'] for scene in ['chats', 'conversation', 'calls']}
+          if {p.name for p in root.glob('*.png')} != expected:
+              raise SystemExit('The complete six-screenshot set is required')
+          print('All six actual app screenshots are present.')
+          PY
+      - name: Save actual app screenshots
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: app-store-screenshots
+          path: ${{ runner.temp }}/app-store-screenshots/*.png
+          if-no-files-found: warn
+      - name: Save screenshot build log
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: store-screenshot-log
+          path: ${{ runner.temp }}/store-screenshots.log
+          if-no-files-found: ignore
+      - name: Publish Store assets without another IPA
+        if: startsWith(github.ref, 'refs/tags/store-assets-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/app-store-screenshots/"*.png \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+            --title 'Blabber 7.5 — App Store screenshots' \
+            --notes 'Actual Blabber UIKit screens for validated version 7.5.0 (74), captured on iPhone and iPad simulators with offline fictional accounts. The screenshot bootstrap is separate from the signed release app.'
+      - name: Remove private signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/siskin-signing/signing.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/siskin-signing" "$HOME/Library/MobileDevice/Provisioning Profiles"

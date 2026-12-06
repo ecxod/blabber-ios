@@ -1,7 +1,7 @@
 """Capture real Blabber simulator views with offline fictional accounts.
 
-Run only after archiving and verifying the release IPA. A temporary Debug-only
-bootstrap is appended locally, built, then removed; it cannot ship in that IPA.
+Use source matching an already validated release. A temporary Debug-only
+bootstrap is appended locally, built, then removed; it never ships in the IPA.
 """
 import json
 import os
@@ -66,11 +66,21 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
         install_test_app(identifier, app, bundle)
         container = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
         ready = container / 'Documents/store-screenshot-ready'
-        for scene in ['chats', 'conversation', 'calls']:
-            subprocess.run(['xcrun', 'simctl', 'terminate', identifier, bundle], capture_output=True, timeout=30)
+        for index, scene in enumerate(['chats', 'conversation', 'calls']):
+            # There is no process to terminate before the first launch. On a
+            # cold simulator, that unnecessary LaunchServices lookup can hang.
+            if index:
+                run(['xcrun', 'simctl', 'terminate', identifier, bundle], timeout=90)
             ready.unlink(missing_ok=True)
-            run(['xcrun', 'simctl', 'launch', identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE', scene])
-            deadline = time.monotonic() + 45
+            for attempt in range(3):
+                launched = subprocess.run(['xcrun', 'simctl', 'launch', identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE', scene], capture_output=True, text=True, timeout=120)
+                print(launched.stdout, launched.stderr, flush=True)
+                if launched.returncode == 0:
+                    break
+                if attempt == 2:
+                    launched.check_returncode()
+                time.sleep(3)
+            deadline = time.monotonic() + 120
             while not ready.exists() and time.monotonic() < deadline:
                 time.sleep(1)
             if not ready.exists() or ready.read_text() != scene:
