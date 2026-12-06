@@ -401,3 +401,19 @@ Nach Build 66: gesperrtes iPhone direkt per CallKit annehmen
 - Nächster Gerätetest: nach Schieben direkt beidseitig sprechen, nicht entsperren
   oder Blabber öffnen; danach optional öffnen, erneut sperren, Bluetooth/Ende
   prüfen. Vorhandene Mikrofonfreigabe erforderlich. Noch kein neuer Apple-Build.
+
+Kompaktere Anrufliste und Kontaktaktionen
+
+- Erste Zeile: Anrufername fett, eigenes Konto kleiner/normal in Klammern dahinter.
+  Darunter Eingehend/Ausgehend und Datum yyyy-MM-dd HH:mm in lokaler Zeitzone;
+  Gesprächsdauer sowie abgelehnte/fehlgeschlagene Ausgänge bleiben erhalten.
+- Verpasst nicht mehr als sichtbaren redundanten Text anzeigen; roter Name und
+  rotes Symbol bleiben. VoiceOver nennt weiterhin den verpassten Anruf.
+- Kurzer Tipp behält Audio-/Videoanruf und ergänzt Kontakt hinzufügen/bearbeiten.
+  Menü erst schließen, danach den vorhandenen XMPP-Kontakteditor präsentieren.
+- Langer Druck öffnet direkt den Editor; bei unbekannten Kontakten Konto und JID
+  vorausfüllen, erst Speichern legt den Kontakt an. Immer Konto des Anrufs nutzen,
+  keinen anderen Roster bearbeiten. Namensänderungen aktualisieren die Liste.
+- Auch als VoiceOver-Aktion erreichbar. Kein Apple-Adressbuchzugriff nötig.
+- Quellcode für nächsten Sammelbuild; kein erneuter Apple-Build/TestFlight-Upload.
+  UIKit-Layout, langer Druck und Formularspeicherung im nächsten Gerätetest prüfen.

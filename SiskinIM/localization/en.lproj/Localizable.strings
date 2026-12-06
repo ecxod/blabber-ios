@@ -1552,6 +1552,7 @@
 
 /* Calls and unified Contacts/Bookmarks navigation */
 "Calls" = "Calls";
+"Edit contact" = "Edit contact";
 "Contacts" = "Contacts";
 "Contacts settings" = "Contacts settings";
 "Missed" = "Missed";

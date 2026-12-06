@@ -1,20 +1,16 @@
-Blabber: prepare call audio before answering on the locked screen.
+Blabber: compact call history with contact management.
 
-Configure playAndRecord and voiceChat/videoChat synchronously before fulfilling
-CallKit's start/answer action. Keep activation under CallKit's control and enable
-WebRTC audio only in didActivate. Declare the audio background mode.
+Show a bold caller name and the account in smaller regular type in parentheses.
+Place incoming/outgoing and local yyyy-MM-dd HH:mm on the next line. Keep call
+duration and relevant declined/failed outcomes. Missed calls retain red names and
+icons without repeating a visible missed-call label; VoiceOver still announces it.
 
-The call owns audio routing without requiring its in-app screen. Present that
-screen only while the app is active and unlocked; attach it to an ongoing call
-when opened later. Reuse existing audio/video tracks and routing. Voice defaults
-to the receiver/headset; video prefers the speaker while respecting external audio.
+A short tap offers audio call, video call and Add contact/Edit contact. A long
+press directly opens the existing XMPP contact editor, with the original call's
+account and peer prefilled. Saving adds an unknown contact or edits the existing
+one; it does not create duplicates in another account. Contact-name changes
+refresh the list, and a VoiceOver action provides the same editor access.
 
-New diagnostics record audioConfigured (active/inactive/background) and
-callkitAnswerFulfilled. Existing failures remain visible. Add a background-mode
-regression and prepare a native AVAudioSession configuration check that neither
-activates audio nor requests microphone access.
-
-Source-only release: no new iPhone binary or TestFlight upload. Test the next
-batch build on a locked iPhone: answer and speak in both directions without
-unlocking or opening Blabber, then test app opening, relocking and Bluetooth.
-The preceding normal-call-rejection correction is also ready for that build.
+Source-only release: prepared for the next batch build. No new iPhone binary or
+TestFlight upload. Verify compact layout, large text, light/dark appearance,
+long-press versus tap, and existing/new contact forms in the next device test.

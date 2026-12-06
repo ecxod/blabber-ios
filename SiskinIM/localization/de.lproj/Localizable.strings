@@ -1552,6 +1552,7 @@
 
 /* Calls and unified Contacts/Bookmarks navigation */
 "Calls" = "Anrufe";
+"Edit contact" = "Kontakt bearbeiten";
 "Contacts" = "Kontakte";
 "Contacts settings" = "Kontakteinstellungen";
 "Missed" = "Verpasst";
