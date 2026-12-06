@@ -25,21 +25,48 @@ import Combine
 
 class MainTabBarController: CustomTabBarController, UITabBarControllerDelegate {
     
-    public static let RECENTS_TAB = 0;
-    public static let ROSTER_TAB = 1;
-    public static let BOOKMARKS_TAB = 2;
-    
-    private var cancellables: Set<AnyCancellable> = [];
-    private let profileTab = UIViewController();
-    
+    public static let CALLS_TAB = 0
+    public static let RECENTS_TAB = 1
+    public static let ROSTER_TAB = 2
+    public static let PROFILE_TAB = 3
+
+    private var cancellables: Set<AnyCancellable> = []
+    private let profileTab = UIViewController()
+    private var callsTab: UINavigationController?
+
     override func viewDidLoad() {
-        super.viewDidLoad();
-        
-        profileTab.tabBarItem = UITabBarItem(title: NSLocalizedString("Account", comment: "profile tab"), image: BlabberIconStyle.image(systemName: "person.crop.circle.fill"), tag: 3)
+        super.viewDidLoad()
+        // The storyboard supplies Chats, Contacts and the former Bookmarks tab.
+        guard let original = viewControllers, original.count == 3,
+              let chats = original[0] as? UINavigationController,
+              let rosterNavigation = original[1] as? UINavigationController,
+              let roster = rosterNavigation.viewControllers.first as? RosterViewController,
+              let bookmarkNavigation = original[2] as? UINavigationController,
+              let bookmarks = bookmarkNavigation.viewControllers.first as? BookmarksController else { return }
+        rosterNavigation.setViewControllers([UIViewController()], animated: false)
+        bookmarkNavigation.setViewControllers([UIViewController()], animated: false)
+        let contacts = UINavigationController(rootViewController: ContactsViewController(roster: roster, bookmarks: bookmarks))
+        contacts.tabBarItem = UITabBarItem(title: NSLocalizedString("Contacts", comment: "contacts tab"), image: BlabberIconStyle.image(systemName: "person.2.fill"), tag: Self.ROSTER_TAB)
+        contacts.tabBarItem.accessibilityIdentifier = "contacts-tab"
+        let calls = UINavigationController(rootViewController: CallsViewController())
+        calls.tabBarItem = UITabBarItem(title: NSLocalizedString("Calls", comment: "calls tab"), image: BlabberIconStyle.image(systemName: "phone.fill"), tag: Self.CALLS_TAB)
+        calls.tabBarItem.accessibilityIdentifier = "calls-tab"
+        callsTab = calls
+        profileTab.tabBarItem = UITabBarItem(title: NSLocalizedString("You", comment: "profile tab"), image: BlabberIconStyle.image(systemName: "person.crop.circle.fill"), tag: Self.PROFILE_TAB)
         profileTab.tabBarItem.accessibilityIdentifier = "account-profile-tab"
-        if !(viewControllers ?? []).contains(where: { $0 === profileTab }) { viewControllers = (viewControllers ?? []) + [profileTab] }
-        BlabberIconStyle.configure(profileTab.tabBarItem)
-        self.delegate = self;
+        viewControllers = [calls, chats, contacts, profileTab]
+        selectedViewController = chats
+        viewControllers?.forEach { BlabberIconStyle.configure($0.tabBarItem) }
+        delegate = self
+        NotificationCenter.default.publisher(for: CallHistoryStore.changed).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateCallBadge() }.store(in: &cancellables)
+        AccountManager.accountEventsPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateCallBadge() }.store(in: &cancellables)
+        updateCallBadge()
+    }
+
+    private func updateCallBadge() {
+        let accounts = Set(AccountManager.getAccounts().map { $0.stringValue })
+        let missed = CallHistoryStore.shared.snapshot(accounts: accounts).filter { $0.unread && $0.status == .missed }.count
+        callsTab?.tabBarItem.badgeValue = missed == 0 ? nil : (missed > 99 ? "99+" : String(missed))
     }
 
     func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {

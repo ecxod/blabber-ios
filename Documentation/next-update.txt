@@ -292,3 +292,28 @@ Prüfstand im Code von Build 61:
   die gesendete Nachricht über Carbons/MAM am anderen eigenen Gerät ankommt.
 
 Nur vorgemerkt: deswegen keinen weiteren Apple-Build starten.
+
+Vorbereitet für nächsten Sammelbuild: Anrufliste und Navigation
+
+- Unten genau vier Tabs in dieser Reihenfolge: Anrufe / Chats / Kontakte / Du.
+  Startbildschirm bleibt Chats. Das eigene Profil öffnet weiterhin ein Blatt.
+- Lesezeichen unter Kontakte im Umschalter Alle / Verfügbar / Lesezeichen.
+  Bisherige Raumsuche, Beitrittsaktionen und beide Einstellungszahnräder bleiben
+  im jeweils aktiven Kontakte-/Lesezeichenbereich erreichbar.
+- Anrufverlauf lokal auf diesem iPhone: Konto, Chatpartner, Audio/Video, Richtung,
+  Zeitpunkt, Ergebnis und tatsächlich verbundene Dauer. Alle/Verpasst-Filter,
+  Zahl ungelesener verpasster Anrufe am Tab, Rückruf mit ursprünglichem Konto,
+  einzelne Einträge löschen und abgeschlossene Liste leeren.
+- Keine Verwechslung von verpasst/abgelehnt/auf anderem Gerät behandelt. Nach
+  Neustart unterbrochene Gespräche ohne erfundene Gesprächsdauer anzeigen.
+  Doppelte und verspätete Push-Hinweise überschreiben abgeschlossene Anrufe nicht.
+  Kontolöschung entfernt dessen Verlauf. Nicht lesbare Dateien nicht überschreiben;
+  Speicherfehler in der Liste anzeigen. Keine Anruf-Metadaten an Sentry anhängen.
+- Kontakte-Aktion Audioanruf fordert nur Audio an (bisher fälschlich auch Video).
+- Nutzerwunsch: nur vorbereiten, KEIN Apple-Build/TestFlight-Upload für diese
+  Änderungen. Linux prüft die tatsächliche Foundation-Verlaufslogik; UIKit und
+  Navigation im nächsten Sammelbuild auf iPhone/iPad im Hell-/Dunkelmodus prüfen.
+- Noch kein alter Verlauf rekonstruierbar: bisher gab es keine lokale Anrufliste.
+  VoIP-Anrufe werden ab Nutzung der nächsten App-Version erfasst. Alte klassische
+  Anrufbenachrichtigungen nur beim tatsächlichen Öffnen und als verpasst erkannt
+  übernehmen; nicht pauschal jede zugestellte Benachrichtigung als verpasst zählen.

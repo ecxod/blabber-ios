@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBD340974B8392FDEC13CFA7; };
+		CE85E0611479065C7FDED268 /* CallsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA31E1C6978DC3A4BE39088; };
+		F3200E43052CD632CDA2A302 /* CallHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223E790005C834504A0F135E; };
 		9B6809B7000A47773301CB8F /* TransientSendFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F13FE99EE2DDD0B547B4285; };
 		0CFD4C9C4B4FFB95347B8D4B /* OpenPGPKeyConflictPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E46FAF3377A258AF439A17A; };
 		BDDB6DDD34337E49E4BBB0CC /* CallDiagnosticPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B82475AC8602F71EFA171FA3; };
@@ -391,6 +394,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BBD340974B8392FDEC13CFA7 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
+		CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallsViewController.swift; sourceTree = "<group>"; };
+		223E790005C834504A0F135E /* CallHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallHistoryStore.swift; sourceTree = "<group>"; };
 		8F13FE99EE2DDD0B547B4285 /* TransientSendFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransientSendFailure.swift; sourceTree = "<group>"; };
 		7E46FAF3377A258AF439A17A /* OpenPGPKeyConflictPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPGPKeyConflictPresenter.swift; sourceTree = "<group>"; };
 		B82475AC8602F71EFA171FA3 /* CallDiagnosticPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/CallDiagnosticPolicy.swift; sourceTree = "<group>"; };
@@ -943,6 +949,8 @@
 		FE4071E221E2603400F09B58 /* voip */ = {
 			isa = PBXGroup;
 			children = (
+				CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */,
+				223E790005C834504A0F135E /* CallHistoryStore.swift */,
 				FE4071E321E2605900F09B58 /* VideoCallController.swift */,
 				FEA7BF5A21E50C5800D9E36C /* JingleManager.swift */,
 				FEA7BF5C21E50CAB00D9E36C /* JingleManager_Session.swift */,
@@ -1014,6 +1022,7 @@
 		FE507A071CDB7B3B001A015C /* roster */ = {
 			isa = PBXGroup;
 			children = (
+				BBD340974B8392FDEC13CFA7 /* ContactsViewController.swift */,
 				FE507A081CDB7B3B001A015C /* RosterItemTableViewCell.swift */,
 				FE507A091CDB7B3B001A015C /* RosterViewController.swift */,
 				FE3A45CE1CE49D3300C36264 /* RosterItemEditViewController.swift */,
@@ -1780,6 +1789,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */,
+				CE85E0611479065C7FDED268 /* CallsViewController.swift in Sources */,
+				F3200E43052CD632CDA2A302 /* CallHistoryStore.swift in Sources */,
 				9B6809B7000A47773301CB8F /* TransientSendFailure.swift in Sources */,
 				0CFD4C9C4B4FFB95347B8D4B /* OpenPGPKeyConflictPresenter.swift in Sources */,
 				BDDB6DDD34337E49E4BBB0CC /* CallDiagnosticPolicy.swift in Sources */,

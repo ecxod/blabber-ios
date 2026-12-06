@@ -59,7 +59,7 @@ class NotificationCenterDelegate: NSObject, UNUserNotificationCenterDelegate {
         case .MESSAGE:
             didReceive(messageResponse: response, withCompletionHandler: completionHandler);
         case .CALL:
-            didReceive(call: content, withCompletionHandler: completionHandler);
+            didReceive(call: content, at: response.notification.date, withCompletionHandler: completionHandler);
         case .UNSENT_MESSAGES:
             completionHandler();
         case .UNKNOWN:
@@ -290,7 +290,7 @@ class NotificationCenterDelegate: NSObject, UNUserNotificationCenterDelegate {
         }
     }
     
-    func didReceive(call content: UNNotificationContent, withCompletionHandler completionHandler: @escaping () -> Void) {
+    func didReceive(call content: UNNotificationContent, at date: Date, withCompletionHandler completionHandler: @escaping () -> Void) {
         #if targetEnvironment(simulator)
         #else
         let userInfo = content.userInfo;
@@ -322,6 +322,9 @@ class NotificationCenterDelegate: NSObject, UNUserNotificationCenterDelegate {
             topController()?.present(alert, animated: true, completion: nil);
         } else {
             // call missed...
+            if AccountManager.getAccounts().contains(accountJid) {
+                CallHistoryStore.shared.missed(account: accountJid.stringValue, peer: senderJid.bareJid.stringValue, sessionID: sid, video: sdp.contains("m=video"), at: date)
+            }
             let alert = UIAlertController(title: NSLocalizedString("Missed call", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Missed incoming call from %@", comment: "alert body"), senderName), preferredStyle: .alert);
             alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .default, handler: nil));
             

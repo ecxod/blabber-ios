@@ -316,6 +316,7 @@ class CallManager: NSObject, CXProviderDelegate {
             return;
         }
 
+        if let call = call as? Call, !call.remoteEndRequested { call.diagnostics.record(.userHangup) }
         call.end();
         callEnded(call);
         action.fulfill();
@@ -366,6 +367,7 @@ class CallManager: NSObject, CXProviderDelegate {
     }
     
     func endCall(_ call: CallBase) {
+        if let call = call as? Call { call.remoteEndRequested = !call.diagnostics.userEnded }
         guard activeCallsByUuid[call.uuid] != nil else {
             return;
         }
@@ -391,6 +393,7 @@ class CallManager: NSObject, CXProviderDelegate {
                 completionHandler();
                 return;
             }
+            (call as? Call)?.remoteEndRequested = true
             let endCallAction = CXEndCallAction(call: call.uuid);
             let transaction = CXTransaction(action: endCallAction);
             self.callController.request(transaction) { error in
@@ -407,6 +410,7 @@ class CallManager: NSObject, CXProviderDelegate {
                 completionHandler?();
                 return;
             }
+            (call as? Call)?.remoteEndRequested = true
             let endCallAction = CXEndCallAction(call: call.uuid);
             let transaction = CXTransaction(action: endCallAction);
             self.callController.request(transaction) { error in
@@ -419,6 +423,7 @@ class CallManager: NSObject, CXProviderDelegate {
     func recordSignal(account: BareJID, sid: String, stage: CallDiagnosticTrace.Stage, fromOwnAccount: Bool) {
         DispatchQueue.main.async {
             guard let call = self.activeCalls.first(where: { $0.account == account && $0.sid == sid }) as? Call else { return }
+            if fromOwnAccount && call.direction == .incoming && (stage == .messageAccept || stage == .messageReject) { call.handledElsewhere = true }
             call.diagnostics.record(stage, code: fromOwnAccount ? 1 : 0)
         }
     }
@@ -530,6 +535,9 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     private var localCandidatesReady = false
     private var pendingRemoteCandidates = CallCandidateBuffer<(Jingle.Transport.ICEUDPTransport.Candidate, String)>()
     let diagnostics: CallDiagnosticTrace
+    var remoteEndRequested = false
+    var handledElsewhere = false
+    private var answerRequested = false
     
     private(set) var localVideoSource: RTCVideoSource?;
     private(set) var localVideoTrack: RTCVideoTrack?;
@@ -603,6 +611,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     }
     
     func ringing() {
+        CallHistoryStore.shared.begin(id: uuid, account: account.stringValue, peer: jid.stringValue, sessionID: sid, incoming: direction == .incoming, video: media.contains(.video))
         if direction == .incoming {
             session = JingleManager.instance.session(forCall: self);
         }
@@ -613,6 +622,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     func reset() {
          DispatchQueue.main.async {
              guard self.state != .ended else { return }
+             CallHistoryStore.shared.finish(account: self.account.stringValue, peer: self.jid.stringValue, sessionID: self.sid, locallyEnded: self.diagnostics.userEnded, answered: self.answerRequested, elsewhere: self.handledElsewhere)
              self.diagnostics.record(.ended)
              if !self.diagnostics.hasConnected && !self.diagnostics.userEnded { CallDiagnostics.report(.endedBeforeConnected, trace: self.diagnostics) }
              CallDiagnostics.report(.callEnded, trace: self.diagnostics)
@@ -925,6 +935,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     }
 
     func accept(offerMedia media: [Media]) {
+        answerRequested = true
         guard let session = self.session else {
             reset();
             return;
@@ -1130,6 +1141,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
             }
         }
         if state == .connected {
+            CallHistoryStore.shared.connected(account: account.stringValue, peer: jid.stringValue, sessionID: sid)
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
                 guard let self = self, self.state == .connected else { return }
                 self.reportConnectionSnapshot()

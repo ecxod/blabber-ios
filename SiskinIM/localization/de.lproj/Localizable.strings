@@ -1547,3 +1547,22 @@
 "Verbose mode" = "Ausführliche Diagnose";
 
 "TestFlight records detailed call stages by default. Our server can change this per account. Turning diagnostics off here always takes priority." = "TestFlight zeichnet standardmäßig ausführliche Anrufphasen auf. Unser Server kann dies pro Konto ändern. Wenn du die Diagnose hier ausschaltest, hat das immer Vorrang.";
+
+/* Calls and unified Contacts/Bookmarks navigation */
+"Calls" = "Anrufe";
+"Contacts" = "Kontakte";
+"Contacts settings" = "Kontakteinstellungen";
+"Missed" = "Verpasst";
+"No missed calls" = "Keine verpassten Anrufe";
+"No calls yet" = "Noch keine Anrufe";
+"Incoming" = "Eingehend";
+"Outgoing" = "Ausgehend";
+"In progress" = "Läuft";
+"Connected" = "Verbunden";
+"Declined" = "Abgelehnt";
+"Cancelled" = "Abgebrochen";
+"Interrupted" = "Unterbrochen";
+"Handled on another device" = "Auf einem anderen Gerät angenommen oder abgelehnt";
+"Clear call history" = "Anrufliste löschen";
+"Delete completed call entries from this iPhone?" = "Abgeschlossene Anrufeinträge von diesem iPhone löschen?";
+"Call history could not be saved on this iPhone." = "Die Anrufliste konnte auf diesem iPhone nicht gespeichert werden.";

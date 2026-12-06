@@ -1547,3 +1547,22 @@
 "Verbose mode" = "Verbose mode";
 
 "TestFlight records detailed call stages by default. Our server can change this per account. Turning diagnostics off here always takes priority." = "TestFlight records detailed call stages by default. Our server can change this per account. Turning diagnostics off here always takes priority.";
+
+/* Calls and unified Contacts/Bookmarks navigation */
+"Calls" = "Calls";
+"Contacts" = "Contacts";
+"Contacts settings" = "Contacts settings";
+"Missed" = "Missed";
+"No missed calls" = "No missed calls";
+"No calls yet" = "No calls yet";
+"Incoming" = "Incoming";
+"Outgoing" = "Outgoing";
+"In progress" = "In progress";
+"Connected" = "Connected";
+"Declined" = "Declined";
+"Cancelled" = "Cancelled";
+"Interrupted" = "Interrupted";
+"Handled on another device" = "Handled on another device";
+"Clear call history" = "Clear call history";
+"Delete completed call entries from this iPhone?" = "Delete completed call entries from this iPhone?";
+"Call history could not be saved on this iPhone." = "Call history could not be saved on this iPhone.";

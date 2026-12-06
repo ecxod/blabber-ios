@@ -179,7 +179,7 @@ class RosterViewController: AbstractRosterViewController, UIGestureRecognizerDel
                 VideoCallController.call(jid: item.jid, from: item.account, media: [.audio, .video], sender: self);
             }));
             items.append(UIAction(title: NSLocalizedString("Audio call", comment: "action label"), image: BlabberIconStyle.image(systemName: "phone"), handler: { (action) in
-                VideoCallController.call(jid: item.jid, from: item.account, media: [.audio, .video], sender: self);
+                VideoCallController.call(jid: item.jid, from: item.account, media: [.audio], sender: self);
             }));
         }
         items.append(contentsOf: [

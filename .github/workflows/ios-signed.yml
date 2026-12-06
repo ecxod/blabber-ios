@@ -58,6 +58,13 @@ jobs:
                   for line in file.read_text(errors='replace').splitlines()[-24:]:
                       print('::error::' + line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
           PYLOG
+      - name: Test local call history without starting a Mac
+        run: |
+          swiftc -swift-version 5 SiskinIM/voip/CallHistoryStore.swift Tests/CallHistoryTests.swift -o "$RUNNER_TEMP/call-history-tests"
+          "$RUNNER_TEMP/call-history-tests"
+      - name: Parse navigation and call integration sources
+        run: |
+          swiftc -frontend -parse -swift-version 5 SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift
       - name: Test Xcode source path validation
         run: python -m unittest discover -s Tests/project -v
       - name: Test OpenPGP recovery against colliding unrelated history
