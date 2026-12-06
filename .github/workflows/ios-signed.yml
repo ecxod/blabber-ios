@@ -28,9 +28,33 @@ jobs:
       - name: Test OpenPGP authentication, backups and GnuPG interoperability
         working-directory: Native/OpenPGP
         run: |
-          go mod verify
-          go test ./...
-          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+          set -o pipefail
+          { go mod verify && go test ./...; } 2>&1 | tee "$RUNNER_TEMP/openpgp-tests.log"
+      - name: Check OpenPGP dependencies for published vulnerabilities
+        working-directory: Native/OpenPGP
+        run: |
+          set -o pipefail
+          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./... 2>&1 | tee "$RUNNER_TEMP/openpgp-vulnerabilities.log"
+      - name: Save OpenPGP backend diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: openpgp-backend-logs
+          path: |
+            ${{ runner.temp }}/openpgp-tests.log
+            ${{ runner.temp }}/openpgp-vulnerabilities.log
+      - name: Expose failed OpenPGP check output
+        if: failure()
+        run: |
+          python3 - <<'PYLOG'
+          import os
+          from pathlib import Path
+          for name in ['openpgp-tests.log', 'openpgp-vulnerabilities.log']:
+              file = Path(os.environ['RUNNER_TEMP'], name)
+              if file.exists():
+                  for line in file.read_text(errors='replace').splitlines()[-24:]:
+                      print('::error::' + line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PYLOG
       - name: Test OpenPGP recovery against colliding unrelated history
         run: python -m unittest discover -s Tests/openpgp -v
       - name: Test complete directory snapshots and preservation on upstream errors
