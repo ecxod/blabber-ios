@@ -17,6 +17,7 @@ struct LocalContactOverridesTests {
         try store.setEnabled(true);
         precondition(store.link(account: first.account, jid: first.jid) == first);
         precondition(store.link(account: other.account, jid: first.jid) == other, "Same JID must remain account-scoped");
+        precondition(store.keySearchAddresses(account: first.account, jid: first.jid).first == first.jid, "The XMPP JID must precede email aliases in a bounded search")
         precondition(Set(store.keySearchAddresses(account: first.account, jid: first.jid)) == Set([first.jid, "email@example.net"]), "Search the JID and explicitly linked email")
         precondition(store.keySearchAddresses(account: other.account, jid: first.jid) == [first.jid], "A linked email must not leak into another account's lookup")
         let reopened = LocalContactOverrides(file: file);

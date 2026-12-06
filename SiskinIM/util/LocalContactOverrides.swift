@@ -46,7 +46,9 @@ final class LocalContactOverrides {
     }
     func keySearchAddresses(account: String, jid: String) -> [String] {
         let emails = link(account: account, jid: jid)?.emails ?? []
-        return Array(Set(([jid] + emails).filter(Self.validAddress))).sorted()
+        // The bounded search must always include the actual XMPP identity.
+        let aliases = Set(emails.filter(Self.validAddress)).subtracting([jid]).sorted()
+        return (Self.validAddress(jid) ? [jid] : []) + aliases
     }
     func setEnabled(_ value: Bool) throws { try update { $0.enabled = value } }
     func setLink(_ link: Link) throws {

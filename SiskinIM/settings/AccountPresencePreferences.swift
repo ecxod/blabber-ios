@@ -4,7 +4,7 @@ import Martin
 /// Per-account presence overrides. The existing active flag controls offline.
 enum AccountPresencePreferences {
     static let changed = Notification.Name("BlabberAccountPresenceChanged")
-    enum Availability: String, CaseIterable {
+    enum Availability: String, Codable, CaseIterable {
         case appDefault, online, chat, away, xa, dnd, offline
         var title: String {
             switch self {

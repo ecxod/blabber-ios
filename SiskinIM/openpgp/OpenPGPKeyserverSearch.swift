@@ -50,6 +50,8 @@ final class OpenPGPKeyserverSearch {
         guard isActive(), Date() >= cooldown, Self.enabled else { completion(); return }
         var url = URLComponents(string: "https://keyserver.ubuntu.com/pks/lookup")!
         url.queryItems = [URLQueryItem(name: "op", value: "index"), URLQueryItem(name: "options", value: "mr"), URLQueryItem(name: "search", value: address)]
+        // HKP endpoints decode form-style query strings: preserve literal '+'.
+        url.percentEncodedQuery = url.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         download(url.url!) { data in
             guard isActive(), let data = data, let index = String(data: data, encoding: .utf8) else { completion(); return }
             let fingerprints = OpenPGPKeyserverIndex.fingerprints(index, address: address)
@@ -57,6 +59,7 @@ final class OpenPGPKeyserverSearch {
                 guard isActive(), index < fingerprints.count, Self.enabled, Date() >= self.cooldown else { completion(); return }
                 var url = URLComponents(string: "https://keyserver.ubuntu.com/pks/lookup")!
                 url.queryItems = [URLQueryItem(name: "op", value: "get"), URLQueryItem(name: "options", value: "mr"), URLQueryItem(name: "search", value: "0x" + fingerprints[index])]
+                url.percentEncodedQuery = url.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
                 self.download(url.url!) { data in
                     if isActive(), let data = data { _ = self.propose(data, account: account, jid: jid, address: address, fingerprint: fingerprints[index]) }
                     fetch(index + 1)

@@ -14,6 +14,9 @@ the XMPP.de infrastructure.
 - Calls: ICE services advertised by our server on `xmpp.de` or its subdomains;
   no public STUN fallback.
 - Automatic web link previews are disabled.
+- Optional public OpenPGP key lookup uses `keys.openpgp.org` and
+  `keyserver.ubuntu.com`. It searches the peer's JID and explicitly linked contact
+  email addresses; it never uploads the address book. Disable it in Chat settings.
 
 Apple APNs remains the delivery service for iOS notifications. XMPP federation
 and WebRTC peer connections are not disabled by these app-side restrictions.
@@ -55,4 +58,13 @@ Siskin IM is developed by Tigase, Inc. This repository contains an independent
 deployment-specific fork. Upstream copyright notices are retained.
 
 Copyright (c) 2004 Tigase, Inc. Licensed under GPL version 3;
-see [COPYING](COPYING).
+see [COPYING](COPYING). GitHub recognizes this file as the repository license.
+
+The XMPP.de server restriction above describes the official build's configuration.
+It is not an additional license condition: recipients retain the GPL rights to
+modify and redistribute the code, including its server configuration. We do not
+replace the inherited GPL with a server-restricted custom license.
+
+Bundled artwork and dependencies retain their respective licenses; see
+[Blabber artwork](Artwork/Blabber/LICENSE),
+[OpenPGP notices](SiskinIM/openpgp/OpenPGP-Licenses.txt), and the dependency sources.
