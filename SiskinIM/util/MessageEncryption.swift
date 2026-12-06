@@ -27,6 +27,7 @@ public enum MessageEncryption: Int {
     case decryptionFailed = 2
     case notForThisDevice = 3
     case openpgp = 4
+    case openpgpLegacy = 5
     
 }
     

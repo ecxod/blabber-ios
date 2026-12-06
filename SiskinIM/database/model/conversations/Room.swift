@@ -271,8 +271,8 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         let message = self.createMessage(text: text);
         message.lastMessageCorrectionId = correctedMessageOriginId;
         
-        if encryption == .openpgp {
-            sendOpenPGP(message: message, text: text, correction: correctedMessageOriginId, attachment: nil, original: nil, completion: nil);
+        if encryption == .openpgp || encryption == .openpgpLegacy {
+            sendOpenPGP(message: message, text: text, correction: correctedMessageOriginId, attachment: nil, original: nil, completion: nil, legacy: encryption == .openpgpLegacy);
             return;
         };
         if encryption == .omemo {
@@ -324,7 +324,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         switch encryption {
         case .none:
             completionHandler(.success((originalURL, false, nil)));
-        case .omemo, .openpgp:
+        case .omemo, .openpgp, .openpgpLegacy:
             guard features.contains(.omemo), let omemoModule: OMEMOModule = self.context?.module(.omemo), let data = try? Data(contentsOf: originalURL) else {
                 completionHandler(.failure(.unknownError));
                 return;
@@ -361,9 +361,9 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         let encryption = appendix.preparedEncryption ?? self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
         
         let message = self.createMessage(text: uploadedUrl);
-        if encryption == .openpgp {
+        if encryption == .openpgp || encryption == .openpgpLegacy {
             message.oob = uploadedUrl;
-            sendOpenPGP(message: message, text: uploadedUrl, correction: nil, attachment: appendix, original: originalUrl, completion: completionHandler);
+            sendOpenPGP(message: message, text: uploadedUrl, correction: nil, attachment: appendix, original: originalUrl, completion: completionHandler, legacy: encryption == .openpgpLegacy);
             return;
         };
         if encryption == .omemo {
@@ -426,7 +426,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         openPGPFailure(OpenPGPCrypto.Failure(explanation), title: "OMEMO")
     }
 
-    private func sendOpenPGP(message: Message, text: String, correction: String?, attachment: ChatAttachmentAppendix?, original: URL?, completion: (() -> Void)?) {
+    private func sendOpenPGP(message: Message, text: String, correction: String?, attachment: ChatAttachmentAppendix?, original: URL?, completion: (() -> Void)?, legacy: Bool = false) {
         guard features.contains(.openpgp), let client = context as? XMPPClient, client.isConnected, state == .joined else {
             openPGPFailure(OpenPGPCrypto.Failure("OpenPGP requires a private, non-anonymous room and a complete member list."));
             completion?(); return;
@@ -436,7 +436,11 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
                 if case .failure(let error) = membership { self.openPGPFailure(error) };
                 completion?(); return;
             };
-            OpenPGPService.shared.encrypt(message: message, client: client, recipients: members) { result in
+            let encrypt: (@escaping (Result<Message, Error>) -> Void) -> Void = { callback in
+                if legacy { OpenPGPLegacyService.shared.encrypt(message: message, client: client, recipients: members, completion: callback) }
+                else { OpenPGPService.shared.encrypt(message: message, client: client, recipients: members, completion: callback) }
+            }
+            encrypt { result in
             switch result {
             case .failure(let error): self.openPGPFailure(error); completion?();
             case .success(let sealed):
@@ -444,7 +448,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
                     switch result {
                     case .failure(let error): self.openPGPFailure(error);
                     case .success:
-                        let encryption = ConversationEntryEncryption.decrypted(fingerprint: "ox:" + (OpenPGPKeyStore.shared.active(account: self.account.stringValue) ?? ""));
+                        let encryption = ConversationEntryEncryption.decrypted(fingerprint: (legacy ? "pgp27:" : "ox:") + (OpenPGPKeyStore.shared.active(account: self.account.stringValue) ?? ""));
                         if let correction = correction {
                             DBChatHistoryStore.instance.correctMessage(for: self, stanzaId: correction, sender: .occupant(nickname: self.nickname, jid: nil), data: text, correctionStanzaId: sealed.id ?? UUID().uuidString, correctionTimestamp: Date(), newState: .outgoing(.sent));
                         } else {

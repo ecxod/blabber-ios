@@ -193,6 +193,15 @@ class DBChatHistoryStore {
         if conversation is Room {
             MucPrivateMessageRouting.normalizeMarker(message, room: conversation.jid, account: conversation.account)
         }
+        if message.findChild(name: "x", xmlns: OpenPGPLegacyService.namespace) != nil {
+            if message.id == nil && message.originId == nil { message.id = UUID().uuidString }
+            // Legacy authenticates the body only. Outer OOB/corrections and
+            // retractions cannot control an encrypted body or alter old rows.
+            message.element.removeChildren {
+                !["origin-id", "stanza-id", "delay"].contains($0.name) &&
+                    !($0.name == "x" && [OpenPGPLegacyService.namespace, "http://jabber.org/protocol/muc#user"].contains($0.xmlns ?? ""))
+            }
+        }
         if message.findChild(name: "openpgp", xmlns: OpenPGPService.namespace) != nil {
             if message.id == nil && message.originId == nil { message.id = UUID().uuidString };
             // No unsigned outer body/OOB/retraction/marker may take precedence
@@ -1070,7 +1079,7 @@ class DBChatHistoryStore {
             return .decryptionFailed(errorCode: code);
         case .notForThisDevice:
             return .notForThisDevice;
-        case .decrypted, .openpgp:
+        case .decrypted, .openpgp, .openpgpLegacy:
             return .decrypted(fingerprint: cursor[fingerprintKey]);
         }
     }

@@ -7,7 +7,7 @@ final class MessageReactionsViewController: UITableViewController {
     private var reactors: [MessageReactionStore.Reactor] = []
     private var sending = false
     private var own: [String] { reactors.first(where: { $0.mine })?.emojis ?? [] }
-    private static let custom = "＋"
+    private lazy var strip = MessageReactionStrip(emojis: MessageReaction.suggestions)
 
     init(item: ConversationEntry) {
         self.item = item
@@ -36,6 +36,9 @@ final class MessageReactionsViewController: UITableViewController {
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 56
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(done))
+        strip.onEmoji = { [weak self] in self?.toggle($0) }
+        strip.more.addTarget(self, action: #selector(chooseCustom), for: .touchUpInside)
+        tableView.tableHeaderView = strip
         reload()
         NotificationCenter.default.addObserver(self, selector: #selector(changed(_:)), name: MessageReactionStore.changed, object: nil)
     }
@@ -47,14 +50,23 @@ final class MessageReactionsViewController: UITableViewController {
         reload()
         if let message = note.userInfo?["error"] as? String { showError(message) }
     }
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let height = max(64, UIFont.preferredFont(forTextStyle: .title2).lineHeight + 32)
+        if strip.frame.width != tableView.bounds.width || strip.frame.height != height {
+            strip.frame = CGRect(x: 0, y: 0, width: tableView.bounds.width, height: height)
+            tableView.tableHeaderView = strip
+        }
+    }
     private func reload() {
         reactors = MessageReactionStore.shared.reactors(for: item)
+        strip.update(selected: own, enabled: !sending)
         tableView.reloadData()
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int { 2 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        section == 0 ? MessageReaction.suggestions.count + 2 : reactors.filter { !$0.emojis.isEmpty }.count
+        section == 0 ? 2 : reactors.filter { !$0.emojis.isEmpty }.count
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         section == 0 ? NSLocalizedString("Your reactions", comment: "reaction picker") : NSLocalizedString("Who reacted", comment: "reaction authors")
@@ -72,18 +84,8 @@ final class MessageReactionsViewController: UITableViewController {
         cell.detailTextLabel?.numberOfLines = 0
         cell.contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: 52).isActive = true
         if path.section == 0 {
-            let count = MessageReaction.suggestions.count
-            if path.row < count {
-                let emoji = MessageReaction.suggestions[path.row]
-                cell.textLabel?.text = emoji
-                cell.textLabel?.font = .systemFont(ofSize: 28)
-                cell.accessoryType = own.contains(emoji) ? .checkmark : .none
-                cell.accessibilityLabel = emoji
-                if own.contains(emoji) { cell.accessibilityTraits.insert(.selected) }
-            } else {
-                cell.textLabel?.text = path.row == count ? NSLocalizedString("Choose another emoji…", comment: "reaction custom picker") : NSLocalizedString("Remove my reactions", comment: "reaction removal")
-                cell.textLabel?.textColor = path.row == count ? .label : .systemRed
-            }
+            cell.textLabel?.text = path.row == 0 ? NSLocalizedString("Choose another emoji…", comment: "reaction custom picker") : NSLocalizedString("Remove my reactions", comment: "reaction removal")
+            cell.textLabel?.textColor = path.row == 0 ? .label : .systemRed
             cell.isUserInteractionEnabled = !sending
             cell.contentView.alpha = sending ? 0.5 : 1
         } else {
@@ -98,9 +100,10 @@ final class MessageReactionsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt path: IndexPath) {
         tableView.deselectRow(at: path, animated: true)
         guard path.section == 0, !sending else { return }
-        let count = MessageReaction.suggestions.count
-        if path.row < count { toggle(MessageReaction.suggestions[path.row]) }
-        else if path.row == count {
+        if path.row == 0 { chooseCustom() } else { send([]) }
+    }
+    @objc private func chooseCustom() {
+        guard !sending else { return }
             let alert = UIAlertController(title: NSLocalizedString("Choose an emoji", comment: "reaction custom picker"), message: nil, preferredStyle: .alert)
             alert.addTextField { field in
                 field.placeholder = "🙂"
@@ -116,7 +119,6 @@ final class MessageReactionsViewController: UITableViewController {
                 self?.toggle(value)
             })
             present(alert, animated: true)
-        } else { send([]) }
     }
     private func toggle(_ emoji: String) {
         var values = own
@@ -126,6 +128,7 @@ final class MessageReactionsViewController: UITableViewController {
     }
     private func send(_ emojis: [String]) {
         sending = true
+        strip.update(selected: own, enabled: false)
         tableView.reloadData()
         MessageReactionStore.shared.send(emojis: emojis, for: item) { [weak self] result in
             DispatchQueue.main.async {
@@ -141,4 +144,60 @@ final class MessageReactionsViewController: UITableViewController {
         alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
         present(alert, animated: true)
     }
+}
+
+/// Public UIKit popover APIs keep the quick picker floating on iPhone/iPad.
+final class MessageReactionPopover: UIViewController, UIPopoverPresentationControllerDelegate {
+    private let item: ConversationEntry
+    private let strip = MessageReactionStrip(emojis: MessageReaction.suggestions)
+    private weak var host: UIViewController?
+    private var sending = false
+    var messageActions: UIMenu?
+    init(item: ConversationEntry, host: UIViewController) {
+        self.item = item; self.host = host
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .popover
+        preferredContentSize = CGSize(width: min(420, host.view.bounds.width - 24), height: max(64, UIFont.preferredFont(forTextStyle: .title2).lineHeight + 32))
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    override func loadView() { view = strip; view.backgroundColor = .secondarySystemGroupedBackground }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let own = MessageReactionStore.shared.reactors(for: item).first { $0.mine }?.emojis ?? []
+        strip.update(selected: own)
+        strip.onEmoji = { [weak self] emoji in self?.toggle(emoji) }
+        if #available(iOS 14.0, *) {
+            var children: [UIMenuElement] = [UIAction(title: NSLocalizedString("Choose another emoji…", comment: "reaction picker"), image: UIImage(systemName: "face.smiling")) { [weak self] _ in self?.details() }]
+            if let menu = messageActions { children.append(contentsOf: menu.children) }
+            strip.more.menu = UIMenu(title: "", children: children)
+            strip.more.showsMenuAsPrimaryAction = true
+        } else { strip.more.addTarget(self, action: #selector(details), for: .touchUpInside) }
+    }
+    @objc private func details() {
+        guard let host = host else { return }
+        dismiss(animated: true) { MessageReactionsViewController.show(item: self.item, from: host) }
+    }
+    private func toggle(_ emoji: String) {
+        guard !sending else { return }
+        sending = true
+        var own = MessageReactionStore.shared.reactors(for: item).first { $0.mine }?.emojis ?? []
+        if own.contains(emoji) { own.removeAll { $0 == emoji } } else { own.append(emoji) }
+        strip.update(selected: own, enabled: false)
+        MessageReactionStore.shared.send(emojis: own, for: item) { [weak self] result in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.sending = false
+                if case .failure(let error) = result {
+                    let host = self.host
+                    self.dismiss(animated: true) {
+                        guard let host = host, host.presentedViewController == nil else { return }
+                        let alert = UIAlertController(title: NSLocalizedString("Reaction could not be sent", comment: "reaction error"), message: error.localizedDescription, preferredStyle: .alert)
+                        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+                        host.present(alert, animated: true)
+                    }
+                } else { self.dismiss(animated: true) }
+            }
+        }
+    }
+    func adaptivePresentationStyle(for controller: UIPresentationController) -> UIModalPresentationStyle { .none }
 }

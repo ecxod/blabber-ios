@@ -45,6 +45,9 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         openPGPCheck = UUID();
         checkingOpenPGPSend = false;
         sendMessageButton?.isEnabled = true;
+        if [.openpgp, .openpgpLegacy].contains(selectedEncryption), let client = chat.context as? XMPPClient, client.isConnected {
+            OpenPGPLegacyService.shared.prepare(client: client, jid: chat.jid)
+        }
     }
     
     override func conversationTableViewDelegate() -> UITableViewDelegate? {
@@ -96,6 +99,9 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         super.viewWillAppear(animated);
         
         installChatActionMenu()
+        if [.openpgp, .openpgpLegacy].contains(selectedEncryption), let client = chat.context as? XMPPClient, client.isConnected {
+            OpenPGPLegacyService.shared.prepare(client: client, jid: chat.jid)
+        }
 
         conversation.context?.$state.map({ $0 == .connected() }).receive(on: DispatchQueue.main).assign(to: \.connected, on: self.titleView).store(in: &cancellables);
         conversation.displayNamePublisher.map({ $0 }).assign(to: \.name, on: self.titleView).store(in: &cancellables);
@@ -190,6 +196,9 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
             return;
         }
         guard !checkingOpenPGPSend else { return };
+        if selectedEncryption == .openpgpLegacy && correctedMessageOriginId != nil {
+            showComposerNotice(NSLocalizedString("Classic OpenPGP does not support authenticated message corrections.", comment: "legacy correction")); return
+        }
         let correction = correctedMessageOriginId;
         if selectedEncryption == .openpgp, let client = chat.context as? XMPPClient, client.isConnected {
             let check = UUID(); openPGPCheck = check;
@@ -328,7 +337,7 @@ class ChatTitleView: BaseConversationTitleView {
                 }
             } else {
                 switch encryption {
-                case .omemo, .openpgp:
+                case .omemo, .openpgp, .openpgpLegacy:
                     self.statusView.text = "\u{1F512} \u{26A0} \(NSLocalizedString("Not connected", comment: "channel status label"))!";
                 case .none:
                     self.statusView.text = "\u{26A0} \(NSLocalizedString("Not connected", comment: "channel status label"))!";

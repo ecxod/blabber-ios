@@ -8,16 +8,21 @@ struct LocalContactOverridesTests {
         let file = directory.appendingPathComponent("links.json");
         let store = LocalContactOverrides(file: file);
         precondition(!store.enabled && store.links.isEmpty, "Address book use must be opt-in");
-        let first = LocalContactOverrides.Link(account: "one@xmpp.de", jid: "friend@example.org", name: "Local name", photo: Data([1, 2, 3]));
+        let first = LocalContactOverrides.Link(account: "one@xmpp.de", jid: "friend@example.org", name: "Local name", photo: Data([1, 2, 3]), emails: ["email@example.net"], xmppAddresses: ["different@example.org"]);
         let other = LocalContactOverrides.Link(account: "two@xmpp.de", jid: first.jid, name: "Other account", photo: nil);
         try store.setLink(first);
         try store.setLink(other);
         precondition(store.link(account: first.account, jid: first.jid) == nil, "Disabled snapshots must not leak into display");
+        precondition(store.keySearchAddresses(account: first.account, jid: first.jid) == [first.jid], "Disabled address-book links must never be searched")
         try store.setEnabled(true);
         precondition(store.link(account: first.account, jid: first.jid) == first);
         precondition(store.link(account: other.account, jid: first.jid) == other, "Same JID must remain account-scoped");
+        precondition(Set(store.keySearchAddresses(account: first.account, jid: first.jid)) == Set([first.jid, "email@example.net"]), "Search the JID and explicitly linked email")
+        precondition(store.keySearchAddresses(account: other.account, jid: first.jid) == [first.jid], "A linked email must not leak into another account's lookup")
         let reopened = LocalContactOverrides(file: file);
         precondition(reopened.enabled && reopened.links.count == 2);
+        precondition(reopened.link(account: first.account, jid: first.jid)?.emails == first.emails, "Linked addresses must survive restart")
+        precondition(!LocalContactOverrides.validAddress("mail@example.net/extra") && !LocalContactOverrides.validAddress("mail @example.net"), "Reject resources and malformed search addresses")
         precondition(reopened.link(account: first.account, jid: first.jid)?.photo == first.photo);
         try store.setEnabled(false);
         precondition(store.link(account: first.account, jid: first.jid) == nil);

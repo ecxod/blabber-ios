@@ -170,7 +170,8 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
             let kind = active ? "Active private key" : (privateKey ? "Private key on this iPhone" : "Public key only");
             cell.detailTextLabel?.text = [NSLocalizedString(kind, comment: ""),
                 NSLocalizedString(key.isVerified ? "Verified" : (key.trusted ? "Accepted automatically" : "Not verified"), comment: ""),
-                key.advertised ? nil : NSLocalizedString("Archive key", comment: ""),
+                key.serverProposal == true ? NSLocalizedString("Found on a public keyserver · confirm assignment", comment: "key source") : (key.advertised ? nil : NSLocalizedString("Archive key", comment: "")),
+                key.legacyOnly == true ? NSLocalizedString("Classic OpenPGP only", comment: "key format") : nil,
                 key.canEncrypt ? nil : NSLocalizedString("Cannot encrypt new messages", comment: "")].compactMap { $0 }.joined(separator: " · ");
             cell.accessoryType = key.isVerified ? .checkmark : .none;
         } else {
@@ -233,6 +234,12 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     }
     private func selectKey(_ key: OpenPGPKeyStore.PublicKey) {
         let alert = UIAlertController(title: NSLocalizedString("OpenPGP fingerprint", comment: ""), message: key.jid + "\n\n" + key.fingerprint, preferredStyle: .alert);
+        if key.serverProposal == true {
+            alert.addAction(UIAlertAction(title: NSLocalizedString("Use this key for this contact", comment: "confirm key binding"), style: .default) { _ in
+                do { try self.store.acceptSuggestion(account: key.account, jid: key.jid, fingerprint: key.fingerprint); OpenPGPArchiveStore.shared.retry(account: key.account) }
+                catch { self.show(error) }
+            })
+        }
         alert.addAction(UIAlertAction(title: NSLocalizedString("Copy fingerprint", comment: ""), style: .default) { _ in UIPasteboard.general.string = key.fingerprint });
         alert.addAction(UIAlertAction(title: NSLocalizedString(key.isVerified ? "Remove verification" : "I have verified this fingerprint", comment: ""), style: .default) { _ in
             do { try self.store.setVerification(account: key.account, jid: key.jid, fingerprint: key.fingerprint, value: !key.isVerified); OpenPGPArchiveStore.shared.retry(account: key.account) } catch { self.show(error) };
@@ -300,8 +307,15 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     private func fetch() {
         guard let account = account, let client = XmppService.instance.getClient(for: account), client.isConnected else { show(OpenPGPCrypto.Failure("Connect this account first.")); return };
         busy = true; reload();
-        OpenPGPService.shared.fetch(client: client, jid: contact ?? account) { result in
-            DispatchQueue.main.async { self.busy = false; self.reload(); if case .failure(let error) = result { self.show(error) } };
+        let owner = contact ?? account
+        OpenPGPService.shared.fetch(client: client, jid: owner) { result in
+            if owner != account {
+                OpenPGPKeyserverSearch.shared.search(account: account.stringValue, jid: owner.stringValue, force: true) {
+                    DispatchQueue.main.async { self.busy = false; self.reload() }
+                }
+            } else {
+                DispatchQueue.main.async { self.busy = false; self.reload(); if case .failure(let error) = result { self.show(error) } }
+            }
         };
     }
     private func publish() {
@@ -341,8 +355,8 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                         let result = try OpenPGPCrypto.execute(.init(operation: "restore", account: account.stringValue, password: password, data: data));
                         for key in result.secretKeys ?? [] { try self.store.addSecret(OpenPGPCrypto.execute(.init(operation: "importSecret", account: account.stringValue, key: key)), account: account.stringValue) };
                         for key in result.publicKeys ?? [] {
-                            let inspected = try OpenPGPCrypto.execute(.init(operation: "inspect", account: key.jid, key: key.data));
-                            try self.store.importPublic(inspected, account: account.stringValue, jid: key.jid, manuallyImported: key.manuallyImported ?? false);
+                            let inspected = try OpenPGPCrypto.execute(.init(operation: key.legacyOnly == true ? "inspectLegacy" : "inspect", account: key.jid, key: key.data));
+                            try self.store.importPublic(inspected, account: account.stringValue, jid: key.jid, manuallyImported: key.manuallyImported ?? false, legacyOnly: key.legacyOnly == true);
                             // Old backups contained confirmed keys only. New
                             // backups distinguish automatic acceptance from a
                             // personal comparison, including explicit false.
@@ -362,14 +376,15 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         busy = true; reload();
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                let result = try OpenPGPCrypto.execute(.init(operation: "inspect", account: jid.stringValue, key: data));
+                let ox = try? OpenPGPCrypto.execute(.init(operation: "inspect", account: jid.stringValue, key: data))
+                let result = try ox ?? OpenPGPCrypto.execute(.init(operation: "inspectLegacy", key: data));
                 guard let fingerprint = result.fingerprint else { throw OpenPGPCrypto.Failure("Invalid public key") };
                 DispatchQueue.main.async {
                     self.busy = false; self.reload();
                     let message = [jid.stringValue, fingerprint, NSLocalizedString("Import this public key? You can optionally compare its fingerprint. No private key is imported.", comment: "")].joined(separator: "\n\n");
                     self.confirm(message) {
                         self.work({
-                            try self.store.importPublic(result, account: account.stringValue, jid: jid.stringValue);
+                            try self.store.importPublic(result, account: account.stringValue, jid: jid.stringValue, legacyOnly: ox == nil);
                             OpenPGPArchiveStore.shared.retry(account: account.stringValue); return nil;
                         }, onSuccess: {
                             if result.canEncrypt { self.onPublicImport?() };

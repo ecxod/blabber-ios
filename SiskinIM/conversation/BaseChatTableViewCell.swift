@@ -59,7 +59,8 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
     private var bubbleTop: NSLayoutConstraint!
     private var bubbleBottom: NSLayoutConstraint!
     private var reactionItem: ConversationEntry?
-    private var reactionButton: UIButton?
+    private var reactionButton: MessageReactionBadge?
+    private var hasReactions = false
     private var reactionHeight: NSLayoutConstraint?
     var reactionHost: UIViewController? {
         var responder: UIResponder? = self
@@ -78,7 +79,7 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         let changed = continuesOlder != older || continuesNewer != newer
         continuesOlder = older; continuesNewer = newer
         bubbleTop?.constant = older ? 0 : 4
-        bubbleBottom?.constant = newer ? 0 : -4
+        bubbleBottom?.constant = hasReactions ? 16 : (newer ? 0 : -4)
         messageBubble?.layer.maskedCorners = MessageBubbleGrouping.exposedCorners(older: older, newer: newer)
         metadataFooter?.isHidden = newer
         setNeedsLayout()
@@ -213,21 +214,17 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         bubbleLeft = bubble.leftAnchor.constraint(equalTo: contentView.leftAnchor, constant: 8);
         bubbleRight = bubble.rightAnchor.constraint(equalTo: contentView.rightAnchor, constant: -8);
         bubbleTop = bubble.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4)
-        let reactions = UIButton(type: .system)
+        let reactions = MessageReactionBadge()
         reactions.translatesAutoresizingMaskIntoConstraints = false
-        reactions.titleLabel?.font = .preferredFont(forTextStyle: .body)
-        reactions.titleLabel?.adjustsFontForContentSizeCategory = true
-        reactions.setTitleColor(.label, for: .normal)
-        reactions.backgroundColor = .secondarySystemGroupedBackground
-        reactions.layer.cornerRadius = 12
         reactions.accessibilityIdentifier = "message-reactions"
         reactions.addTarget(self, action: #selector(openReactions), for: .touchUpInside)
         contentView.addSubview(reactions)
         reactionButton = reactions
         reactionHeight = reactions.heightAnchor.constraint(equalToConstant: 0)
         NSLayoutConstraint.activate([
-            reactions.leadingAnchor.constraint(equalTo: bubble.leadingAnchor),
-            reactions.trailingAnchor.constraint(equalTo: bubble.trailingAnchor),
+            // Physical right edge for incoming and outgoing bubbles, including RTL.
+            reactions.leftAnchor.constraint(greaterThanOrEqualTo: bubble.leftAnchor, constant: 8),
+            reactions.rightAnchor.constraint(equalTo: bubble.rightAnchor, constant: -8),
             reactions.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
             reactionHeight!
         ])
@@ -345,6 +342,9 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         switch item.options.encryption {
         case .decrypted, .notForThisDevice, .decryptionFailed:
             timestampPrefix = "\u{1F512} ";
+            if item.options.encryption.fingerprint == "pgp27:unsigned" {
+                timestampPrefix = "\u{1F512} " + NSLocalizedString("PGP · unsigned", comment: "legacy encryption status") + " "
+            }
         default:
             break;
         }
@@ -420,11 +420,13 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         var counts: [String: Int] = [:]
         for reactor in reactors { for emoji in reactor.emojis { counts[emoji, default: 0] += 1 } }
         let emojis = counts.keys.sorted()
+        hasReactions = !emojis.isEmpty
+        bubbleBottom?.constant = hasReactions ? 16 : (continuesNewer ? 0 : -4)
         button.isHidden = emojis.isEmpty
         reactionHeight?.constant = emojis.isEmpty ? 0 : max(44, UIFont.preferredFont(forTextStyle: .body).lineHeight + 16)
         var summary = emojis.prefix(4).map { "\($0) \(counts[$0]!)" }.joined(separator: "   ")
         if emojis.count > 4 { summary += "  …" }
-        button.setTitle(summary, for: .normal)
+        button.setSummary(summary, mine: reactors.contains { $0.mine && !$0.emojis.isEmpty })
         button.accessibilityLabel = NSLocalizedString("Reactions", comment: "message reactions title") + ": " + emojis.map { "\($0) \(counts[$0]!)" }.joined(separator: ", ")
         button.accessibilityHint = NSLocalizedString("Show reactions and choose your own", comment: "reaction accessibility")
     }

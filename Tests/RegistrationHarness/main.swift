@@ -6,6 +6,7 @@ GroupCreationChecks.run();
 MucPrivateMessageChecks.run();
 try MessageReactionChecks.run();
 OMEMOTrustChecks.run();
+AccountPresenceChecks.run();
 
 struct NoNetworkTLSProvider: NetworkProcessorProvider {
     let providedFeatures: [ConnectorFeature] = [.TLS];

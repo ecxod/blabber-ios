@@ -49,7 +49,7 @@ class VCardEditViewController: UITableViewController, UIImagePickerControllerDel
     override func viewWillAppear(_ animated: Bool) {
         DBVCardStore.instance.vcard(for: client.userBareJid, completionHandler: { vcard in
             DispatchQueue.main.async {
-                self.vcard = vcard;
+                self.vcard = vcard ?? VCard();
             }
         })
     }
@@ -327,7 +327,9 @@ class VCardEditViewController: UITableViewController, UIImagePickerControllerDel
                                     let avatarHash = Digest.sha1.digest(toHex: data);
                                     let x = Element(name: "x", xmlns: "vcard-temp:x:update");
                                     x.addChild(Element(name: "photo", cdata: avatarHash));
-                                    client.module(.presence).setPresence(show: .online, status: nil, priority: nil, additionalElements: [x]);
+                                    let expected = XmppService.instance.expectedStatus.value
+                                    let ownStatus = AccountPresencePreferences.value(account: client.userBareJid)
+                                    client.module(.presence).setPresence(show: ownStatus.availability.show ?? expected.show, status: ownStatus.message ?? expected.message, priority: nil, additionalElements: [x]);
                                 case .failure(_):
                                     break;
                                 }

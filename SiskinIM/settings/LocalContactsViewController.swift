@@ -45,14 +45,14 @@ final class LocalContactsViewController: UITableViewController, CNContactPickerD
     }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { entries.count }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        return NSLocalizedString("Choose an XMPP contact, then a contact from your iPhone. Only the selected name and photo are copied locally. To update them, link the contact again. Swipe to remove a link. CardDAV contacts configured in iOS are available here too.", comment: "local linking explanation");
+        return NSLocalizedString("Choose an XMPP contact, then a contact from your iPhone. The selected name, photo, email addresses and XMPP addresses are copied only to this iPhone. To update them, link the contact again. Swipe to remove a link. CardDAV contacts configured in iOS are available here too.", comment: "local linking explanation");
     }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil);
         let entry = entries[indexPath.row];
         let link = LocalContactOverrides.shared.link(account: entry.account.stringValue, jid: entry.jid.stringValue, includingDisabled: true);
         cell.textLabel?.text = link?.name ?? entry.name;
-        cell.detailTextLabel?.text = entry.jid.stringValue + "\n" + String.localizedStringWithFormat(NSLocalizedString("using %@", comment: "account label"), entry.account.stringValue);
+        cell.detailTextLabel?.text = entry.jid.stringValue + (link?.emails?.isEmpty == false ? "\n" + link!.emails!.joined(separator: ", ") : "") + "\n" + String.localizedStringWithFormat(NSLocalizedString("using %@", comment: "account label"), entry.account.stringValue);
         cell.detailTextLabel?.numberOfLines = 0;
         cell.textLabel?.adjustsFontForContentSizeCategory = true;
         cell.detailTextLabel?.adjustsFontForContentSizeCategory = true;
@@ -81,8 +81,15 @@ final class LocalContactsViewController: UITableViewController, CNContactPickerD
             let format = UIGraphicsImageRendererFormat(); format.scale = 1;
             photo = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }.jpegData(compressionQuality: 0.85);
         };
+        let emails = contact.isKeyAvailable(CNContactEmailAddressesKey) ? Array(Set(contact.emailAddresses.map { String($0.value).trimmingCharacters(in: .whitespacesAndNewlines) }.filter(LocalContactOverrides.validAddress))).sorted() : []
+        let xmpp = contact.isKeyAvailable(CNContactInstantMessageAddressesKey) ? Array(Set(contact.instantMessageAddresses.compactMap { item -> String? in
+            let service = item.value.service.lowercased()
+            guard service == "xmpp" || service == "jabber" else { return nil }
+            let value = item.value.username.trimmingCharacters(in: .whitespacesAndNewlines)
+            return LocalContactOverrides.validAddress(value) ? value : nil
+        })).sorted() : []
         do {
-            try LocalContactOverrides.shared.setLink(.init(account: entry.account.stringValue, jid: entry.jid.stringValue, name: name, photo: photo));
+            try LocalContactOverrides.shared.setLink(.init(account: entry.account.stringValue, jid: entry.jid.stringValue, name: name, photo: photo, emails: Array(emails.prefix(32)), xmppAddresses: Array(xmpp.prefix(32))));
         } catch { showError() };
     }
     override func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {

@@ -18,6 +18,7 @@ final class OpenPGPArchiveStore {
         var correction: String?;
         var timestamp: Date;
         var ciphertext: Data;
+        var legacy: Bool? = nil;
     }
     let queue = DispatchQueue(label: "de.xmpp.blabber.openpgp.archive", qos: .utility);
     private let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("OpenPGP/archive");
@@ -32,7 +33,7 @@ final class OpenPGPArchiveStore {
         let conversation = message.type == .groupchat ? (outgoing ? to.bareJid : from.bareJid) : (from.bareJid == account ? to.bareJid : from.bareJid);
         let item = Record(account: account.stringValue, conversation: conversation.stringValue, sender: sender.stringValue,
             from: from.stringValue, to: to.stringValue, group: message.type == .groupchat,
-            id: message.originId ?? message.id ?? UUID().uuidString, correction: message.lastMessageCorrectionId, timestamp: timestamp, ciphertext: ciphertext);
+            id: message.originId ?? message.id ?? UUID().uuidString, correction: message.lastMessageCorrectionId, timestamp: timestamp, ciphertext: ciphertext, legacy: message.findChild(name: "x", xmlns: "jabber:x:encrypted") != nil);
         try put(item);
     }
     func put(_ item: Record) throws {
@@ -56,6 +57,13 @@ final class OpenPGPArchiveStore {
     func open(_ item: Record) throws -> OpenPGPCrypto.Response {
         let keys = OpenPGPKeyStore.shared.keys(account: item.account, jid: item.sender).filter { $0.trusted };
         let recipient = item.group ? item.conversation : JID(item.to).bareJid.stringValue;
+        if item.legacy == true {
+            var result = try OpenPGPCrypto.execute(.init(operation: "decryptLegacy", sender: item.sender, recipient: recipient,
+                secretKeys: OpenPGPKeyStore.shared.secrets(account: item.account), publicKeys: keys.map { .init(jid: item.sender, data: $0.data) },
+                data: item.ciphertext, verificationTime: Int64(item.timestamp.timeIntervalSince1970)))
+            result.url = result.body.flatMap(OpenPGPLegacyPayload.attachment)
+            return result
+        }
         return try OpenPGPCrypto.execute(.init(operation: "decrypt", sender: item.sender, recipient: recipient,
             secretKeys: OpenPGPKeyStore.shared.secrets(account: item.account), publicKeys: keys.map { .init(jid: item.sender, data: $0.data) },
             data: item.ciphertext, correction: item.correction, verificationTime: Int64(item.timestamp.timeIntervalSince1970)));
@@ -90,18 +98,20 @@ final class OpenPGPArchiveStore {
                     "direction": record.sender == record.account ? 1 : 0,
                     "before": record.timestamp, "after": record.timestamp.addingTimeInterval(1),
                     "group": record.group ? 1 : 0, "sender": record.sender, "nickname": JID(record.from).resource];
+                let pendingQuery = record.legacy == true ? Self.pendingSelection.replacingOccurrences(of: "fingerprint='-373'", with: "fingerprint='-27'") : Self.pendingSelection
                 let rows = (try? Database.main.reader { db in
-                    try db.select("SELECT id FROM chat_history WHERE " + Self.pendingSelection, params: parameters).mapAll { $0.int(for: "id") }
+                    try db.select("SELECT id FROM chat_history WHERE " + pendingQuery, params: parameters).mapAll { $0.int(for: "id") }
                 }) ?? [];
                 for row in rows {
                     do {
                         var values = parameters;
                         values["row"] = row; values["body"] = decoded.url ?? body;
-                        values["newFingerprint"] = "ox:" + (decoded.fingerprint ?? "");
+                        values["newFingerprint"] = record.legacy == true ? "pgp27:" + (decoded.signed == true ? (decoded.fingerprint ?? "") : "unsigned") : "ox:" + (decoded.fingerprint ?? "");
+                        values["encryptionKind"] = record.legacy == true ? MessageEncryption.openpgpLegacy.rawValue : MessageEncryption.openpgp.rawValue;
                         values["itemType"] = decoded.url == nil ? ItemType.message.rawValue : ItemType.attachment.rawValue;
                         values["oob"] = decoded.url;
                         try Database.main.writer { db in
-                            try db.update("UPDATE chat_history SET data=:body,encryption=4,fingerprint=:newFingerprint,item_type=:itemType,appendix=CASE WHEN :oob IS NOT NULL THEN COALESCE(appendix,'{}') ELSE appendix END WHERE id=:row AND " + Self.pendingSelection, params: values);
+                            try db.update("UPDATE chat_history SET data=:body,encryption=:encryptionKind,fingerprint=:newFingerprint,item_type=:itemType,appendix=CASE WHEN :oob IS NOT NULL THEN COALESCE(appendix,'{}') ELSE appendix END WHERE id=:row AND " + pendingQuery, params: values);
                         };
                         if let entry = DBChatHistoryStore.instance.message(for: key, withId: row) {
                             DBChatHistoryStore.instance.events.send(.updated(entry));

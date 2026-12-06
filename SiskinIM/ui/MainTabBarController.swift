@@ -30,11 +30,26 @@ class MainTabBarController: CustomTabBarController, UITabBarControllerDelegate {
     public static let BOOKMARKS_TAB = 2;
     
     private var cancellables: Set<AnyCancellable> = [];
+    private let profileTab = UIViewController();
     
     override func viewDidLoad() {
         super.viewDidLoad();
         
+        profileTab.tabBarItem = UITabBarItem(title: NSLocalizedString("Account", comment: "profile tab"), image: BlabberIconStyle.image(systemName: "person.crop.circle.fill"), tag: 3)
+        profileTab.tabBarItem.accessibilityIdentifier = "account-profile-tab"
+        if !(viewControllers ?? []).contains(where: { $0 === profileTab }) { viewControllers = (viewControllers ?? []) + [profileTab] }
+        BlabberIconStyle.configure(profileTab.tabBarItem)
         self.delegate = self;
+    }
+
+    func tabBarController(_ tabBarController: UITabBarController, shouldSelect viewController: UIViewController) -> Bool {
+        guard viewController === profileTab else { return true }
+        guard presentedViewController == nil else { return false }
+        let navigation = UINavigationController(rootViewController: AccountProfileViewController())
+        navigation.modalPresentationStyle = .pageSheet
+        if #available(iOS 15.0, *) { navigation.sheetPresentationController?.prefersGrabberVisible = true }
+        present(navigation, animated: true)
+        return false
     }
         
 }

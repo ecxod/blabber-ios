@@ -22,7 +22,7 @@
 import UIKit
 import Martin
 
-class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatViewControllerWithDataSource, UITableViewDelegate {
+class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatViewControllerWithDataSource, UITableViewDelegate, UIGestureRecognizerDelegate {
 
     fileprivate weak var timestampsSwitch: UIBarButtonItem? = nil;
     
@@ -41,9 +41,16 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
     override func initialize(tableView: UITableView) {
         super.initialize(tableView: tableView);
         tableView.delegate = self;
+        if #available(iOS 14.0, *) {
+        let press = UILongPressGestureRecognizer(target: self, action: #selector(showQuickReactions(_:)))
+        press.minimumPressDuration = 0.45
+        press.delegate = self
+        tableView.addGestureRecognizer(press)
+        }
     }
             
     func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
+        if #available(iOS 14.0, *), let item = dataSource.getItem(at: indexPath.row, loadMore: false), MessageReactionStore.shared.target(for: item) != nil { return nil }
         return UIContextMenuConfiguration(identifier: indexPath as NSIndexPath, previewProvider: {
             let cell = self.conversationLogController!.tableView(tableView, cellForRowAt: indexPath);
             cell.contentView.transform = .identity;
@@ -57,18 +64,63 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         };
     }
     
-    func prepareContextMenu(for indexPath: IndexPath) -> UIMenu? {
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let table = conversationLogController?.tableView,
+              let path = table.indexPathForRow(at: gestureRecognizer.location(in: table)),
+              let item = dataSource.getItem(at: path.row, loadMore: false) else { return false }
+        return presentedViewController == nil && MessageReactionStore.shared.target(for: item) != nil
+    }
+
+    @objc private func showQuickReactions(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began, let table = conversationLogController?.tableView,
+              let path = table.indexPathForRow(at: gesture.location(in: table)),
+              let item = dataSource.getItem(at: path.row, loadMore: false),
+              let cell = table.cellForRow(at: path) as? BaseChatTableViewCell,
+              let bubble = cell.messageBubble, presentedViewController == nil,
+              MessageReactionStore.shared.target(for: item) != nil else { return }
+        let picker = MessageReactionPopover(item: item, host: self)
+        let perform: (@escaping () -> Void) -> Void = { [weak picker] action in
+            picker?.dismiss(animated: true, completion: action)
+        }
+        if let attachment = cell as? AttachmentChatTableViewCell {
+            picker.messageActions = attachment.prepareContextMenu(includeReactions: false, perform: perform)
+        } else {
+            picker.messageActions = prepareContextMenu(for: path, includeReactions: false, perform: perform)
+        }
+        guard let popover = picker.popoverPresentationController else { return }
+        // The conversation table is inverted. Convert to its visible parent so
+        // UIKit positions the strip in upright screen coordinates.
+        popover.sourceView = self.view
+        popover.sourceRect = bubble.convert(bubble.bounds, to: self.view)
+        popover.permittedArrowDirections = [.up, .down]
+        popover.delegate = picker
+        UISelectionFeedbackGenerator().selectionChanged()
+        present(picker, animated: true)
+    }
+
+    private func currentPath(for item: ConversationEntry) -> IndexPath? {
+        guard conversation.account == item.conversation.account, conversation.jid == item.conversation.jid else { return nil }
+        return (0..<dataSource.count).first(where: { dataSource.getItem(at: $0, loadMore: false)?.id == item.id }).map { IndexPath(row: $0, section: 0) }
+    }
+
+    private func executeCurrentContext(_ action: ContextAction, item: ConversationEntry) {
+        guard let path = currentPath(for: item), canExecuteContext(action: action, forItem: item, at: path) else { return }
+        executeContext(action: action, forItem: item, at: path)
+    }
+
+    func prepareContextMenu(for indexPath: IndexPath, includeReactions: Bool = true, perform: ((@escaping () -> Void) -> Void)? = nil) -> UIMenu? {
         guard let item = self.conversationLogController!.dataSource.getItem(at: indexPath.row) else {
             return nil;
         }
         
+        let dispatch: (@escaping () -> Void) -> Void = perform ?? { $0() }
         let actions = self.contextActions.filter({ self.canExecuteContext(action: $0, forItem: item, at: indexPath) });
         let items: [UIMenuElement] = actions.map({ action -> UIMenuElement in
             if action.isDesctructive {
                 return UIMenu(title: action.title, image: action.image, options: .destructive, children: [
                     UIAction(title: NSLocalizedString("No", comment: "context menu action"), handler: { _ in }),
                     UIAction(title: NSLocalizedString("Yes", comment: "context menu action"), attributes: .destructive, handler: { _ in
-                        self.executeContext(action: action, forItem: item, at: indexPath);
+                        dispatch { self.executeCurrentContext(action, item: item) }
                     })
                 ]);
             } else {
@@ -76,28 +128,37 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
                 case .report:
                     return UIMenu(title: action.title, image: action.image, children: [
                         UIAction(title: NSLocalizedString("Report spam", comment: "context menu action"), attributes: .destructive, handler: { _ in
+                            dispatch {
+                            guard self.currentPath(for: item) != nil else { return }
                             self.conversation.context?.module(.blockingCommand).block(jid: JID(self.conversation.jid),
                                                                                       report: .init(cause: .spam), completionHandler: { _ in });
+                            }
                         }),
                         UIAction(title: NSLocalizedString("Report abuse", comment: "context menu action"), attributes: .destructive, handler: { _ in
+                            dispatch {
+                            guard self.currentPath(for: item) != nil else { return }
                             self.conversation.context?.module(.blockingCommand).block(jid: JID(self.conversation.jid),
                                                                                       report: .init(cause: .abuse), completionHandler: { _ in });
+                            }
                         }),
                         UIAction(title: NSLocalizedString("Block server", comment: "context menu action - block communication with server"), attributes: [.destructive], handler: { _ in
+                            dispatch {
+                            guard self.currentPath(for: item) != nil else { return }
                             self.conversation.context?.module(.blockingCommand).block(jid: JID(self.conversation.jid.domain), completionHandler: { _ in });
+                            }
                         }),
                         UIAction(title: NSLocalizedString("Cancel", comment: "context menu action"), handler: { _ in })
                     ])
                 default:
                     return UIAction(title: action.title, image: action.image, handler: { _ in
-                        self.executeContext(action: action, forItem: item, at: indexPath);
+                        dispatch { self.executeCurrentContext(action, item: item) }
                     })
                 }
             }
         })
         
         var result = items
-        if let reaction = MessageReactionsViewController.menu(item: item, host: self) { result.insert(reaction, at: 0) }
+        if includeReactions, let reaction = MessageReactionsViewController.menu(item: item, host: self) { result.insert(reaction, at: 0) }
         return UIMenu(title: "", children: result);
     }
     
@@ -166,6 +227,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         case .share:
             return true;
         case .correct:
+            if item.options.encryption.fingerprint?.hasPrefix("pgp27:") == true { return false }
             if item.state.direction == .outgoing, case .message(_,_) = item.payload, !dataSource.isAnyMatching({ it in
                 if it.state.direction == .outgoing, case .message(_,_) = it.payload {
                     return true;

@@ -95,7 +95,11 @@ final class OpenPGPService {
                 try result.get();
                 _ = try self.store.recipients(account: client.userBareJid.stringValue, jid: jid.stringValue);
                 completion(.success(()));
-            } catch { completion(.failure(error)) };
+            } catch {
+                if error is OpenPGPKeyStore.MissingPublicKey {
+                    OpenPGPKeyserverSearch.shared.search(account: client.userBareJid.stringValue, jid: jid.stringValue) { completion(.failure(error)) }
+                } else { completion(.failure(error)) }
+            };
         };
     }
     private func fetchKeys(client: XMPPClient, jid: BareJID, fingerprints: [String], index: Int, results: [OpenPGPCrypto.Response], completion: @escaping (Result<[OpenPGPCrypto.Response], Error>) -> Void) {

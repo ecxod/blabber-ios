@@ -42,6 +42,19 @@ class MessageEventHandler: XmppServiceExtension {
     static func prepareBody(message: Message, forAccount account: BareJID, serverMsgId: String?, timestamp: Date = Date()) -> (String?, ConversationEntryEncryption) {
         var encryption: ConversationEntryEncryption = .none;
 
+        if message.findChild(name: "x", xmlns: OpenPGPLegacyService.namespace) != nil {
+            do {
+                let result = try OpenPGPLegacyService.shared.decode(message: message, account: account, timestamp: timestamp)
+                message.body = result.body
+                message.oob = result.body.flatMap(OpenPGPLegacyPayload.attachment)
+                let fingerprint = result.signed == true ? (result.fingerprint ?? "") : "unsigned"
+                return (result.body, .decrypted(fingerprint: "pgp27:" + fingerprint))
+            } catch {
+                message.body = nil; message.oob = nil
+                return (NSLocalizedString("This classic OpenPGP message could not yet be decrypted or its signature checked.", comment: "legacy decryption error"), .decryptionFailed(errorCode: -27))
+            }
+        }
+
         if message.findChild(name: "openpgp", xmlns: OpenPGPService.namespace) != nil {
             do {
                 let result = try OpenPGPService.shared.decode(message: message, account: account, timestamp: timestamp);
@@ -145,7 +158,7 @@ class MessageEventHandler: XmppServiceExtension {
                             }
                         }
                         if let dbChat = chat as? Chat {
-                            dbChat.resendMessage(content: message.data, isAttachment: message.type == .attachment, encryption: message.encryption == .openpgp ? .openpgp : (message.encryption != .none ? .omemo : .none), stanzaId: message.correctionStanzaId ?? message.stanzaId, correctedMessageOriginId: message.correctionStanzaId == nil ? nil : message.stanzaId);
+                            dbChat.resendMessage(content: message.data, isAttachment: message.type == .attachment, encryption: message.encryption == .openpgpLegacy ? .openpgpLegacy : (message.encryption == .openpgp ? .openpgp : (message.encryption != .none ? .omemo : .none)), stanzaId: message.correctionStanzaId ?? message.stanzaId, correctedMessageOriginId: message.correctionStanzaId == nil ? nil : message.stanzaId);
                         }
 
                     }

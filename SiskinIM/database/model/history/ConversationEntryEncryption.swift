@@ -61,6 +61,7 @@ public enum ConversationEntryEncryption: Hashable {
         case .none:
             return .none;
         case .decrypted(let fingerprint):
+            if fingerprint?.hasPrefix("pgp27:") == true { return .openpgpLegacy }
             return fingerprint?.hasPrefix("ox:") == true ? .openpgp : .decrypted;
         case .decryptionFailed:
             return .decryptionFailed;

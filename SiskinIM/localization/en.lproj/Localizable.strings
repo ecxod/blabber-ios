@@ -1487,3 +1487,33 @@
 "Discard sketch?" = "Discard sketch?";
 "Discard" = "Discard";
 "Sketch could not be saved" = "Sketch could not be saved";
+
+/* Account profile and classic OpenPGP */
+"Account settings" = "Account settings";
+"Add" = "Add";
+"Appearance" = "Appearance";
+"Availability" = "Availability";
+"Availability and status message apply only to the selected account. Avatar and profile changes are published on its XMPP server." = "Availability and status message apply only to the selected account. Avatar and profile changes are published on its XMPP server.";
+"Change profile picture" = "Change profile picture";
+"Choose an XMPP contact, then a contact from your iPhone. The selected name, photo, email addresses and XMPP addresses are copied only to this iPhone. To update them, link the contact again. Swipe to remove a link. CardDAV contacts configured in iOS are available here too." = "Choose an XMPP contact, then a contact from your iPhone. The selected name, photo, email addresses and XMPP addresses are copied only to this iPhone. To update them, link the contact again. Swipe to remove a link. CardDAV contacts configured in iOS are available here too.";
+"Classic OpenPGP does not support authenticated message corrections." = "Classic OpenPGP does not support authenticated message corrections.";
+"Classic OpenPGP only" = "Classic OpenPGP only";
+"Continue" = "Continue";
+"Display name (PEP)" = "Display name (PEP)";
+"Found on a public keyserver · confirm assignment" = "Found on a public keyserver · confirm assignment";
+"Message encryption" = "Message encryption";
+"My profile" = "My profile";
+"Name, email and other profile details" = "Name, email and other profile details";
+"No account" = "No account";
+"OpenPGP (classic)" = "OpenPGP (classic)";
+"PGP · unsigned" = "PGP · unsigned";
+"Public keyserver search" = "Public keyserver search";
+"Public keyservers receive the searched XMPP address and email addresses of the linked contact. Your address book stays on this iPhone. New search results need an explicit assignment to the contact." = "Public keyservers receive the searched XMPP address and email addresses of the linked contact. Your address book stays on this iPhone. New search results need an explicit assignment to the contact.";
+"Save" = "Save";
+"Select account" = "Select account";
+"Status message" = "Status message";
+"This classic OpenPGP message could not yet be decrypted or its signature checked." = "This classic OpenPGP message could not yet be decrypted or its signature checked.";
+"Use app default" = "Use app default";
+"Use this key for this contact" = "Use this key for this contact";
+"Profile" = "Profile";
+"Presence" = "Presence";

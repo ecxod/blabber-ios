@@ -25,6 +25,7 @@ cp Tests/RegistrationHarness/Package.swift "$harness_dir/Package.swift"
 cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationChecks.swift \
   Tests/RegistrationHarness/MucPrivateMessageChecks.swift SiskinIM/groupchat/MucPrivateMessageRouting.swift \
   Tests/RegistrationHarness/MessageReactionChecks.swift Tests/RegistrationHarness/ReactionStoreEnvironment.swift \
+  Tests/RegistrationHarness/AccountPresenceChecks.swift SiskinIM/settings/AccountPresencePreferences.swift \
   Tests/RegistrationHarness/OMEMOTrustChecks.swift SiskinIM/omemo/OMEMOTrustPolicy.swift \
   SiskinIM/reactions/MessageReaction.swift SiskinIM/reactions/MessageReactionStore.swift \
   SiskinIM/channel/GroupCreationConfiguration.swift \

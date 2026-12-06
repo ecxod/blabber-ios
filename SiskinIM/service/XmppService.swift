@@ -150,6 +150,11 @@ open class XmppService {
     private func accountChanged(event: AccountManager.Event) {
         switch event {
         case .enabled(let account, let reconnect):
+            var presence = AccountPresencePreferences.value(account: account.name)
+            if presence.availability == .offline {
+                presence.availability = .appDefault
+                AccountPresencePreferences.set(presence, account: account.name)
+            }
             guard reconnect else {
                 return;
             }
@@ -473,6 +478,7 @@ open class XmppService {
         
         _ = client.modulesManager.register(PubSubModule());
         _ = client.modulesManager.register(OpenPGPModule());
+        _ = client.modulesManager.register(OpenPGPLegacyPresenceModule());
         _ = client.modulesManager.register(PEPUserAvatarModule());
         _ = client.modulesManager.register(PEPBookmarksModule());
         

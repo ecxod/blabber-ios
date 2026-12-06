@@ -29,7 +29,7 @@ class ChatSettingsViewController: UITableViewController {
             [SettingsEnum.recentsMessageLinesNo],
             [SettingsEnum.sendMessageOnReturn, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption],
                 [SettingsEnum.media],
-                [.openpgpKeys, .omemoBlindTrust],
+                [.openpgpKeys, .omemoBlindTrust, .publicKeyservers],
                 [.microphonePermission, .cameraPermission],
                 [.appearance],
                 [.pepProfile]
@@ -76,13 +76,23 @@ class ChatSettingsViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        if section == 3 { return NSLocalizedString("Automatically accept discovered device keys. Turn off to confirm new keys manually.", comment: "OMEMO setting explanation") }
+        if section == 3 { return NSLocalizedString("Automatically accept discovered device keys. Turn off to confirm new keys manually.", comment: "OMEMO setting explanation") + "\n\n" + NSLocalizedString("Public keyservers receive the searched XMPP address and email addresses of the linked contact. Your address book stays on this iPhone. New search results need an explicit assignment to the contact.", comment: "keyserver search privacy") }
         return section == 4 ? NSLocalizedString("The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings.", comment: "permissions explanation") : nil
     }
     
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .publicKeyservers:
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString("Public keyserver search", comment: "PGP setting")
+            cell.textLabel?.adjustsFontSizeToFitWidth = true
+            cell.textLabel?.minimumScaleFactor = 0.8
+            let toggle = UISwitch(); toggle.isOn = OpenPGPKeyserverSearch.enabled
+            toggle.accessibilityIdentifier = "public-keyserver-search"
+            toggle.addTarget(self, action: #selector(keyserverSearchChanged(_:)), for: .valueChanged)
+            cell.accessoryView = toggle; cell.selectionStyle = .none
+            return cell
         case .omemoBlindTrust:
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = NSLocalizedString("OMEMO blind trust", comment: "OMEMO setting")
@@ -166,6 +176,8 @@ class ChatSettingsViewController: UITableViewController {
         }
     }
 
+    @objc private func keyserverSearchChanged(_ sender: UISwitch) { OpenPGPKeyserverSearch.enabled = sender.isOn }
+
     @objc private func blindTrustChanged(_ sender: UISwitch) {
         OMEMOTrustPolicy.blindTrust = sender.isOn
     }
@@ -217,7 +229,7 @@ class ChatSettingsViewController: UITableViewController {
         case .openpgpKeys:
             navigationController?.pushViewController(OpenPGPKeysViewController(), animated: true);
         case .messageEncryption:
-            let controller = TablePickerViewController<ChatEncryption>(style: .grouped, message: NSLocalizedString("Select default conversation encryption", comment: "selection information"), options: [.openpgp, .omemo, .none], value: Settings.messageEncryption);
+            let controller = TablePickerViewController<ChatEncryption>(style: .grouped, message: NSLocalizedString("Select default conversation encryption", comment: "selection information"), options: [.openpgp, .openpgpLegacy, .omemo, .none], value: Settings.messageEncryption);
             controller.sink(to: \.messageEncryption, on: Settings)
             self.navigationController?.pushViewController(controller, animated: true);
 
@@ -239,6 +251,7 @@ class ChatSettingsViewController: UITableViewController {
         case appearance
         case pepProfile
         case omemoBlindTrust
+        case publicKeyservers
     }
     
 }

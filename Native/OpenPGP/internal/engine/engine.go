@@ -24,8 +24,9 @@ const MaxMessage = 2 * 1024 * 1024
 const MaxRequest = 32 * 1024 * 1024
 
 type Key struct {
-	JID  string `json:"jid"`
-	Data []byte `json:"data"`
+	LegacyOnly *bool  `json:"legacyOnly,omitempty"`
+	JID        string `json:"jid"`
+	Data       []byte `json:"data"`
 	// Backup provenance only. Cryptographic validation always checks the key
 	// and signature, independently of this optional UI verification flag.
 	Verified         *bool `json:"verified,omitempty"`
@@ -49,6 +50,8 @@ type Request struct {
 	VerificationTime int64    `json:"verificationTime,omitempty"`
 }
 type Response struct {
+	Emails      []string `json:"emails,omitempty"`
+	Signed      bool     `json:"signed,omitempty"`
 	Error       string   `json:"error,omitempty"`
 	Fingerprint string   `json:"fingerprint,omitempty"`
 	PublicKey   []byte   `json:"publicKey,omitempty"`
@@ -158,6 +161,14 @@ func describe(key *crypto.Key) (Response, error) {
 
 func Process(r Request) (Response, error) {
 	switch r.Operation {
+	case "inspectLegacy":
+		return inspectLegacy(r)
+	case "encryptLegacy":
+		return encryptLegacy(r)
+	case "decryptLegacy":
+		return decryptLegacy(r)
+	case "signLegacyPresence":
+		return signLegacyPresence(r)
 	case "generate":
 		if !validJID(r.Account) {
 			return Response{}, errors.New("Invalid account JID")
@@ -571,7 +582,14 @@ func checkPublicBackup(keys []Key) error {
 			key.ClearPrivateParams()
 			return errors.New("Backup contact keys must be public")
 		}
-		if err := identity(key, item.JID, 0); err != nil {
+		if !validJID(item.JID) {
+			return errors.New("Invalid backup contact binding")
+		}
+		if item.LegacyOnly != nil && *item.LegacyOnly {
+			if err := legacyIdentity(key); err != nil {
+				return err
+			}
+		} else if err := identity(key, item.JID, 0); err != nil {
 			return err
 		}
 	}

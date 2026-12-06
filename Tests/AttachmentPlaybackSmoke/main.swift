@@ -98,12 +98,27 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
             let corrected = GroupNameAppearance.readable(poor, preserveForeground: preserve)
             Self.check(GroupNameAppearance.contrast(corrected.foreground, corrected.background) >= 4.5, "Manual red/pink choices must receive a readable contrast correction")
         }
+        let strip = MessageReactionStrip(emojis: ["👍", "❤️", "😂", "🎉", "😮", "😢", "🙏", "👎"])
+        strip.frame = CGRect(x: 0, y: 0, width: 296, height: 64)
+        strip.layoutIfNeeded()
+        for button in strip.emojiButtons { Self.check(button.bounds.width >= 44 && button.bounds.height >= 44, "Reaction emoji must retain a finger-sized target on small screens") }
+        Self.check(strip.more.bounds.width >= 44 && strip.more.bounds.height >= 44, "More reaction options must remain tappable")
+        var selectedEmoji: String?
+        strip.onEmoji = { selectedEmoji = $0 }
+        strip.emojiButtons[0].sendActions(for: .touchUpInside)
+        Self.check(selectedEmoji == "👍", "Horizontal emoji buttons must dispatch the selected emoji")
+        strip.update(selected: ["👍"])
+        Self.check(strip.emojiButtons[0].accessibilityTraits.contains(.selected), "Selected reaction must be announced to VoiceOver")
+        let badge = MessageReactionBadge()
+        badge.setSummary("👍 2", mine: true)
+        Self.check(badge.intrinsicContentSize.height >= 44 && badge.intrinsicContentSize.width < 120, "Reaction badge must be compact with a generous touch target")
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try MessageSearchChecks.run()
                 try ChatKeyImportChecks.run()
                 try BubbleGroupingChecks.run()
-                try SketchChecks.run()
+                try DispatchQueue.main.sync { try SketchChecks.run() }
+                try LegacyOpenPGPChecks.run()
                 try OpenPGPChecks.run();
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.exercisePlayer() };
             } catch { Self.finish("FAIL: Native OpenPGP check: " + error.localizedDescription) };

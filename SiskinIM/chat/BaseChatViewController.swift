@@ -81,10 +81,10 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         return .none;
     }
     private var availableEncryptions: [ChatEncryption] {
-        if conversation is Chat { return [.openpgp, .omemo, .none] };
+        if conversation is Chat { return [.openpgp, .openpgpLegacy, .omemo, .none] };
         if let room = conversation as? Room {
             var choices: [ChatEncryption] = [];
-            if room.features.contains(.openpgp) { choices.append(.openpgp) };
+            if room.features.contains(.openpgp) { choices += [.openpgp, .openpgpLegacy] };
             if room.features.contains(.omemo) { choices.append(.omemo) };
             return choices + [.none];
         };
@@ -160,7 +160,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     func refreshEncryptionControl() {
         let button = chatViewInputBar.encryptionButton;
         let mode = selectedEncryption;
-        let title: String = mode == .openpgp ? "PGP" : (mode == .omemo ? "OMEMO" : NSLocalizedString("Off", comment: "encryption disabled"));
+        let title: String = mode == .openpgpLegacy ? "PGP 27" : (mode == .openpgp ? "PGP" : (mode == .omemo ? "OMEMO" : NSLocalizedString("Off", comment: "encryption disabled")));
         button.setTitle(" " + title, for: .normal);
         button.setImage(BlabberIconStyle.image(systemName: mode == .none ? "lock.open.fill" : "lock.fill"), for: .normal);
         button.accessibilityValue = mode == .none ? NSLocalizedString("Without encryption", comment: "") : mode.description;

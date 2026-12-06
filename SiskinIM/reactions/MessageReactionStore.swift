@@ -155,7 +155,8 @@ final class MessageReactionStore {
         }
         guard message.findChild(name: "reactions", xmlns: MessageReaction.namespace) != nil,
               message.findChild(name: "encrypted", xmlns: "eu.siacs.conversations.axolotl") == nil,
-              message.findChild(name: "openpgp", xmlns: "urn:xmpp:openpgp:0") == nil else { return false }
+              message.findChild(name: "openpgp", xmlns: "urn:xmpp:openpgp:0") == nil,
+              message.findChild(name: "x", xmlns: "jabber:x:encrypted") == nil else { return false }
         guard let update = MessageReaction.read(message), let event = message.id ?? message.originId,
               event.utf8.count <= 1024 else { return true }
         let identity: String

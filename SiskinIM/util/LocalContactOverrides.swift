@@ -8,6 +8,12 @@ final class LocalContactOverrides {
         let jid: String;
         let name: String;
         let photo: Data?;
+        let emails: [String]?;
+        let xmppAddresses: [String]?;
+        init(account: String, jid: String, name: String, photo: Data?, emails: [String]? = nil, xmppAddresses: [String]? = nil) {
+            self.account = account; self.jid = jid; self.name = name; self.photo = photo
+            self.emails = emails; self.xmppAddresses = xmppAddresses
+        }
     }
     private enum ValidationError: Error { case invalidLink }
     private struct State: Codable {
@@ -33,10 +39,21 @@ final class LocalContactOverrides {
             return state.links.first { $0.account == account && $0.jid == jid };
         };
     }
+    static func validAddress(_ value: String) -> Bool {
+        let parts = value.split(separator: "@", omittingEmptySubsequences: false)
+        return value.utf8.count <= 512 && parts.count == 2 && !parts[0].isEmpty && !parts[1].isEmpty
+            && value.rangeOfCharacter(from: .whitespacesAndNewlines.union(.controlCharacters).union(CharacterSet(charactersIn: "/<>"))) == nil
+    }
+    func keySearchAddresses(account: String, jid: String) -> [String] {
+        let emails = link(account: account, jid: jid)?.emails ?? []
+        return Array(Set(([jid] + emails).filter(Self.validAddress))).sorted()
+    }
     func setEnabled(_ value: Bool) throws { try update { $0.enabled = value } }
     func setLink(_ link: Link) throws {
         guard !link.account.isEmpty, !link.jid.isEmpty, !link.name.isEmpty,
-              link.name.count <= 500, (link.photo?.count ?? 0) <= 512 * 1024 else {
+              link.name.count <= 500, (link.photo?.count ?? 0) <= 512 * 1024,
+              (link.emails?.count ?? 0) <= 32, (link.xmppAddresses?.count ?? 0) <= 32,
+              (link.emails ?? []).allSatisfy(Self.validAddress), (link.xmppAddresses ?? []).allSatisfy(Self.validAddress) else {
             throw ValidationError.invalidLink;
         };
         try update {

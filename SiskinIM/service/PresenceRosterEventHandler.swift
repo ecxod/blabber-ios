@@ -31,14 +31,28 @@ class PresenceRosterEventHandler: XmppServiceExtension {
     }
     
     func register(for client: XMPPClient, cancellables: inout Set<AnyCancellable>) {
-        XmppService.instance.expectedStatus.sink(receiveValue: { [weak client] status in
-            if let presenceModule = client?.module(.presence) {
-                presenceModule.initialPresence = status.sendInitialPresence;
-                if status.sendInitialPresence {
-                    presenceModule.setPresence(show: status.show, status: status.message, priority: nil);
-                }
+        let update: (XmppService.Status) -> Void = { [weak client] status in
+            guard let client = client else { return }
+            let value = AccountPresencePreferences.value(account: client.userBareJid)
+            let presenceModule = client.module(.presence)
+            presenceModule.initialPresence = status.sendInitialPresence
+            if status.sendInitialPresence && value.availability != .offline {
+                presenceModule.setPresence(show: value.availability.show ?? status.show, status: value.message ?? status.message, priority: nil)
             }
-        }).store(in: &cancellables);
+        }
+        XmppService.instance.expectedStatus.sink(receiveValue: update).store(in: &cancellables)
+        NotificationCenter.default.publisher(for: AccountPresencePreferences.changed).sink { [weak client] note in
+            guard let client = client, note.userInfo?["account"] as? String == client.userBareJid.stringValue else { return }
+            update(XmppService.instance.expectedStatus.value)
+        }.store(in: &cancellables)
+        var lastSigningKey = OpenPGPKeyStore.shared.active(account: client.userBareJid.stringValue)
+        NotificationCenter.default.publisher(for: OpenPGPKeyStore.changed).sink { [weak client] _ in
+            guard let client = client else { return }
+            let active = OpenPGPKeyStore.shared.active(account: client.userBareJid.stringValue)
+            guard active != lastSigningKey else { return }
+            lastSigningKey = active
+            update(XmppService.instance.expectedStatus.value)
+        }.store(in: &cancellables)
         client.module(.presence).subscriptionPublisher.sink(receiveValue: { [weak client] change in
             guard let client = client else {
                 return;

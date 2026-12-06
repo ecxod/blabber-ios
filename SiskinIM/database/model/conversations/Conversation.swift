@@ -126,6 +126,7 @@ public enum ChatEncryption: String, Codable, CustomStringConvertible {
     case none = "none";
     case omemo = "omemo";
     case openpgp = "openpgp";
+    case openpgpLegacy = "openpgp-legacy";
     
     public var description: String {
         switch self {
@@ -133,6 +134,8 @@ public enum ChatEncryption: String, Codable, CustomStringConvertible {
             return NSLocalizedString("None", comment: "encyption option");
         case .openpgp:
             return "OpenPGP (OX)";
+        case .openpgpLegacy:
+            return NSLocalizedString("OpenPGP (classic)", comment: "encryption format");
         case .omemo:
             return NSLocalizedString("OMEMO", comment: "encryption option");
         }

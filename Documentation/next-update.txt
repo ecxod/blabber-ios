@@ -212,3 +212,37 @@ Folgeupdate nach Reaktionen/OMEMO: Hamburger und Skizzen
   Versand mit ausgewählter Verschlüsselung und lokaler Vorschau.
 - OMEMO-Schaltererklärung in den Abschnittsfuß verschoben, damit die
   feste Einstellungszeilenhöhe den Text nicht abschneidet.
+
+
+Nächster Sammelbuild nach TestFlight-Build 55:
+
+- Anhänge und Gruppen-Teilnehmer im gemeinsamen Hamburger. Native PencilKit-
+  Zeichenfläche für Finger/Pencil; fertige Skizzen werden als PNG mit der im
+  Chat ausgewählten Verschlüsselung verschickt. Keine gemeinsame Live-Tafel.
+- Reaktionen rechts am unteren Blasenrand, für eingehende wie ausgehende
+  Nachrichten, mit leichter Überlappung. Lange drücken öffnet eine horizontale
+  Emoji-Leiste. Weitere Emojis und bisherige Nachrichtenaktionen über „Mehr“.
+  Sichtbare Abzeichen kompakt, Tippflächen mindestens 44 Punkte.
+- Vierter Tab „Account“ öffnet ein Profilblatt: eigenes PEP-Bild, Kontowahl,
+  bestehende Kontoeinstellungen, vCard mit Name/E-Mail, PEP-Anzeigename sowie
+  kontospezifische Verfügbarkeit und Statusnachricht. Offline deaktiviert nur
+  das gewählte Konto; App-Vorgabe übernimmt wieder den allgemeinen Status.
+- Zusätzlich klassisches OpenPGP (XEP-0027), ausdrücklich getrennt von OX.
+  Standard-PGP-Schlüssel ohne signierte xmpp:-UID sind nur im klassischen
+  Format nutzbar. OX behält seine Identitäts- und Empfängerprüfungen. Kein
+  automatischer Wechsel zwischen Formaten. Ungültige vorhandene Signaturen
+  werden abgewiesen; tatsächlich unsignierte klassische Nachrichten werden
+  als „PGP · unsigniert“ gekennzeichnet. Korrekturen sind dort nicht verfügbar.
+  MUC-PM bleiben wie ausdrücklich gewünscht unverschlüsselt.
+- Öffentliche Schlüsselsuche nach JID sowie E-Mail-Adressen eines ausdrücklich
+  verknüpften iPhone-/CardDAV-Kontakts: zuerst keys.openpgp.org, dann Ubuntu-
+  Schlüsselserver. Abschaltbar in den Chat-Einstellungen. Nur einzelne
+  Suchadressen werden übertragen, kein Adressbuch. Neue Serverfunde müssen
+  dem Kontakt zugeordnet werden; PEP-Schlüssel werden weiterhin automatisch
+  angenommen. Gelöschte Schlüssel werden nicht im Hintergrund wiederhergestellt.
+  Zeit-, Größen- und HTTPS-Grenzen sowie sechsstündiger Suchcache.
+- Klassisches PGP wird einschließlich Signatur, Mehrfach-Empfänger,
+  Selbstkopie, GnuPG-Kompatibilität, Archiv und Sicherungen geprüft. Zusätzliche
+  native Prüfungen testen iOS-C/Go-Brücke, Schlüsselzuordnung und Trennung von
+  OX, Kontostatus, Skizzen und erreichbare Emoji-Schaltflächen. Tatsächlicher
+  Austausch mit Conversations/Blabber Android ist zusätzlich am iPhone nötig.

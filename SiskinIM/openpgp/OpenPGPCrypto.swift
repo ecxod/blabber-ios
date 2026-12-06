@@ -10,6 +10,7 @@ enum OpenPGPCrypto {
         var data: Data;
         var verified: Bool? = nil;
         var manuallyImported: Bool? = nil;
+        var legacyOnly: Bool? = nil;
     }
     struct Request: Encodable {
         var operation: String;
@@ -41,7 +42,9 @@ enum OpenPGPCrypto {
         var correction: String?;
         var canEncrypt: Bool;
         var isPrivate: Bool?;
-        enum CodingKeys: String, CodingKey { case error, fingerprint, publicKey, secretKey, secretKeys, publicKeys, data, body, url, correction, canEncrypt, isPrivate }
+        var emails: [String]?;
+        var signed: Bool?;
+        enum CodingKeys: String, CodingKey { case error, fingerprint, publicKey, secretKey, secretKeys, publicKeys, data, body, url, correction, canEncrypt, isPrivate, emails, signed }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self);
             error = try c.decodeIfPresent(String.self, forKey: .error);
@@ -56,6 +59,8 @@ enum OpenPGPCrypto {
             correction = try c.decodeIfPresent(String.self, forKey: .correction);
             canEncrypt = try c.decodeIfPresent(Bool.self, forKey: .canEncrypt) ?? false;
             isPrivate = try c.decodeIfPresent(Bool.self, forKey: .isPrivate);
+            emails = try c.decodeIfPresent([String].self, forKey: .emails);
+            signed = try c.decodeIfPresent(Bool.self, forKey: .signed);
         }
     }
     struct Failure: LocalizedError {

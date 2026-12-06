@@ -132,54 +132,64 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
     }
     
     func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+        if #available(iOS 14.0, *), let item = item, MessageReactionStore.shared.target(for: item) != nil { return nil }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { suggestedActions -> UIMenu? in
             return self.prepareContextMenu();
         };
     }
     
-    func prepareContextMenu() -> UIMenu {
+    func prepareContextMenu(includeReactions: Bool = true, perform: ((@escaping () -> Void) -> Void)? = nil) -> UIMenu {
         guard let item = self.item, case .attachment(let url, _) = item.payload else {
             return UIMenu(title: "");
         }
         
+        let dispatch: (@escaping () -> Void) -> Void = perform ?? { $0() }
+        func makeAction(title: String, image: UIImage?, attributes: UIMenuElement.Attributes = [], handler: @escaping UIActionHandler) -> UIAction {
+            UIAction(title: title, image: image, attributes: attributes) { action in
+                dispatch {
+                    guard self.item?.id == item.id else { return }
+                    handler(action)
+                }
+            }
+        }
         if let localUrl = DownloadStore.instance.url(for: "\(item.id)") {
             var items: [UIMenuElement] = [
-                UIAction(title: NSLocalizedString("Preview", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "eye.fill"), handler: { action in
+                makeAction(title: NSLocalizedString("Preview", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "eye.fill"), handler: { action in
                     self.open(url: localUrl, preview: true);
                 }),
-                UIAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "doc.on.doc"), handler: { action in
+                makeAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "doc.on.doc"), handler: { action in
                     UIPasteboard.general.strings = [url];
                     UIPasteboard.general.string = url;
                 }),
-                UIAction(title: NSLocalizedString("Share…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "square.and.arrow.up"), handler: { action in
+                makeAction(title: NSLocalizedString("Share…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "square.and.arrow.up"), handler: { action in
                     self.open(url: localUrl, preview: false);
                 }),
-                UIAction(title: NSLocalizedString("Delete", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "trash"), attributes: [.destructive], handler: { action in
+                makeAction(title: NSLocalizedString("Delete", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "trash"), attributes: [.destructive], handler: { action in
                     DownloadStore.instance.deleteFile(for: "\(item.id)");
                     DBChatHistoryStore.instance.updateItem(for: item.conversation, id: item.id, updateAppendix: { appendix in
                         appendix.state = .removed;
                     })
                 }),
-                UIAction(title: NSLocalizedString("More…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "ellipsis"), handler: { action in
+                makeAction(title: NSLocalizedString("More…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "ellipsis"), handler: { action in
                     NotificationCenter.default.post(name: Notification.Name("tableViewCellShowEditToolbar"), object: self);
                 })
             ];
-            if let host = reactionHost, let reaction = MessageReactionsViewController.menu(item: item, host: host) { items.insert(reaction, at: 0) }
+            if includeReactions, let host = reactionHost, let reaction = MessageReactionsViewController.menu(item: item, host: host) { items.insert(reaction, at: 0) }
             return UIMenu(title: "", image: nil, identifier: nil, options: [], children: items);
         } else {
             var items: [UIMenuElement] = [
-                UIAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "doc.on.doc"), handler: { action in
+                makeAction(title: NSLocalizedString("Copy", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "doc.on.doc"), handler: { action in
                     UIPasteboard.general.strings = [url];
                     UIPasteboard.general.string = url;
                 }),
-                UIAction(title: NSLocalizedString("Download", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "square.and.arrow.down"), handler: { action in
+                makeAction(title: NSLocalizedString("Download", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "square.and.arrow.down"), handler: { action in
                     self.download(for: item);
                 }),
-                UIAction(title: NSLocalizedString("More…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "ellipsis"), handler: { action in
+                makeAction(title: NSLocalizedString("More…", comment: "attachment cell context action"), image: BlabberIconStyle.image(systemName: "ellipsis"), handler: { action in
                     NotificationCenter.default.post(name: Notification.Name("tableViewCellShowEditToolbar"), object: self);
                 })
             ];
-            if let host = reactionHost, let reaction = MessageReactionsViewController.menu(item: item, host: host) { items.insert(reaction, at: 0) }
+            if includeReactions, let host = reactionHost, let reaction = MessageReactionsViewController.menu(item: item, host: host) { items.insert(reaction, at: 0) }
             return UIMenu(title: "", image: nil, identifier: nil, options: [], children: items);
         }
     }
