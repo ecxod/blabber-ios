@@ -427,14 +427,24 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
     }
 
     private func sendOpenPGP(message: Message, text: String, correction: String?, attachment: ChatAttachmentAppendix?, original: URL?, completion: (() -> Void)?, legacy: Bool = false) {
+        func failed(_ error: Error) {
+            // A missing member key must not discard the text already cleared
+            // from the composer. Retain the intended cipher and any attachment.
+            let marker = ConversationEntryEncryption.decrypted(fingerprint: (legacy ? "pgp27:" : "ox:") + (OpenPGPKeyStore.shared.active(account: self.account.stringValue) ?? "pending"))
+            DBChatHistoryStore.instance.appendItem(for: self, state: .outgoing_error(.displayed, errorMessage: error.localizedDescription), sender: .occupant(nickname: self.nickname, jid: nil), type: attachment == nil ? .message : .attachment, timestamp: Date(), stanzaId: message.id, serverMsgId: nil, remoteMsgId: nil, data: text, appendix: attachment, options: .init(recipient: .none, encryption: marker, isMarkable: false), linkPreviewAction: .none, completionHandler: { id in
+                if let original = original { _ = DownloadStore.instance.store(original, filename: attachment?.filename ?? original.lastPathComponent, with: "\(id)") }
+                completion?()
+            })
+            self.openPGPFailure(error)
+        }
         guard features.contains(.openpgp), let client = context as? XMPPClient, client.isConnected, state == .joined else {
-            openPGPFailure(OpenPGPCrypto.Failure("OpenPGP requires a private, non-anonymous room and a complete member list."));
-            completion?(); return;
+            failed(OpenPGPCrypto.Failure("OpenPGP requires a private, non-anonymous room and a complete member list."))
+            return;
         };
         resolveOpenPGPMembers { membership in
             guard case .success(let members) = membership else {
-                if case .failure(let error) = membership { self.openPGPFailure(error) };
-                completion?(); return;
+                if case .failure(let error) = membership { failed(error) }
+                return;
             };
             let encrypt: (@escaping (Result<Message, Error>) -> Void) -> Void = { callback in
                 if legacy { OpenPGPLegacyService.shared.encrypt(message: message, client: client, recipients: members, completion: callback) }
@@ -442,11 +452,11 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             }
             encrypt { result in
             switch result {
-            case .failure(let error): self.openPGPFailure(error); completion?();
+            case .failure(let error): failed(error);
             case .success(let sealed):
                 super.send(message: sealed, completionHandler: { result in
                     switch result {
-                    case .failure(let error): self.openPGPFailure(error);
+                    case .failure(let error): failed(error); return;
                     case .success:
                         let encryption = ConversationEntryEncryption.decrypted(fingerprint: (legacy ? "pgp27:" : "ox:") + (OpenPGPKeyStore.shared.active(account: self.account.stringValue) ?? ""));
                         if let correction = correction {

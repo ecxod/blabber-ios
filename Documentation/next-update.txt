@@ -246,3 +246,7 @@ Nächster Sammelbuild nach TestFlight-Build 55:
   native Prüfungen testen iOS-C/Go-Brücke, Schlüsselzuordnung und Trennung von
   OX, Kontostatus, Skizzen und erreichbare Emoji-Schaltflächen. Tatsächlicher
   Austausch mit Conversations/Blabber Android ist zusätzlich am iPhone nötig.
+
+- Auch fehlgeschlagene OX-/klassische PGP-Gruppennachrichten bleiben als
+  nicht gesendete Fehlerzeile mit Text und gewähltem Verfahren erhalten.
+  Anhänge werden vor dem Abschluss des Upload-Vorgangs lokal gesichert.

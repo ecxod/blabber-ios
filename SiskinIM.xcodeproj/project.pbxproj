@@ -1020,6 +1020,9 @@
 		FE507A0A1CDB7B3B001A015C /* settings */ = {
 			isa = PBXGroup;
 			children = (
+				8FD3FC97DC0A873BEAB08BF0 /* AccountProfileViewController.swift */,
+				E6C06E4B5EA44EBA8E30C515 /* AccountPresencePreferences.swift */,
+
 				FE507A0B1CDB7B3B001A015C /* AccountTableViewCell.swift */,
 				FE507A0C1CDB7B3B001A015C /* AddAccountController.swift */,
 				FE507A0D1CDB7B3B001A015C /* SettingsViewController.swift */,
@@ -1266,8 +1269,6 @@
 				CA11D1A62026120500000021 /* GroupNameAppearance.swift */,
 				CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */,
 				CA11D1A62026120500000025 /* PEPProfileViewController.swift */,
-				8FD3FC97DC0A873BEAB08BF0 /* AccountProfileViewController.swift */,
-				E6C06E4B5EA44EBA8E30C515 /* AccountPresencePreferences.swift */,
 				C06A20261206000100000001 /* ContactGroupsViewController.swift */,
 				C06A20261206000200000001 /* OpenPGPChatKey.swift */,
 				C06A20261206000300000001 /* MessageBubbleGrouping.swift */,
