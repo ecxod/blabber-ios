@@ -134,6 +134,8 @@ class ChatsListViewController: UITableViewController {
     @IBOutlet var settingsButton: BadgedBarButtonItem!;
     
     var dataSource: ChatsDataSource?;
+    private let conversationScope = UISegmentedControl(items: [NSLocalizedString("Chats", comment: "main header title"), NSLocalizedString("Groups", comment: "chat list scope")])
+    private static let groupScopeKey = "blabber.chatList.groupsOnly"
     
     private var cancellables: Set<AnyCancellable> = [];
     
@@ -147,6 +149,10 @@ class ChatsListViewController: UITableViewController {
             MessageSearchResultsController.finishSelection(on: self) { [weak self] in self?.openSearchResult(entry) }
         }
         navigationItem.title = NSLocalizedString("Chats", comment: "main header title");
+        conversationScope.selectedSegmentIndex = UserDefaults.standard.bool(forKey: Self.groupScopeKey) ? 1 : 0
+        conversationScope.accessibilityIdentifier = "chatListScopeSelector"
+        conversationScope.addTarget(self, action: #selector(conversationScopeChanged(_:)), for: .valueChanged)
+        navigationItem.titleView = conversationScope
         setColors();
 
         settingsButton.image = BlabberIconStyle.image(systemName: "gear");
@@ -215,6 +221,16 @@ class ChatsListViewController: UITableViewController {
     
     private func setColors() {
         BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
+        conversationScope.selectedSegmentTintColor = BlabberHeaderStyle.selectedFieldBackground
+        conversationScope.backgroundColor = UIColor.black.withAlphaComponent(0.08)
+        conversationScope.setTitleTextAttributes([.foregroundColor: BlabberHeaderStyle.foreground], for: .normal)
+        conversationScope.setTitleTextAttributes([.foregroundColor: BlabberHeaderStyle.foreground], for: .selected)
+    }
+
+    @objc private func conversationScopeChanged(_ sender: UISegmentedControl) {
+        let groupsOnly = sender.selectedSegmentIndex == 1
+        UserDefaults.standard.set(groupsOnly, forKey: Self.groupScopeKey)
+        dataSource?.setGroupsOnly(groupsOnly)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -695,6 +711,8 @@ class ChatsListViewController: UITableViewController {
         }
         
         private var items: [ConversationItem] = [];
+        private var allConversations: [Conversation] = []
+        private var groupsOnly = UserDefaults.standard.bool(forKey: ChatsListViewController.groupScopeKey)
         private var cancellables: Set<AnyCancellable> = [];
         
         init(controller: ChatsListViewController) {
@@ -706,7 +724,12 @@ class ChatsListViewController: UITableViewController {
         }
         
         func update(items: [Conversation]) {
-            let newItems = items.map({ conversation in ConversationItem(chat: conversation, timestamp: conversation.timestamp) }).sorted(by: { (c1,c2) in c1.timestamp > c2.timestamp });
+            allConversations = items
+            let filtered = items.filter { conversation in
+                let isGroup = conversation is Room || conversation is Channel
+                return isGroup == groupsOnly
+            }
+            let newItems = filtered.map({ conversation in ConversationItem(chat: conversation, timestamp: conversation.timestamp) }).sorted(by: { (c1,c2) in c1.timestamp > c2.timestamp });
             let oldItems = self.items;
             
             let diffs = newItems.difference(from: oldItems).inferringMoves();
@@ -747,12 +770,16 @@ class ChatsListViewController: UITableViewController {
                 self.controller?.tableView.endUpdates();
             }
 
-            if #available(iOS 13.2, *) {
-                DispatchQueue.main.sync {
-                    updateFn();
-                }
-            } else {
+            DispatchQueue.main.sync {
                 updateFn();
+            }
+        }
+
+        func setGroupsOnly(_ value: Bool) {
+            dispatcher.async { [weak self] in
+                guard let self = self else { return }
+                self.groupsOnly = value
+                self.update(items: self.allConversations)
             }
         }
                 

@@ -70,6 +70,20 @@ Im Quellcode vorbereitet, noch nicht mit Xcode gebaut / am iPhone geprüft:
    layout wie die bisherige Ansicht. Keine Löschaktion für eigene PEP-
    Geräte in der Kontaktansicht. Nutzer bestätigt: alle Punkte für Update.
 
+9. Chatliste: Umschalter Chats / Gruppen in der Kopfzeile anstelle des
+   bisherigen Titels. Direkte Chats einschließlich eigener Notizen und
+   Gruppen (MUC/MIX) getrennt filtern, Zeitreihenfolge bleibt erhalten.
+   Auswahl lokal merken. Nachrichtensuche weiterhin über alle Gespräche.
+   Filterwechsel und Store-Updates laufen in derselben seriellen Queue,
+   Tabellenänderungen auf dem Hauptthread auch unter iOS 13.0.
+
+Mehrgeräte-Frage: Carbons und MAM sind registriert und werden verarbeitet.
+OpenPGP verschlüsselt auch für eigene veröffentlichte Schlüssel und behält
+beim Veröffentlichen bekannte Schlüssel anderer Geräte. Private Schlüssel
+werden nicht automatisch übertragen: alte Nachrichten benötigen passende
+Schlüssel und vorhandenes Archiv. OMEMO verwendet Geräteschlüssel. Ein
+praktischer Mehrgeräte-Test ist mit dieser Änderung noch nicht erfolgt.
+
 Offener Serverpunkt: eigener täglicher Raum-Crawler als Prosody-Modul.
 
 XEP-0030 disco#items kann öffentlich sichtbare Räume eines bekannten
