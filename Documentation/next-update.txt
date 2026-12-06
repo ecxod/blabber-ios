@@ -266,3 +266,29 @@ Update nach Build 60: PGP-Schlüsselkonflikte und Anrufdiagnose
   Auch Abbrüche während des Klingelns erfassen und sichtbar erklären.
   Ausführliche TestFlight-Ereignisse und Fernsteuerung gemäß call-diagnostics.md.
   Eine tatsächliche Audioverbindung mit Android muss am Gerät geprüft werden.
+
+Vorgemerkt nach Build 61: vollständige eigene PGP-Empfänger für mehrere Geräte
+
+Christian: Jede ausgehende PGP-Nachricht soll neben den Schlüsseln der
+Chatpartner auch alle eigenen bekannten, gültigen Verschlüsselungsschlüssel
+abdecken, einschließlich der auf anderen eigenen Geräten veröffentlichten
+Schlüssel. Bei identischen privaten Schlüsseln genügt eine Selbstkopie.
+Widerrufene, abgelaufene oder nur zum Signieren geeignete Schlüssel nicht als
+neue Verschlüsselungsempfänger verwenden. Alte private Schlüssel für Archive
+behalten; ein erst später erzeugter Geräteschlüssel entschlüsselt alte Nachrichten
+nicht rückwirkend.
+
+Prüfstand im Code von Build 61:
+- OX schließt die eigene Konto-JID ein, veröffentlicht/holt eigene PEP-Schlüssel
+  vor dem Verschlüsseln und verwendet deren vollständige aktuelle Empfängermenge.
+- Klassisches PGP schließt die bekannten eigenen Schlüssel bereits ein, frischt
+  den eigenen Schlüsselbestand aber nicht ausdrücklich vor jedem Versand auf;
+  eigene PEP-Abfrage erfolgt u. a. bei der Veröffentlichung nach Anmeldung.
+- Nächste Umsetzung: auch für klassisches PGP vor jedem Versand eigene
+  Geräteschlüssel zuverlässig aktualisieren; keine reduzierte Empfängermenge bei
+  unvollständiger Ermittlung stillschweigend als vollständig behandeln. Native
+  Interoperabilität mit separaten privaten Schlüsseln auf zwei eigenen Geräten
+  prüfen, für Direkt-/Gruppennachrichten und verschlüsselte Anhänge. Prüfen, dass
+  die gesendete Nachricht über Carbons/MAM am anderen eigenen Gerät ankommt.
+
+Nur vorgemerkt: deswegen keinen weiteren Apple-Build starten.
