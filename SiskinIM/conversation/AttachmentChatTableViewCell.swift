@@ -225,11 +225,12 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
     }
     
     func download(for item: ConversationEntry) {
-        guard let item = self.item, case .attachment(let url, let appendix) = item.payload else {
+        guard let item = self.item, case .attachment(let url, _) = item.payload else {
             return;
         }
-        let ext = ((appendix.filename ?? URL(string: url)?.lastPathComponent ?? "") as NSString).pathExtension.lowercased()
-        if ["asc", "pgp", "gpg", "key"].contains(ext) || appendix.mimetype?.lowercased() == "application/pgp-keys" { pendingKeyOpenID = item.id }
+        // Inspect after an explicit download too, even if a key has no filename
+        // extension/MIME hint. Ordinary files never open the import dialog.
+        pendingKeyOpenID = item.id
         _ = DownloadManager.instance.download(item: item, url: url, maxSize: Int64.max);
         (self.linkView as? AttachmentContentView)?.progress(show: true);
     }

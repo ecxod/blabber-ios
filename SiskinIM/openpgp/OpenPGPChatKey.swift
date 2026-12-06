@@ -18,9 +18,7 @@ enum OpenPGPChatKey {
         }
     }
     static func isCandidate(file: URL, mimeType: String? = nil) -> Bool {
-        guard file.isFileURL, let handle = try? FileHandle(forReadingFrom: file) else { return false }
-        defer { try? handle.close() }
-        guard let prefix = try? handle.read(upToCount: 1024) else { return false }
+        guard let prefix = try? readPrefix(file: file, limit: 1024) else { return false }
         if let text = String(data: prefix, encoding: .utf8) {
             if text.contains("-----BEGIN PGP PUBLIC KEY BLOCK-----") || text.contains("-----BEGIN PGP PRIVATE KEY BLOCK-----") { return true }
             if text.contains("-----BEGIN PGP ") { return false } // Messages/signatures/backups are not keys.
@@ -30,11 +28,25 @@ enum OpenPGPChatKey {
         return tag == 5 || tag == 6
     }
     static func read(file: URL) throws -> Data {
-        guard file.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
-        let handle = try FileHandle(forReadingFrom: file)
-        defer { try? handle.close() }
-        let data = try handle.read(upToCount: maxBytes + 1) ?? Data()
+        let data = try readPrefix(file: file, limit: maxBytes + 1)
         guard !data.isEmpty, data.count <= maxBytes else { throw CocoaError(.fileReadTooLarge) }
+        return data
+    }
+
+    /// InputStream supports the complete iOS 13 target, propagates read errors
+    /// and never reads an unbounded file into memory.
+    private static func readPrefix(file: URL, limit: Int) throws -> Data {
+        guard file.isFileURL, let stream = InputStream(url: file) else { throw CocoaError(.fileReadUnsupportedScheme) }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: min(limit, 65536))
+        while data.count < limit {
+            let count = stream.read(&buffer, maxLength: min(buffer.count, limit - data.count))
+            if count < 0 { throw stream.streamError ?? CocoaError(.fileReadUnknown) }
+            if count == 0 { break }
+            data.append(contentsOf: buffer.prefix(count))
+        }
         return data
     }
 }

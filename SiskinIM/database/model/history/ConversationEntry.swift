@@ -90,7 +90,7 @@ public final class ConversationEntry: Hashable {
         guard options.encryption.message() == nil else { return false }
         switch payload {
         case .message(let message, _):
-            return !message.starts(with: "/me ");
+            return !message.starts(with: "/me");
         default:
             return false;
         }
