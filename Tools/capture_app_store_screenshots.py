@@ -30,15 +30,26 @@ assert patched != original and '#endif\n    }\n' in patched
 def run(args, timeout=180, **kwargs):
     return subprocess.run(list(map(str, args)), check=True, timeout=timeout, **kwargs)
 
-try:
-    source.write_text(patched + '\n' + (root / 'Tools/AppStoreScreenshotFixture.swift').read_text())
-    run(['xcodebuild', '-project', 'SiskinIM.xcodeproj', '-scheme', 'Siskin IM',
+app = temp / 'store-simulator/Build/Products/Debug-iphonesimulator/Siskin.app'
+build = ['xcodebuild', '-project', 'SiskinIM.xcodeproj', '-scheme', 'Siskin IM',
          '-configuration', 'Debug', '-sdk', 'iphonesimulator', '-destination', 'generic/platform=iOS Simulator',
          '-derivedDataPath', temp / 'store-simulator', '-clonedSourcePackagesDirPath', temp / 'siskin-packages',
          '-disableAutomaticPackageResolution', 'ARCHS=' + platform.machine(), 'ONLY_ACTIVE_ARCH=YES',
          'SWIFT_ACTIVE_COMPILATION_CONDITIONS=BLABBER_STORE_SCREENSHOTS',
          'CODE_SIGN_STYLE=Manual', 'DEVELOPMENT_TEAM=B7N29972VM',
-         'CODE_SIGN_IDENTITY=' + os.environ['SIGNING_IDENTITY'], 'build'], timeout=720)
+         'CODE_SIGN_IDENTITY=' + os.environ['SIGNING_IDENTITY'], 'build']
+try:
+    source.write_text(patched + '\n' + (root / 'Tools/AppStoreScreenshotFixture.swift').read_text())
+    try:
+        run(build, timeout=1200)
+    except subprocess.TimeoutExpired:
+        # Xcode can stall after signing at ValidateEmbeddedBinary. Never recover
+        # compilation errors, unsigned/partial apps or a missing fixture binary.
+        run(['codesign', '--verify', '--deep', '--strict', app], timeout=30)
+        required = {p.name for p in (root / 'SiskinIM').glob('*.sql')}
+        if not required.issubset({p.name for p in app.glob('*.sql')}):
+            raise SystemExit('Timed-out simulator build is missing schema resources')
+        print('Completed simulator package is signature-verified after Xcode validation timeout', flush=True)
 finally:
     source.write_text(original)
 
@@ -49,6 +60,24 @@ info = plistlib.loads((app / 'Info.plist').read_bytes())
 executables = [app / info['CFBundleExecutable']] + list(app.glob('*.debug.dylib'))
 if not any(b'store-screenshot-ready' in path.read_bytes() for path in executables):
     raise SystemExit('Screenshot bootstrap was not compiled; check the explicit BLABBER_STORE_SCREENSHOTS flag')
+# Xcode chooses ad-hoc signing for simulator products even with a certificate
+# argument. Sign this disposable app with the same explicit identity/groups as
+# our passing native Keychain harness; no real account or APNs is used here.
+identity = os.environ['SIGNING_IDENTITY']
+for library in app.rglob('*.dylib'):
+    run(['codesign', '--force', '--sign', identity, '--timestamp=none', library])
+for framework in sorted(app.rglob('*.framework'), key=lambda p: len(p.parts), reverse=True):
+    run(['codesign', '--force', '--sign', identity, '--timestamp=none', framework])
+for bundle_path in list((app / 'PlugIns').glob('*.appex')) + [app]:
+    bundle_info = plistlib.loads((bundle_path / 'Info.plist').read_bytes())
+    entitlements = temp / (bundle_info['CFBundleIdentifier'] + '-screenshot.entitlements')
+    entitlements.write_bytes(plistlib.dumps({
+        'application-identifier': 'B7N29972VM.' + bundle_info['CFBundleIdentifier'],
+        'com.apple.developer.team-identifier': 'B7N29972VM',
+        'keychain-access-groups': ['B7N29972VM.de.xmpp.siskin.openpgp'],
+        'com.apple.security.application-groups': ['group.de.xmpp.siskin.shared'],
+    }))
+    run(['codesign', '--force', '--sign', identity, '--entitlements', entitlements, '--timestamp=none', bundle_path])
 run(['codesign', '--verify', '--deep', '--strict', app])
 runtimes = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'runtimes', '--json']))['runtimes']
 available = [r for r in runtimes if r.get('isAvailable') and r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS-')]
