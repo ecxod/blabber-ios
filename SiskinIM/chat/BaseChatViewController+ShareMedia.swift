@@ -265,6 +265,10 @@ extension BaseChatViewController: UIImagePickerControllerDelegate, UINavigationC
         return tmpUrl;
     }
         
+    func uploadSketch(_ url: URL) {
+        uploadFile(url: url, filename: "Blabber-Sketch.png", deleteSource: true)
+    }
+
     private func uploadFile(url fileUrl: URL, filename: String, deleteSource: Bool) {
         let encryption = selectedEncryption;
         self.share(filename: filename, url: fileUrl, encryption: encryption, completionHandler: { result in

@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3177128BE7CCE3E7284F02D8 /* SketchViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED389F2E4F84BF9E758F08B4; };
+		68D03B595E7DFE5473C4A5C6 /* ChatActionMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52E04A7590204D1C13F1D98F; };
 		99E79227B461E71664BFF54C /* OMEMOMessageEncryption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B87670789548E081CF9C214; };
 		6082A87AD812EC710BD1000A /* OMEMOTrustPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 730E00D508349A0BCE57D338; };
 		2650E463F402667B0FCD53D7 /* MessageReaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A66B4417193CFACC76E5EA; };
@@ -378,6 +380,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		ED389F2E4F84BF9E758F08B4 /* SketchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SketchViewController.swift; sourceTree = "<group>"; };
+		52E04A7590204D1C13F1D98F /* ChatActionMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatActionMenu.swift; sourceTree = "<group>"; };
 		2B87670789548E081CF9C214 /* OMEMOMessageEncryption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OMEMOMessageEncryption.swift; sourceTree = "<group>"; };
 		730E00D508349A0BCE57D338 /* OMEMOTrustPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OMEMOTrustPolicy.swift; sourceTree = "<group>"; };
 		90A66B4417193CFACC76E5EA /* MessageReaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageReaction.swift; sourceTree = "<group>"; };
@@ -946,6 +950,8 @@
 				FE43E43723BF3DE80079BD9B /* ChatAttachementsController.swift */,
 				FE9EA16A23BF9DB2008C401A /* ChatAttachementsCellView.swift */,
 				FE3A427426DA70B700D914CE /* ChatViewInputBar.swift */,
+				ED389F2E4F84BF9E758F08B4 /* SketchViewController.swift */,
+				52E04A7590204D1C13F1D98F /* ChatActionMenu.swift */,
 				BA12C0DE2026120500000003 /* VoiceRecordingState.swift */,
 				FEA6DCB7271890090079DBEC /* ShareLocationController.swift */,
 				FEA6DCB92719DF230079DBEC /* ShareLocationSearchResultsController.swift */,
@@ -1740,6 +1746,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3177128BE7CCE3E7284F02D8 /* SketchViewController.swift in Sources */,
+				68D03B595E7DFE5473C4A5C6 /* ChatActionMenu.swift in Sources */,
 				99E79227B461E71664BFF54C /* OMEMOMessageEncryption.swift in Sources */,
 				6082A87AD812EC710BD1000A /* OMEMOTrustPolicy.swift in Sources */,
 				2650E463F402667B0FCD53D7 /* MessageReaction.swift in Sources */,

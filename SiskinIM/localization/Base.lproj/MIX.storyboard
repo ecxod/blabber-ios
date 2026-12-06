@@ -74,11 +74,6 @@
                                 <outlet property="statusView" destination="bRP-ZF-wlT" id="EMC-wp-0ub"/>
                             </connections>
                         </view>
-                        <barButtonItem key="rightBarButtonItem" enabled="NO" image="person.2.fill" catalog="system" id="9fp-O5-WNP" customClass="BlabberBarButtonItem" customModule="Siskin" customModuleProvider="target">
-                            <connections>
-                                <segue destination="Fxz-wv-mEH" kind="show" id="YN2-Vx-ypw"/>
-                            </connections>
-                        </barButtonItem>
                     </navigationItem>
                     <simulatedToolbarMetrics key="simulatedBottomBarMetrics"/>
                     <attributedString key="userComments">
@@ -87,6 +82,7 @@
                     <connections>
                         <outlet property="containerView" destination="DLI-2v-dJu" id="kan-1D-3Jw"/>
                         <segue destination="LfZ-I7-lik" kind="presentation" identifier="ChannelSettingsShow" id="OfB-oE-ClH"/>
+                        <segue destination="Fxz-wv-mEH" kind="show" identifier="showChannelParticipants" id="YN2-Vx-ypw"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="jwD-Ny-Nzj" userLabel="First Responder" sceneMemberID="firstResponder"/>

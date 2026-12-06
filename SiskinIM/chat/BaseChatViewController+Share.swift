@@ -96,16 +96,9 @@ extension BaseChatViewController: URLSessionTaskDelegate {
     }
     
     func initializeSharing() {
-        if AVAudioSession.sharedInstance().recordPermission != .denied {
-            self.chatViewInputBar.addBottomButton(ChatViewInputBar.VoiceMessageButton(controller: self));
-        }
-        self.chatViewInputBar.addBottomButton(ChatViewInputBar.ShareFileButton(controller: self));
-        self.chatViewInputBar.addBottomButton(ChatViewInputBar.ShareImageButton(controller: self));
-        if UIImagePickerController.isSourceTypeAvailable(.camera) {
-            self.chatViewInputBar.addBottomButton(ChatViewInputBar.ShareCameraImageButton(controller: self));
-        }
+        installChatActionMenu()
     }
-        
+
     func showProgressBar() {
         if self.progressBar == nil {
             let progressBar = UIProgressView(progressViewStyle: .bar);

@@ -46,19 +46,6 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         return view;
     }();
     
-    public let bottomStackView: UIStackView = {
-        let view = UIStackView();
-        view.translatesAutoresizingMaskIntoConstraints = false;
-        view.axis = .horizontal;
-        view.alignment = .center;
-        view.semanticContentAttribute = .forceRightToLeft;
-        view.distribution = .equalSpacing;
-        view.spacing = 2;
-        view.setContentHuggingPriority(.defaultHigh, for: .horizontal);
-        view.setContentCompressionResistancePriority(.defaultHigh, for: .vertical);
-        return view;
-    }();
-    
     public let inputTextView: UITextView = {
         let layoutManager = MessageTextView.CustomLayoutManager();
         let textContainer = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude));
@@ -150,7 +137,6 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         addSubview(blurView);
         addSubview(inputTextView);
         addSubview(encryptionButton);
-        addSubview(bottomStackView);
         NSLayoutConstraint.activate([
             blurView.leadingAnchor.constraint(equalTo: self.leadingAnchor),
             blurView.trailingAnchor.constraint(equalTo: self.trailingAnchor),
@@ -162,13 +148,10 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
             encryptionButton.heightAnchor.constraint(equalToConstant: 56),
             encryptionButton.bottomAnchor.constraint(equalTo: inputTextView.bottomAnchor),
             inputTextView.leadingAnchor.constraint(equalTo: encryptionButton.trailingAnchor, constant: 4),
-            inputTextView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -6),
+            inputTextView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -62),
             inputTextView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 4),
             inputTextView.heightAnchor.constraint(greaterThanOrEqualToConstant: 56),
-            inputTextView.bottomAnchor.constraint(equalTo: bottomStackView.topAnchor, constant: -4),
-            bottomStackView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 8),
-            bottomStackView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -8),
-            bottomStackView.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -4)
+            inputTextView.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -4)
         ]);
         inputTextView.addSubview(placeholderLabel);
         NSLayoutConstraint.activate([
@@ -233,21 +216,20 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         textView.resignFirstResponder();
     }
 
-    func addBottomButton(_ button: UIButton) {
-        // A larger glyph alone does not enlarge the tappable area. Give every
-        // action the same generous target and distribute spare width as spacing.
-        button.translatesAutoresizingMaskIntoConstraints = false;
-        button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 4, bottom: 6, right: 4);
-        button.contentHorizontalAlignment = .center;
-        button.contentVerticalAlignment = .center;
-        BlabberIconStyle.configure(button);
+    func installSendButton(_ button: UIButton) {
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.accessibilityIdentifier = "chat-send-message"
+        button.accessibilityLabel = NSLocalizedString("Send", comment: "")
+        BlabberIconStyle.configure(button)
+        addSubview(button)
         NSLayoutConstraint.activate([
             button.widthAnchor.constraint(equalToConstant: 48),
-            button.heightAnchor.constraint(equalToConstant: 48)
-        ]);
-        bottomStackView.addArrangedSubview(button);
+            button.heightAnchor.constraint(equalToConstant: 48),
+            button.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -6),
+            button.bottomAnchor.constraint(equalTo: inputTextView.bottomAnchor, constant: -4)
+        ])
     }
-    
+
     func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorage.EditActions, range editedRange: NSRange, changeInLength delta: Int) {
         let fullRange = NSRange(0..<textStorage.length);
         textStorage.fixAttributes(in: fullRange);
@@ -313,6 +295,10 @@ class VoiceRecordingView: UIView, AVAudioRecorderDelegate, AVAudioPlayerDelegate
 
     private func setup() {
         translatesAutoresizingMaskIntoConstraints = false;
+        // The compact text composer must expand for the recorder's status and
+        // 64-point controls, rather than squeezing them into a single row.
+        heightAnchor.constraint(greaterThanOrEqualToConstant: 144).isActive = true;
+
         addSubview(blurView);
         NSLayoutConstraint.activate([
             blurView.leadingAnchor.constraint(equalTo: leadingAnchor),

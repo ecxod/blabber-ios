@@ -189,3 +189,26 @@ Folgeupdate nach Build 53: XEP-0444 und OMEMO-Geräte/Vertrauen
 - Scheitert OMEMO in einer Gruppe, bleiben Text bzw. Anhang als fehlgeschlagene
   ausgehende Nachricht im Verlauf erhalten; eine Meldung erklärt, dass nichts
   gesendet wurde. Bisher wurden solche Fehler still verworfen.
+
+
+Folgeupdate nach Reaktionen/OMEMO: Hamburger und Skizzen
+
+- Gemeinsames Menü oben rechts für Kamera, Fotos/Videos, Dateien,
+  Sprachnachricht, Standort und Skizze. In direkten Chats zusätzlich
+  Audio-/Videoanruf, in MUC und MIX Teilnehmer. Selbstnotizen behalten
+  das Menü ohne Anrufaktionen. iOS 14+: native Menüs mit Symbolen;
+  iOS 13: natives Aktionsblatt mit denselben Funktionen.
+- Untere Icon-Zeile entfernt; Senden sitzt neben dem Eingabefeld,
+  die Verschlüsselung links daneben. Sendefläche 48 Punkte. Recorder
+  vergrößert den Eingabebereich bei Bedarf für seine 64-Punkte-Tasten.
+- Teilnehmer-Segues liegen am Controller. Tippen auf Gruppentitel öffnet
+  weiterhin die Informationen; dessen Geste hängt nicht mehr an der
+  ganzen Navigationsleiste und kann das Menü nicht abfangen.
+- PencilKit: Finger/Pencil, native Stift-/Farb-/Radierer-Palette,
+  Rückgängig/Wiederholen, Löschen und Abbrechen mit Verwerfungsabfrage.
+  Leere Skizzen werden nicht gesendet. PNG zugeschnitten mit Rand,
+  deckend weiß und längstens 2048 Pixel, unabhängig vom Dunkelmodus.
+  Keine JPEG-Kompression für Strichzeichnungen. Vorhandener Anhangs-
+  Versand mit ausgewählter Verschlüsselung und lokaler Vorschau.
+- OMEMO-Schaltererklärung in den Abschnittsfuß verschoben, damit die
+  feste Einstellungszeilenhöhe den Text nicht abschneidet.

@@ -1472,3 +1472,18 @@
 "You" = "You";
 
 "OMEMO could not encrypt for every selected device. The message has not been sent." = "OMEMO could not encrypt for every selected device. The message has not been sent.";
+
+"Chat actions" = "Chat actions";
+"Photos and videos" = "Photos and videos";
+"Files" = "Files";
+"Voice message" = "Voice message";
+"Share location" = "Share location";
+"Draw a sketch" = "Draw a sketch";
+"Sketch" = "Sketch";
+"Draw here with your finger" = "Draw here with your finger";
+"Undo" = "Undo";
+"Redo" = "Redo";
+"Clear sketch" = "Clear sketch";
+"Discard sketch?" = "Discard sketch?";
+"Discard" = "Discard";
+"Sketch could not be saved" = "Sketch could not be saved";

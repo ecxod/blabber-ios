@@ -27,6 +27,8 @@ import Combine
 class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInputBarDelegate {
 
     @IBOutlet var containerView: UIView!;
+
+    func additionalChatMenuActions() -> [ChatMenuAction] { [] }
     
     var conversationLogController: ConversationLogController? {
         didSet {
@@ -141,15 +143,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         sendMessageButton.tintColor = UIColor(named: "tintColor");
 
         self.sendMessageButton = sendMessageButton;
-        chatViewInputBar.addBottomButton(sendMessageButton);
-        
-        let locationButton = UIButton(type: .custom);
-        locationButton.contentEdgeInsets = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4);
-        locationButton.setImage(BlabberIconStyle.image(systemName: "mappin.and.ellipse"), for: .normal);
-        locationButton.contentMode = .scaleToFill;
-        locationButton.tintColor = UIColor(named: "tintColor");
-        locationButton.addTarget(self, action: #selector(shareLocation(_:)), for: .touchUpInside);
-        chatViewInputBar.addBottomButton(locationButton);
+        chatViewInputBar.installSendButton(sendMessageButton);
         
         setColors();
         DBChatStore.instance.conversationsEventsPublisher.sink(receiveValue: { [weak self] event in

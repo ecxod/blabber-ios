@@ -73,11 +73,6 @@
                                 <outlet property="statusView" destination="54Z-E5-MZp" id="TOe-Ah-ytU"/>
                             </connections>
                         </view>
-                        <barButtonItem key="rightBarButtonItem" image="person.2.fill" catalog="system" id="IAv-qR-TZk" customClass="BlabberBarButtonItem" customModule="Siskin" customModuleProvider="target">
-                            <connections>
-                                <segue destination="EpF-TK-mfh" kind="show" identifier="showOccupants" id="XJg-IM-zVN"/>
-                            </connections>
-                        </barButtonItem>
                     </navigationItem>
                     <simulatedToolbarMetrics key="simulatedBottomBarMetrics"/>
                     <attributedString key="userComments">
@@ -85,6 +80,7 @@
                     </attributedString>
                     <connections>
                         <outlet property="containerView" destination="sgc-HQ-Zz2" id="4MZ-gD-QS6"/>
+                        <segue destination="EpF-TK-mfh" kind="show" identifier="showOccupants" id="XJg-IM-zVN"/>
                     </connections>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="GhF-oL-IbC" userLabel="First Responder" sceneMemberID="firstResponder"/>

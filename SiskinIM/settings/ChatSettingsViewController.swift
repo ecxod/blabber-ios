@@ -76,18 +76,18 @@ class ChatSettingsViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        section == 4 ? NSLocalizedString("The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings.", comment: "permissions explanation") : nil
+        if section == 3 { return NSLocalizedString("Automatically accept discovered device keys. Turn off to confirm new keys manually.", comment: "OMEMO setting explanation") }
+        return section == 4 ? NSLocalizedString("The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings.", comment: "permissions explanation") : nil
     }
     
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
         case .omemoBlindTrust:
-            let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = NSLocalizedString("OMEMO blind trust", comment: "OMEMO setting")
-            cell.textLabel?.numberOfLines = 0
-            cell.detailTextLabel?.text = NSLocalizedString("Automatically accept discovered device keys. Turn off to confirm new keys manually.", comment: "OMEMO setting explanation")
-            cell.detailTextLabel?.numberOfLines = 0
+            cell.textLabel?.adjustsFontSizeToFitWidth = true
+            cell.textLabel?.minimumScaleFactor = 0.8
             let toggle = UISwitch()
             toggle.isOn = OMEMOTrustPolicy.blindTrust
             toggle.accessibilityIdentifier = "omemo-blind-trust"

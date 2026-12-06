@@ -1467,8 +1467,23 @@
 "Reaction could not be sent" = "Reaktion konnte nicht gesendet werden";
 "The server rejected this reaction." = "Der Server hat diese Reaktion abgelehnt.";
 "Show reactions and choose your own" = "Reaktionen anzeigen und selbst reagieren";
-"OMEMO blind trust" = "OMEMO: Blinder Vertrauensmodus";
+"OMEMO blind trust" = "OMEMO-Blindmodus";
 "Automatically accept discovered device keys. Turn off to confirm new keys manually." = "Ermittelte Geräteschlüssel automatisch akzeptieren. Ausschalten, um neue Schlüssel manuell zu bestätigen.";
 "You" = "Du";
 
 "OMEMO could not encrypt for every selected device. The message has not been sent." = "OMEMO konnte nicht für alle ausgewählten Geräte verschlüsseln. Die Nachricht wurde nicht gesendet.";
+
+"Chat actions" = "Chat-Aktionen";
+"Photos and videos" = "Fotos und Videos";
+"Files" = "Dateien";
+"Voice message" = "Sprachnachricht";
+"Share location" = "Standort senden";
+"Draw a sketch" = "Skizze zeichnen";
+"Sketch" = "Skizze";
+"Draw here with your finger" = "Hier mit dem Finger zeichnen";
+"Undo" = "Rückgängig";
+"Redo" = "Wiederholen";
+"Clear sketch" = "Skizze löschen";
+"Discard sketch?" = "Skizze verwerfen?";
+"Discard" = "Verwerfen";
+"Sketch could not be saved" = "Skizze konnte nicht gespeichert werden";

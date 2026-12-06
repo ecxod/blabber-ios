@@ -39,12 +39,18 @@ class MucChatViewController: BaseChatViewControllerWithDataSourceAndContextMenuA
 
     private var cancellables: Set<AnyCancellable> = [];
     
+    override func additionalChatMenuActions() -> [ChatMenuAction] {
+        [ChatMenuAction(title: NSLocalizedString("Participants", comment: "group menu"), symbol: "person.2.fill", enabled: room.state == .joined) { [weak self] in
+            self?.performSegue(withIdentifier: "showOccupants", sender: self)
+        }]
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         
         let recognizer = UITapGestureRecognizer(target: self, action: #selector(MucChatViewController.roomInfoClicked));
         self.titleView?.isUserInteractionEnabled = true;
-        self.navigationController?.navigationBar.addGestureRecognizer(recognizer);
+        self.titleView?.addGestureRecognizer(recognizer);
         
         initializeSharing();
     }
@@ -54,7 +60,7 @@ class MucChatViewController: BaseChatViewControllerWithDataSourceAndContextMenuA
         
         room.context!.$state.map({ $0 == .connected() }).combineLatest(room.$state).receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] (connected, state) in
             self?.titleView?.refresh(connected: connected, state: state);
-            self?.navigationItem.rightBarButtonItem?.isEnabled = state == .joined;
+            self?.installChatActionMenu();
         }).store(in: &cancellables);
         room.displayNamePublisher.map({ $0 }).assign(to: \.name, on: self.titleView).store(in: &cancellables);
     }
