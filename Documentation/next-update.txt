@@ -444,3 +444,26 @@ Build-Pause: Absturz beim Wechsel Kontakte → Lesezeichen
   oder Netzwerkanfragen. Im nächsten Apple-Build ausführen.
 - Quellcodeprüfung ersetzt durch die vorhandene Actions-Concurrency einen noch
   laufenden alten Release-Build. Neuer Apple-Build erst nach Aufheben der Pause.
+
+Sammelimport öffentlicher Schlüssel und Vorbereitung App Store
+
+- Nutzer hat die Pause aufgehoben und den öffentlichen Sammelimport bestätigt.
+  Eigener privater Schlüssel bleibt beim bestehenden Werkzeug. Große .pem mit
+  BEGIN PGP PUBLIC KEY BLOCK kann mehrere Zertifikate enthalten; alle auslesen,
+  nicht nur ersten Armorblock/ersten Schlüssel übernehmen. Zusätzlich .gpg.
+- Im Chat antippen → vollständige öffentliche Vorschau mit signierten Namen und
+  Fingerabdrücken → Kontakt wählen → Import bestätigen. Abschnitt zeigt erfolgreiche
+  Zuordnungen mit Haken; Kontowechsel setzt die Haken zurück. Kein automatischer
+  Vertrauens-/Publikations-/Privatschlüsselwechsel. Öffentlicher .asc-Sammelexport.
+- Bounded Parser (16 MiB/256 Schlüssel), keine still ausgelassenen defekten Blöcke.
+  Gemischte private Sammlungen ablehnen. Einzelner privater Chat-Anhang nutzt weiter
+  den bestehenden Import; S/MIME-/X.509-PEM erhält klare Meldung. Keine Konvertierung.
+- GnuPG-Interoperabilität mit unabhängiger RSA-Erzeugung und ASCII/Binärexport in
+  beide Richtungen bestanden. Swift-Dateierkennung/Lesen auch im Linux-Vortest,
+  native Bridge/Keychain und tatsächliche Roster-Updates im neuen Apple-Build prüfen.
+- Ein neuer Sammelbuild umfasst diese Änderungen sowie die bisher ausstehenden
+  Anruf-/Anruflisten-/Lesezeichen-Korrekturen. Nur grüne IPA zu TestFlight.
+- App Store Connect lesend: reguläre Version 1.0 PREPARE_FOR_SUBMISSION, de-DE
+  Beschreibung/Keywords/Support-URL leer, keine Screenshot-Sets. App-Builds heißen
+  7.4.0. Vor regulärer Einreichung Metadaten/Versionszuordnung vervollständigen und
+  echte Geräteprüfung abwarten. Noch keine App-Store-Einreichung oder Veröffentlichung.

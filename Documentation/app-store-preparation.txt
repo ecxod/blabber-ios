@@ -1,0 +1,38 @@
+Blabber – Vorbereitung regulärer App Store (6. Dezember 2026)
+
+Bestätigter Iststand, App Store Connect nur gelesen:
+- App-ID 6843147928, Bundle de.xmpp.siskin.
+- Reguläre Version 1.0: PREPARE_FOR_SUBMISSION.
+- de-DE: Beschreibung, Keywords, Support-URL, Marketing-URL, Werbetext leer.
+- Keine Screenshot-Sets in dieser Version.
+- Aktuelle Binärversion 7.4.0: regulären Versionsdatensatz entsprechend zuordnen.
+
+Vor Einreichung:
+1. Neuen TestFlight-Sammelbuild installieren und Lesezeichen-Wechsel, gesperrte
+   Anrufannahme, beidseitiges Audio/Video, Ablehnen sowie Public-Key-Sammelimport
+   und Kontaktzuordnung auf echten Geräten prüfen.
+2. Beschreibung/Support-Link und echte Screenshots der endgültigen Oberfläche
+   ergänzen, Datenschutzangaben samt eigener Diagnose/Push prüfen.
+3. Review-Zugang, Kontolöschung, Altersfreigabe, Verfügbarkeit und Apple-Fragen
+   zur Verschlüsselung im regulären Store-Eintrag vervollständigen/prüfen.
+4. Erst mit bestandener Geräteprüfung und vollständigem Eintrag zur Prüfung senden.
+
+Beschreibungsvorschlag de-DE:
+Blabber ist dein XMPP.de Messenger für iPhone und iPad. Schreibe Einzel- und
+Gruppennachrichten, teile Bilder, Videos, Sprachnachrichten und Dateien und
+telefoniere per Audio oder Video. Nutze OMEMO oder OpenPGP für die verschlüsselte
+Kommunikation. Eigene Schlüssel und öffentliche Schlüssel von Kontakten kannst
+du importieren und verwalten. Eine Anrufliste, Nachrichtensuche und Lesezeichen
+für Gruppenchats helfen dir, den Überblick zu behalten.
+Für die Nutzung ist ein Konto auf XMPP.de erforderlich. Die Verbindung und die
+Push-Benachrichtigungen verwenden unsere eigene Serverinfrastruktur.
+
+Keywords-Vorschlag:
+XMPP,Chat,Messenger,OMEMO,OpenPGP,PGP,Anrufe,Gruppen
+
+Primäre Apple-Referenzen:
+https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app
+https://developer.apple.com/help/app-store-connect/manage-app-information/upload-app-previews-and-screenshots/
+https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance
+
+Diese Datei ist eine Arbeitsvorlage. Es wurde keine öffentliche Version eingereicht.

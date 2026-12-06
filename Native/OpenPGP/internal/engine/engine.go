@@ -50,20 +50,21 @@ type Request struct {
 	VerificationTime int64    `json:"verificationTime,omitempty"`
 }
 type Response struct {
-	Emails      []string `json:"emails,omitempty"`
-	Signed      bool     `json:"signed,omitempty"`
-	Error       string   `json:"error,omitempty"`
-	Fingerprint string   `json:"fingerprint,omitempty"`
-	PublicKey   []byte   `json:"publicKey,omitempty"`
-	SecretKey   []byte   `json:"secretKey,omitempty"`
-	SecretKeys  [][]byte `json:"secretKeys,omitempty"`
-	PublicKeys  []Key    `json:"publicKeys,omitempty"`
-	Data        []byte   `json:"data,omitempty"`
-	Body        string   `json:"body,omitempty"`
-	URL         string   `json:"url,omitempty"`
-	Correction  string   `json:"correction,omitempty"`
-	CanEncrypt  bool     `json:"canEncrypt"`
-	IsPrivate   *bool    `json:"isPrivate,omitempty"`
+	TransferKeys []TransferKey `json:"transferKeys,omitempty"`
+	Emails       []string      `json:"emails,omitempty"`
+	Signed       bool          `json:"signed,omitempty"`
+	Error        string        `json:"error,omitempty"`
+	Fingerprint  string        `json:"fingerprint,omitempty"`
+	PublicKey    []byte        `json:"publicKey,omitempty"`
+	SecretKey    []byte        `json:"secretKey,omitempty"`
+	SecretKeys   [][]byte      `json:"secretKeys,omitempty"`
+	PublicKeys   []Key         `json:"publicKeys,omitempty"`
+	Data         []byte        `json:"data,omitempty"`
+	Body         string        `json:"body,omitempty"`
+	URL          string        `json:"url,omitempty"`
+	Correction   string        `json:"correction,omitempty"`
+	CanEncrypt   bool          `json:"canEncrypt"`
+	IsPrivate    *bool         `json:"isPrivate,omitempty"`
 }
 
 func Execute(data []byte) (output []byte) {
@@ -232,6 +233,10 @@ func Process(r Request) (Response, error) {
 			return Response{}, err
 		}
 		return describe(key)
+	case "readKeyBundle":
+		return readKeyBundle(r.Key)
+	case "exportPublicBundle":
+		return exportPublicBundle(r.PublicKeys)
 	case "exportSecret":
 		if utf8.RuneCountInString(r.Password) < 12 {
 			return Response{}, errors.New("Use a backup password with at least 12 characters")

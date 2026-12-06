@@ -62,6 +62,10 @@ jobs:
         run: |
           swiftc -swift-version 5 SiskinIM/voip/CallHistoryStore.swift Tests/CallHistoryTests.swift -o "$RUNNER_TEMP/call-history-tests"
           "$RUNNER_TEMP/call-history-tests"
+      - name: Test public-key attachment collections before starting a Mac
+        run: |
+          swiftc -swift-version 5 SiskinIM/openpgp/OpenPGPChatKey.swift Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift Tests/ChatKeyCollectionTests.swift -o "$RUNNER_TEMP/key-collection-tests"
+          "$RUNNER_TEMP/key-collection-tests"
       - name: Distinguish normal call rejection from setup failure
         run: |
           swiftc -swift-version 5 SiskinIM/diagnostics/CallDiagnosticTrace.swift Tests/CallEndTests.swift -o "$RUNNER_TEMP/call-end-tests"
@@ -72,7 +76,7 @@ jobs:
           "$RUNNER_TEMP/ice-server-tests"
       - name: Parse navigation and call integration sources
         run: |
-          swiftc -frontend -parse -swift-version 5 SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/roster/AbstractRosterViewController.swift SiskinIM/roster/RosterProvider.swift SiskinIM/roster/RosterProviderGrouped.swift SiskinIM/roster/RosterProviderFlat.swift Tests/AttachmentPlaybackSmoke/RosterLifecycleChecks.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/voip/JingleManager.swift SiskinIM/voip/VideoCallController.swift SiskinIM/util/AudioSession.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift SiskinIM/service/XmppService.swift SiskinIM/service/PushEventHandler.swift
+          swiftc -frontend -parse -swift-version 5 SiskinIM/openpgp/OpenPGPKeysViewController.swift SiskinIM/openpgp/OpenPGPChatKey.swift SiskinIM/openpgp/OpenPGPCrypto.swift SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/roster/AbstractRosterViewController.swift SiskinIM/roster/RosterProvider.swift SiskinIM/roster/RosterProviderGrouped.swift SiskinIM/roster/RosterProviderFlat.swift Tests/AttachmentPlaybackSmoke/RosterLifecycleChecks.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/voip/JingleManager.swift SiskinIM/voip/VideoCallController.swift SiskinIM/util/AudioSession.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift SiskinIM/service/XmppService.swift SiskinIM/service/PushEventHandler.swift
       - name: Test Xcode source path validation
         run: python -m unittest discover -s Tests/project -v
       - name: Test OpenPGP recovery against colliding unrelated history

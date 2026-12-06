@@ -1569,3 +1569,27 @@
 "Clear call history" = "Anrufliste löschen";
 "Delete completed call entries from this iPhone?" = "Abgeschlossene Anrufeinträge von diesem iPhone löschen?";
 "Call history could not be saved on this iPhone." = "Die Anrufliste konnte auf diesem iPhone nicht gespeichert werden.";
+
+/* Public OpenPGP key collections */
+"Import public key collection" = "Öffentliche Schlüsselsammlung importieren";
+"Export public key collection" = "Öffentliche Schlüsselsammlung exportieren";
+"Public keys in file" = "Öffentliche Schlüssel in der Datei";
+"Select a public key and assign it to a contact. No key is imported or published until you confirm its assignment." = "Wähle einen öffentlichen Schlüssel und ordne ihn einem Kontakt zu. Erst nach deiner Bestätigung wird der Schlüssel importiert. Er wird nicht automatisch veröffentlicht.";
+"File contains no OpenPGP keys" = "Die Datei enthält keine OpenPGP-Schlüssel.";
+"This file contains an X.509 or PEM certificate, not OpenPGP keys." = "Diese Datei enthält ein X.509-/PEM-Zertifikat und keine OpenPGP-Schlüssel.";
+"This collection contains private keys. Use the existing private-key import for one key at a time." = "Diese Sammlung enthält private Schlüssel. Importiere diese einzeln mit dem vorhandenen Werkzeug für private Schlüssel.";
+"Invalid or unsupported OpenPGP key bundle" = "Ungültige oder nicht unterstützte OpenPGP-Schlüsselsammlung.";
+"Choose between 1 and 256 public keys" = "Wähle zwischen 1 und 256 öffentlichen Schlüsseln.";
+"Public-key export must not contain private keys" = "Der Export öffentlicher Schlüssel darf keine privaten Schlüssel enthalten.";
+"Could not export public keys" = "Öffentliche Schlüssel konnten nicht exportiert werden.";
+"Too many keys in this backup" = "Die Schlüsselsammlung enthält zu viele Schlüssel (höchstens 256).";
+"Backup does not contain only transferable OpenPGP keys" = "Die Datei enthält nicht ausschließlich übertragbare OpenPGP-Schlüssel.";
+"Incomplete OpenPGP key block" = "Unvollständiger OpenPGP-Schlüsselblock.";
+"Invalid OpenPGP armor" = "Ungültige OpenPGP-Textkodierung.";
+"Invalid or oversized key block" = "Ungültiger oder zu großer Schlüsselblock.";
+"Unsupported OpenPGP key version or encoding" = "Nicht unterstützte OpenPGP-Schlüsselversion oder Kodierung.";
+"Too many identities in this key" = "Dieser Schlüssel enthält zu viele Identitäten.";
+"Key file is too large or empty" = "Die Schlüsseldatei ist zu groß oder leer.";
+"Invalid public key in collection" = "Ungültiger öffentlicher Schlüssel in der Sammlung.";
+"Key collection is too large" = "Die Schlüsselsammlung ist zu groß.";
+"Backup contains no OpenPGP keys" = "Die Datei enthält keine OpenPGP-Schlüssel.";

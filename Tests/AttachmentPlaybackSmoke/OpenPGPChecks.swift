@@ -14,6 +14,15 @@ enum OpenPGPChecks {
             throw OpenPGPCrypto.Failure("Native key generation returned incomplete data");
         };
         try store.addSecret(a, account: alice);
+        let publicCollection = try OpenPGPCrypto.execute(.init(operation: "exportPublicBundle", publicKeys: [.init(jid: alice, data: aPublic), .init(jid: bob, data: bPublic)]))
+        let collection = try OpenPGPCrypto.execute(.init(operation: "readKeyBundle", key: publicCollection.data))
+        SmokeApp.check(collection.transferKeys?.map { $0.fingerprint } == [a.fingerprint!, b.fingerprint!], "Native bridge lost a key or changed its fingerprint")
+        SmokeApp.check(collection.transferKeys?.allSatisfy { !$0.isPrivate && !$0.identities.isEmpty } == true, "Public collection preview lost its identity/type")
+        SmokeApp.check(store.keys(account: alice, jid: bob).isEmpty, "Preview assigned a contact key without confirmation")
+        let chosen = try OpenPGPCrypto.execute(.init(operation: "inspect", account: bob, key: collection.transferKeys![1].data))
+        let collectionAccount = prefix + "-collection@xmpp.de"
+        try store.importPublic(chosen, account: collectionAccount, jid: bob)
+        SmokeApp.check(store.keys(account: collectionAccount, jid: bob).count == 1 && store.keys(account: alice, jid: bob).isEmpty && store.active(account: alice) == a.fingerprint, "Public import crossed accounts or changed the own active private key")
         SmokeApp.check(try store.activeSecret(account: alice) == aSecret, "Private key did not round trip through the isolated Keychain group");
         try store.discover([b], account: alice, jid: bob);
         SmokeApp.check(try store.recipients(account: alice, jid: bob).count == 1, "A published contact key required manual fingerprint approval");

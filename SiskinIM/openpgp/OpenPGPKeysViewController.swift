@@ -5,18 +5,23 @@ import Martin
 /// external key server or on another installed application.
 final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDelegate {
     var screenTitle: String?
-    private var account: BareJID?;
+    private var account: BareJID? {
+        didSet { if account != oldValue { importedBundleRows.removeAll() } }
+    }
     private let contact: BareJID?;
     private var keys: [OpenPGPKeyStore.PublicKey] = [];
     private var busy = false;
-    private enum ImportKind { case privateKey, publicKey(BareJID), backup }
+    private enum ImportKind { case privateKey, publicKey(BareJID), backup, publicBundle }
+    private var bundleKeys: [OpenPGPCrypto.TransferKey] = []
+    private var importedBundleRows = Set<Int>()
     private var importing: ImportKind = .privateKey;
     private enum Action: String {
         case generate = "Generate OpenPGP key", importPrivate = "Import private key", importPublic = "Import public key"
+        case importCollection = "Import public key collection", exportCollection = "Export public key collection"
         case exportPrivate = "Export active private key", backup = "Back up all private keys", restore = "Restore key backup"
         case publish = "Publish public keys", useDefault = "Use OpenPGP as default", licenses = "Open source licenses", fetch = "Fetch public keys"
     }
-    private var actions: [Action] { own ? [.generate, .importPrivate, .importPublic, .fetch, .exportPrivate, .backup, .restore, .publish, .useDefault, .licenses] : [.fetch, .importPublic, .licenses] }
+    private var actions: [Action] { own ? [.generate, .importPrivate, .importPublic, .importCollection, .exportCollection, .fetch, .exportPrivate, .backup, .restore, .publish, .useDefault, .licenses] : [.fetch, .importPublic, .licenses] }
     private var exportedFile: URL?;
     private var observer: NSObjectProtocol?;
     private let store = OpenPGPKeyStore.shared;
@@ -45,7 +50,7 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated);
-        if let data = incomingKey { incomingKey = nil; chooseReceivedKeyRole(data); return };
+        if let data = incomingKey { incomingKey = nil; openKeyCollection(data); return };
         if beginPublicImport { beginPublicImport = false; publicKeyOwner() };
     }
     static func presentChatImport(data: Data, account: BareJID, suggestedOwner: BareJID?, on owner: UIViewController) {
@@ -76,6 +81,26 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         }
     }
     @objc private func closeChatImport() { if !busy { dismiss(animated: true) } }
+
+    private func openKeyCollection(_ data: Data, publicOnly: Bool = false) {
+        busy = true; reload()
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let result = try OpenPGPCrypto.execute(.init(operation: "readKeyBundle", key: data))
+                guard let entries = result.transferKeys, !entries.isEmpty else { throw OpenPGPCrypto.Failure("File contains no OpenPGP keys") }
+                guard !publicOnly || !entries.contains(where: { $0.isPrivate }) else { throw OpenPGPCrypto.Failure("This file contains a private key. Use Import private key for your own key.") }
+                DispatchQueue.main.async {
+                    self.busy = false
+                    if entries.count == 1 && !publicOnly {
+                        self.reload(); self.chooseReceivedKeyRole(entries[0].data)
+                    } else {
+                        self.bundleKeys = entries; self.importedBundleRows.removeAll(); self.reload()
+                        self.tableView.scrollToRow(at: IndexPath(row: 0, section: 3), at: .top, animated: true)
+                    }
+                }
+            } catch { DispatchQueue.main.async { self.busy = false; self.reload(); self.show(error) } }
+        }
+    }
 
     private func chooseReceivedKeyRole(_ data: Data) {
         busy = true; reload()
@@ -122,13 +147,13 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
         present(alert, animated: true)
     }
-    private func chooseReceivedKeyOwner(_ data: Data) {
+    private func chooseReceivedKeyOwner(_ data: Data, onImported: (() -> Void)? = nil) {
         guard let account = account else { return }
         let picker = OpenPGPImportContactController(account: account, suggested: suggestedKeyOwner)
         let navigation = UINavigationController(rootViewController: picker)
         picker.onSelect = { [weak self, weak navigation] jid in
             navigation?.dismiss(animated: true) {
-                self?.previewPublicKey(data: data, account: account, jid: jid)
+                self?.previewPublicKey(data: data, account: account, jid: jid, onImported: onImported)
             }
         }
         present(navigation, animated: true)
@@ -138,14 +163,16 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         keys = Dictionary(grouping: versions, by: { $0.fingerprint }).values.compactMap { group in group.first(where: { $0.advertised }) ?? group.last }.sorted { $0.fingerprint < $1.fingerprint };
         tableView.reloadData();
     }
-    override func numberOfSections(in tableView: UITableView) -> Int { 3 }
+    override func numberOfSections(in tableView: UITableView) -> Int { bundleKeys.isEmpty ? 3 : 4 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        switch section { case 0: return 1; case 1: return keys.count; default: return actions.count }
+        switch section { case 0: return 1; case 1: return keys.count; case 3: return bundleKeys.count; default: return actions.count }
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        if section == 3 { return NSLocalizedString("Public keys in file", comment: "public collection preview") };
         return [NSLocalizedString("Account", comment: ""), NSLocalizedString("OpenPGP fingerprints", comment: ""), NSLocalizedString("Key management", comment: "")][section];
     }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        if section == 3 { return NSLocalizedString("Select a public key and assign it to a contact. No key is imported or published until you confirm its assignment.", comment: "public collection preview") };
         if section == 1 { return NSLocalizedString("Blabber automatically retrieves and accepts public keys published through XMPP. Comparing fingerprints is optional; a personal confirmation is shown separately. Old private keys are retained for old messages.", comment: "") };
         if section == 2 && own { return NSLocalizedString("Keep your key backup and its password safely. Neither the server nor Blabber can recover lost private keys. Message history must also remain available locally or in the server archive.", comment: "") };
         return nil;
@@ -176,6 +203,13 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                 store.explicitSelection(account: key.account, jid: key.jid, format: .classic).contains(key.fingerprint) ? NSLocalizedString("Selected for classic PGP encryption", comment: "selected key") : nil,
                 key.canEncrypt ? nil : NSLocalizedString("Cannot encrypt new messages", comment: "")].compactMap { $0 }.joined(separator: " · ");
             cell.accessoryType = key.isVerified ? .checkmark : .none;
+        } else if indexPath.section == 3 {
+            let key = bundleKeys[indexPath.row]
+            cell.textLabel?.text = key.identities.isEmpty ? NSLocalizedString("Public key only", comment: "") : key.identities.joined(separator: "\n")
+            cell.detailTextLabel?.text = key.fingerprint
+            cell.detailTextLabel?.font = UIFont.systemFont(ofSize: 15, weight: .regular)
+            cell.accessoryType = importedBundleRows.contains(indexPath.row) ? .checkmark : .disclosureIndicator
+            cell.accessibilityIdentifier = "public-key-collection-" + String(indexPath.row)
         } else {
             cell.textLabel?.text = NSLocalizedString(actions[indexPath.row].rawValue, comment: "");
             cell.accessoryType = .disclosureIndicator;
@@ -192,6 +226,11 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
             navigationController?.pushViewController(picker, animated: true); return;
         };
         if indexPath.section == 1 { selectKey(keys[indexPath.row]); return };
+        if indexPath.section == 3 {
+            let row = indexPath.row
+            chooseReceivedKeyOwner(bundleKeys[row].data, onImported: { [weak self] in self?.importedBundleRows.insert(row); self?.reload() })
+            return
+        };
         guard indexPath.section == 2 else { return };
         let action = actions[indexPath.row];
         switch action {
@@ -203,6 +242,14 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                 self.work { try self.store.addSecret(OpenPGPCrypto.execute(.init(operation: "generate", account: account.stringValue)), account: account.stringValue); return nil };
             };
         case .importPrivate: pickFile(.privateKey);
+        case .importCollection: pickFile(.publicBundle);
+        case .exportCollection:
+            work {
+                let result = try OpenPGPCrypto.execute(.init(operation: "exportPublicBundle", publicKeys: self.store.trustedPublicKeys(account: account.stringValue)))
+                guard let data = result.data else { throw OpenPGPCrypto.Failure("Could not export public keys") }
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("Blabber-public-" + UUID().uuidString + ".asc")
+                try data.write(to: url, options: [.atomic, .completeFileProtection]); return url
+            };
         case .exportPrivate, .backup:
             password(confirm: true) { password in
                 self.work {
@@ -356,8 +403,9 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
         };
         do {
             guard (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= 16 * 1024 * 1024 else { throw OpenPGPCrypto.Failure("Key file is too large") };
-            let data = try Data(contentsOf: url);
+            let data = try OpenPGPChatKey.read(file: url);
             let kind = importing;
+            if case .publicBundle = kind { openKeyCollection(data, publicOnly: true); return };
             if case .publicKey(let jid) = kind {
                 previewPublicKey(data: data, account: account, jid: jid); return;
             };
@@ -384,7 +432,7 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
             };
         } catch { show(error) };
     }
-    private func previewPublicKey(data: Data, account: BareJID, jid: BareJID) {
+    private func previewPublicKey(data: Data, account: BareJID, jid: BareJID, onImported: (() -> Void)? = nil) {
         busy = true; reload();
         DispatchQueue.global(qos: .userInitiated).async {
             do {
@@ -399,8 +447,9 @@ final class OpenPGPKeysViewController: UITableViewController, UIDocumentPickerDe
                             try self.store.importPublic(result, account: account.stringValue, jid: jid.stringValue, legacyOnly: ox == nil);
                             OpenPGPArchiveStore.shared.retry(account: account.stringValue); return nil;
                         }, onSuccess: {
+                            onImported?();
                             if result.canEncrypt { self.onPublicImport?() };
-                            if self.contact == nil && jid != account {
+                            if self.contact == nil && jid != account && self.bundleKeys.isEmpty {
                                 self.navigationController?.pushViewController(OpenPGPKeysViewController(account: account, contact: jid), animated: true);
                             };
                         });

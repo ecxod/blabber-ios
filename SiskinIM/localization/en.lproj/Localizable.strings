@@ -1569,3 +1569,27 @@
 "Clear call history" = "Clear call history";
 "Delete completed call entries from this iPhone?" = "Delete completed call entries from this iPhone?";
 "Call history could not be saved on this iPhone." = "Call history could not be saved on this iPhone.";
+
+/* Public OpenPGP key collections */
+"Import public key collection" = "Import public key collection";
+"Export public key collection" = "Export public key collection";
+"Public keys in file" = "Public keys in file";
+"Select a public key and assign it to a contact. No key is imported or published until you confirm its assignment." = "Select a public key and assign it to a contact. No key is imported or published until you confirm its assignment.";
+"File contains no OpenPGP keys" = "File contains no OpenPGP keys";
+"This file contains an X.509 or PEM certificate, not OpenPGP keys." = "This file contains an X.509 or PEM certificate, not OpenPGP keys.";
+"This collection contains private keys. Use the existing private-key import for one key at a time." = "This collection contains private keys. Use the existing private-key import for one key at a time.";
+"Invalid or unsupported OpenPGP key bundle" = "Invalid or unsupported OpenPGP key bundle";
+"Choose between 1 and 256 public keys" = "Choose between 1 and 256 public keys";
+"Public-key export must not contain private keys" = "Public-key export must not contain private keys";
+"Could not export public keys" = "Could not export public keys";
+"Too many keys in this backup" = "Too many keys in this backup";
+"Backup does not contain only transferable OpenPGP keys" = "Backup does not contain only transferable OpenPGP keys";
+"Incomplete OpenPGP key block" = "Incomplete OpenPGP key block";
+"Invalid OpenPGP armor" = "Invalid OpenPGP armor";
+"Invalid or oversized key block" = "Invalid or oversized key block";
+"Unsupported OpenPGP key version or encoding" = "Unsupported OpenPGP key version or encoding";
+"Too many identities in this key" = "Too many identities in this key";
+"Key file is too large or empty" = "Key file is too large or empty";
+"Invalid public key in collection" = "Invalid public key in collection";
+"Key collection is too large" = "Key collection is too large";
+"Backup contains no OpenPGP keys" = "Backup contains no OpenPGP keys";

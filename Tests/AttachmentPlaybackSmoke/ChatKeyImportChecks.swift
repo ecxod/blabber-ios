@@ -20,7 +20,7 @@ enum ChatKeyImportChecks {
         try Data(publicKey.utf8).write(to: file)
         try check(OpenPGPChatKey.isCandidate(file: file), "Recognize armored attachment")
         try check(try OpenPGPChatKey.read(file: file) == Data(publicKey.utf8), "Read exact local bytes")
-        for ext in ["txt", "asc", "pgp", "key"] {
+        for ext in ["txt", "asc", "pgp", "gpg", "key", "pem"] {
             let attachment = file.deletingPathExtension().appendingPathExtension(ext)
             defer { try? FileManager.default.removeItem(at: attachment) }
             for encoding in [String.Encoding.utf8, .utf16] {
@@ -31,6 +31,15 @@ enum ChatKeyImportChecks {
             try Data("ordinary text".utf8).write(to: attachment)
             try check(!OpenPGPChatKey.isCandidate(file: attachment), "Do not hijack normal text attachments")
         }
+        let collection = Data((publicKey + "\n" + publicKey).utf8)
+        try collection.write(to: file)
+        try check(try OpenPGPChatKey.read(file: file) == collection, "A collection must retain every armored block")
+        try Data((publicKey + "\n-----BEGIN PGP PUBLIC KEY BLOCK-----\ntruncated").utf8).write(to: file)
+        do { _ = try OpenPGPChatKey.read(file: file); throw NSError(domain: "ChatKeyImportChecks", code: 3) }
+        catch let error as CocoaError { try check(error.code == .fileReadCorruptFile, "Do not silently discard a truncated second key") }
+        let certificate = "-----BEGIN CERTIFICATE-----\nYWJj\n-----END CERTIFICATE-----"
+        try Data(certificate.utf8).write(to: file)
+        try check(!OpenPGPChatKey.isCandidate(file: file), "X.509 certificates are not OpenPGP keys")
         let binaryPrefixes: [[UInt8]] = [[0xc6, 0x01, 0x04], [0x94, 0x01, 0x04]]
         for bytes in binaryPrefixes {
             try Data(bytes).write(to: file)

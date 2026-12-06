@@ -3,7 +3,7 @@ import Foundation
 /// Recognizes local key attachments and makes armored blocks tappable. No URLs
 /// contain key material; only the selected block is passed to the import screen.
 enum OpenPGPChatKey {
-    static let fileExtensions: Set<String> = ["txt", "asc", "pgp", "key"]
+    static let fileExtensions: Set<String> = ["txt", "asc", "pgp", "gpg", "key", "pem"]
     static let maxBytes = 16 * 1024 * 1024
     struct Block {
         let range: NSRange
@@ -32,8 +32,14 @@ enum OpenPGPChatKey {
     static func read(file: URL) throws -> Data {
         let data = try readPrefix(file: file, limit: maxBytes + 1)
         guard !data.isEmpty, data.count <= maxBytes else { throw CocoaError(.fileReadTooLarge) }
-        if let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16), let block = blocks(in: text).first {
-            return block.data
+        if let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) {
+            let keys = blocks(in: text)
+            if !keys.isEmpty {
+                guard text.components(separatedBy: "-----BEGIN PGP ").count - 1 == keys.count else { throw CocoaError(.fileReadCorruptFile) }
+                var result = Data()
+                for key in keys { if !result.isEmpty { result.append(10) }; result.append(key.data) }
+                return result
+            }
         }
         return data
     }

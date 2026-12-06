@@ -5,6 +5,12 @@ import BlabberOpenPGP
 /// A narrow typed boundary to the pinned, locally linked GopenPGP implementation.
 /// No keys, passwords or plaintext appear in command lines, logs or network calls.
 enum OpenPGPCrypto {
+    struct TransferKey: Decodable {
+        let fingerprint: String
+        let data: Data
+        let isPrivate: Bool
+        let identities: [String]
+    }
     struct Key: Codable {
         var jid: String;
         var data: Data;
@@ -30,6 +36,7 @@ enum OpenPGPCrypto {
         var verificationTime: Int64?;
     }
     struct Response: Decodable {
+        var transferKeys: [TransferKey]?;
         var error: String?;
         var fingerprint: String?;
         var publicKey: Data?;
@@ -44,9 +51,10 @@ enum OpenPGPCrypto {
         var isPrivate: Bool?;
         var emails: [String]?;
         var signed: Bool?;
-        enum CodingKeys: String, CodingKey { case error, fingerprint, publicKey, secretKey, secretKeys, publicKeys, data, body, url, correction, canEncrypt, isPrivate, emails, signed }
+        enum CodingKeys: String, CodingKey { case error, fingerprint, publicKey, secretKey, secretKeys, publicKeys, data, body, url, correction, canEncrypt, isPrivate, emails, signed, transferKeys }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self);
+            transferKeys = try c.decodeIfPresent([TransferKey].self, forKey: .transferKeys);
             error = try c.decodeIfPresent(String.self, forKey: .error);
             fingerprint = try c.decodeIfPresent(String.self, forKey: .fingerprint);
             publicKey = try c.decodeIfPresent(Data.self, forKey: .publicKey);
