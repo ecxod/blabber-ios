@@ -227,7 +227,9 @@ class MucChatOccupantsTableViewController: UITableViewController {
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil, actionProvider: { suggestedActions in
             var actions: [UIAction] = [];
             actions.append(UIAction(title: NSLocalizedString("Private message", comment: "action label"), handler: { action in
-                let alert = UIAlertController(title: NSLocalizedString("Send message", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Enter message to send to: %@", comment: "alert body"), participant.nickname), preferredStyle: .alert);
+                let details = String.localizedStringWithFormat(NSLocalizedString("Enter message to send to: %@", comment: "alert body"), participant.nickname)
+                    + "\n\n" + NSLocalizedString("This MUC private message is relayed through the room without end-to-end encryption.", comment: "MUC PM encryption status")
+                let alert = UIAlertController(title: NSLocalizedString("Private message", comment: "action label"), message: details, preferredStyle: .alert);
                 alert.addTextField(configurationHandler: nil);
                 alert.addAction(UIAlertAction(title: NSLocalizedString("Send", comment: "button label"), style: .default, handler: { action in
                     guard let text = alert.textFields?.first?.text else {

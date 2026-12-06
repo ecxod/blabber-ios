@@ -1444,3 +1444,5 @@
 "OMEMO properties" = "OMEMO-Eigenschaften";
 "No OMEMO device keys are known for this contact yet." = "Für diesen Kontakt sind noch keine OMEMO-Geräteschlüssel bekannt.";
 "The key trust setting could not be saved." = "Die Vertrauenseinstellung für den Schlüssel konnte nicht gespeichert werden.";
+
+"This MUC private message is relayed through the room without end-to-end encryption." = "Diese MUC-Privatnachricht wird über den Raumserver ohne Ende-zu-Ende-Verschlüsselung weitergeleitet.";

@@ -1444,3 +1444,5 @@
 "OMEMO properties" = "OMEMO properties";
 "No OMEMO device keys are known for this contact yet." = "No OMEMO device keys are known for this contact yet.";
 "The key trust setting could not be saved." = "The key trust setting could not be saved.";
+
+"This MUC private message is relayed through the room without end-to-end encryption." = "This MUC private message is relayed through the room without end-to-end encryption.";

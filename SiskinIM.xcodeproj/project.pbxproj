@@ -303,6 +303,7 @@
 		C06A20261206000100000002 /* ContactGroupsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06A20261206000100000001 /* ContactGroupsViewController.swift */; };
 		C06A20261206000200000002 /* OpenPGPChatKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06A20261206000200000001 /* OpenPGPChatKey.swift */; };
 		C06A20261206000300000002 /* MessageBubbleGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06A20261206000300000001 /* MessageBubbleGrouping.swift */; };
+		C06A20261206000400000002 /* MucPrivateMessageRouting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06A20261206000400000001 /* MucPrivateMessageRouting.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -714,6 +715,7 @@
 		C06A20261206000100000001 /* ContactGroupsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = roster/ContactGroupsViewController.swift; sourceTree = "<group>"; };
 		C06A20261206000200000001 /* OpenPGPChatKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = openpgp/OpenPGPChatKey.swift; sourceTree = "<group>"; };
 		C06A20261206000300000001 /* MessageBubbleGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = conversation/MessageBubbleGrouping.swift; sourceTree = "<group>"; };
+		C06A20261206000400000001 /* MucPrivateMessageRouting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = groupchat/MucPrivateMessageRouting.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1208,6 +1210,7 @@
 				C06A20261206000100000001 /* ContactGroupsViewController.swift */,
 				C06A20261206000200000001 /* OpenPGPChatKey.swift */,
 				C06A20261206000300000001 /* MessageBubbleGrouping.swift */,
+				C06A20261206000400000001 /* MucPrivateMessageRouting.swift */,
 				5EA2C4000000000000000001 /* MessageSearchQuery.swift */,
 				5EA2C4000000000000000003 /* MessageSearchResultsController.swift */,
 				5EA2C4000000000000000005 /* PublicRoomDirectory.swift */,
@@ -1848,6 +1851,7 @@
 				C06A20261206000100000002 /* ContactGroupsViewController.swift in Sources */,
 				C06A20261206000200000002 /* OpenPGPChatKey.swift in Sources */,
 				C06A20261206000300000002 /* MessageBubbleGrouping.swift in Sources */,
+				C06A20261206000400000002 /* MucPrivateMessageRouting.swift in Sources */,
 				5EA2C4000000000000000002 /* MessageSearchQuery.swift in Sources */,
 				5EA2C4000000000000000004 /* MessageSearchResultsController.swift in Sources */,
 				5EA2C4000000000000000006 /* PublicRoomDirectory.swift in Sources */,

@@ -3,6 +3,7 @@ import Security
 import Martin
 
 GroupCreationChecks.run();
+MucPrivateMessageChecks.run();
 
 struct NoNetworkTLSProvider: NetworkProcessorProvider {
     let providedFeatures: [ConnectorFeature] = [.TLS];

@@ -20,6 +20,7 @@ harness_dir="$RUNNER_TEMP/siskin-registration-regression"
 mkdir -p "$harness_dir/Sources/RegistrationRegression"
 cp Tests/RegistrationHarness/Package.swift "$harness_dir/Package.swift"
 cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationChecks.swift \
+  Tests/RegistrationHarness/MucPrivateMessageChecks.swift SiskinIM/groupchat/MucPrivateMessageRouting.swift \
   SiskinIM/channel/GroupCreationConfiguration.swift \
   Shared/DeploymentPolicy.swift Shared/util/crypto/TLSServerTrust.swift \
   SiskinIM/settings/RegistrationXMPPClient.swift "$harness_dir/Sources/RegistrationRegression/"

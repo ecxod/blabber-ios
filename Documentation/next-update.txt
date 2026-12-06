@@ -84,6 +84,20 @@ werden nicht automatisch übertragen: alte Nachrichten benötigen passende
 Schlüssel und vorhandenes Archiv. OMEMO verwendet Geräteschlüssel. Ein
 praktischer Mehrgeräte-Test ist mit dieser Änderung noch nicht erfolgt.
 
+10. MUC PM: Nutzer meldet Empfänger unterstütze MUC-PM nicht, in mehreren
+    fremden Räumen; genauer Fehlertext und Beispielraum noch angefragt.
+    Unabhängig davon Empfangsfehler gefunden: Martin MessageModule nimmt
+    type=chat an, kann aber wegen der bestehenden Room-Konversation kein
+    Chat-Objekt für deren bare JID anlegen; MucModule nimmt type=chat nicht
+    an. Neuer MessageModule-Adapter routet PMs von bekannten room/nick
+    direkt in die Raumhistorie, ergänzt bei älteren Servern fehlendes x,
+    ohne direkte Buddy-Chats umzuleiten. MUC-Capability wird angekündigt.
+    Der Versanddialog benennt fehlende E2E-Verschlüsselung ausdrücklich.
+    OpenPGP-Sperre bleibt bestehen; keine unbemerkte Herabstufung. Tests
+    prüfen tatsächliche Martin-PM-Erzeugung und Empfangsgrenzen ohne
+    Netzwerkversand. Behebung des gemeldeten Fremdserverfehlers noch nicht
+    bewiesen; keine Tests an echten Raumteilnehmern senden.
+
 Offener Serverpunkt: eigener täglicher Raum-Crawler als Prosody-Modul.
 
 XEP-0030 disco#items kann öffentlich sichtbare Räume eines bekannten

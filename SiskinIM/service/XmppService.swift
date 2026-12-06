@@ -28,6 +28,24 @@ import Combine
 import Shared
 import TigaseLogging
 
+/// A room occupies its bare JID in the conversation store. A PM from room/nick
+/// therefore cannot be created as a separate bare-JID Chat by MessageModule.
+private final class MucAwareMessageModule: MessageModule {
+    override func process(stanza: Stanza) {
+        if let message = stanza as? Message, let account = context?.userBareJid,
+           let from = message.from,
+           let room = DBChatStore.instance.conversation(for: account, with: from.bareJid) as? Room,
+           MucPrivateMessageRouting.belongsToRoom(message, room: room.jid, account: account) {
+            if message.findChild(name: "x", xmlns: MucPrivateMessageRouting.userNamespace) == nil {
+                message.addChild(Element(name: "x", xmlns: MucPrivateMessageRouting.userNamespace))
+            }
+            DBChatHistoryStore.instance.append(for: room, message: message, source: .stream)
+            return
+        }
+        super.process(stanza: stanza)
+    }
+}
+
 extension Presence.Show: Codable {
     
 }
@@ -463,7 +481,7 @@ open class XmppService {
         
         _ = client.modulesManager.register(HttpFileUploadModule());
 
-        let messageModule = MessageModule(chatManager: ChatManagerBase(store: DBChatStore.instance));
+        let messageModule = MucAwareMessageModule(chatManager: ChatManagerBase(store: DBChatStore.instance));
         _ = client.modulesManager.register(messageModule);
 
         _ = client.modulesManager.register(MessageCarbonsModule());
@@ -473,7 +491,7 @@ open class XmppService {
         _ = client.modulesManager.register(ChatMarkersModule());
 
         _ = client.modulesManager.register(PresenceModule(store: PresenceStore.instance));
-        client.modulesManager.register(CapabilitiesModule(cache: DBCapabilitiesCache.instance, additionalFeatures: [.lastMessageCorrection, .messageRetraction]));
+        client.modulesManager.register(CapabilitiesModule(cache: DBCapabilitiesCache.instance, additionalFeatures: [.lastMessageCorrection, .messageRetraction, .init(rawValue: MucPrivateMessageRouting.feature)]));
 
         client.modulesManager.register(CustomMucModule(roomManager: RoomManagerBase(store: DBChatStore.instance)));
                                             
