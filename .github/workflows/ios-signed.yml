@@ -62,6 +62,10 @@ jobs:
         run: |
           swiftc -swift-version 5 SiskinIM/voip/CallHistoryStore.swift Tests/CallHistoryTests.swift -o "$RUNNER_TEMP/call-history-tests"
           "$RUNNER_TEMP/call-history-tests"
+      - name: Verify telemetry cannot be enabled in the release
+        run: |
+          swiftc -swift-version 5 SiskinIM/diagnostics/CallCandidateBuffer.swift SiskinIM/diagnostics/CallDiagnosticTrace.swift SiskinIM/diagnostics/CallDiagnosticPolicy.swift SiskinIM/diagnostics/CallDiagnostics.swift Tests/CallDiagnosticsTests.swift -o "$RUNNER_TEMP/release-diagnostic-tests"
+          "$RUNNER_TEMP/release-diagnostic-tests"
       - name: Test public-key attachment collections before starting a Mac
         run: |
           swiftc -swift-version 5 SiskinIM/openpgp/OpenPGPChatKey.swift Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift Tests/ChatKeyCollectionTests.swift -o "$RUNNER_TEMP/key-collection-tests"
@@ -189,7 +193,7 @@ jobs:
     runs-on: macos-15-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Verify Xcode source paths before build preparation
@@ -217,7 +221,7 @@ jobs:
         env:
           IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
         run: python3 Tools/configure_signing.py
-      - name: Resolve pinned packages and test native call diagnostic filtering
+      - name: Resolve pinned packages and verify disabled call diagnostics
         run: |
           set -o pipefail
           xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
@@ -314,6 +318,27 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Blabber — iPhone build $GITHUB_RUN_NUMBER" \
             --notes-file "$GITHUB_WORKSPACE/Documentation/restructured/XMPP_de_iphone_release.txt"
+      - name: Capture actual App Store screenshots with offline demo data
+        id: store_screenshots
+        continue-on-error: true
+        timeout-minutes: 22
+        run: |
+          set -o pipefail
+          python3 Tools/capture_app_store_screenshots.py 2>&1 | tee "$RUNNER_TEMP/store-screenshots.log"
+      - name: Save real App Store screenshots
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: App-Store-Screenshots-${{ github.run_number }}
+          path: ${{ runner.temp }}/app-store-screenshots/*.png
+          if-no-files-found: warn
+      - name: Save screenshot build log
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: store-screenshot-log
+          path: ${{ runner.temp }}/store-screenshots.log
+          if-no-files-found: ignore
       - name: Annotate archive or export errors
         if: failure()
         run: python3 Tools/report_xcode_errors.py "$RUNNER_TEMP/archive.log" "$RUNNER_TEMP/export.log" "$RUNNER_TEMP/registration.log" "$RUNNER_TEMP/attachment-playback.log" "$RUNNER_TEMP/openpgp-native.log" "$RUNNER_TEMP/call-diagnostics.log"

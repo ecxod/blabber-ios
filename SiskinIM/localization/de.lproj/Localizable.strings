@@ -1356,8 +1356,6 @@
 "Send call diagnostics" = "Anrufdiagnosen senden";
 "Send diagnostic test" = "Diagnose-Testmeldung senden";
 "Diagnostic test queued" = "Diagnose-Testmeldung vorgemerkt";
-"Check project 47 on sentry.zp1.net for diagnosticTest. Delivery requires a network connection." = "Die Testmeldung erscheint als diagnosticTest in Projekt 47 auf sentry.zp1.net. Für die Übertragung ist eine Netzwerkverbindung erforderlich.";
-"Sends technical call states and error codes to our server sentry.zp1.net. No messages, contact addresses, keys, passwords, audio or video are included. Automatic screen and network recording are disabled. Crash reports remain available through TestFlight." = "Sendet technische Anrufzustände und Fehlercodes an unseren Server sentry.zp1.net. Nachrichten, Kontaktadressen, Schlüssel, Passwörter sowie Audio- und Videoinhalte werden nicht übertragen. Automatische Bildschirm- und Netzwerkaufzeichnungen sind deaktiviert. Absturzberichte bleiben über TestFlight verfügbar.";
 "Microphone and camera permissions" = "Mikrofon- und Kamerafreigaben";
 "The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings." = "Die Schalter zeigen die tatsächlichen iOS-Freigaben. Den ersten Zugriff kannst du hier erlauben. Bestehende Freigaben änderst du in den iOS-Einstellungen der App.";
 "iOS permissions" = "iOS-Freigaben";
@@ -1534,7 +1532,6 @@
 
 "Still published, but deleted locally:\n%@\n\nImported keys selected for encryption:\n%@" = "Weiterhin veröffentlicht, aber lokal gelöscht:\n%@\n\nImportierte Schlüssel für die Verschlüsselung:\n%@";
 
-"The call ended before a connection was established. Call diagnostics have been recorded." = "Der Anruf wurde beendet, bevor eine Verbindung zustande kam. Die Anrufdiagnose wurde aufgezeichnet.";
 "Call declined" = "Anruf abgelehnt";
 "The contact declined your call." = "Dein Gesprächspartner hat den Anruf abgelehnt.";
 
@@ -1548,7 +1545,6 @@
 
 "Verbose mode" = "Ausführliche Diagnose";
 
-"TestFlight records detailed call stages by default. Our server can change this per account. Turning diagnostics off here always takes priority." = "TestFlight zeichnet standardmäßig ausführliche Anrufphasen auf. Unser Server kann dies pro Konto ändern. Wenn du die Diagnose hier ausschaltest, hat das immer Vorrang.";
 
 /* Calls and unified Contacts/Bookmarks navigation */
 "Calls" = "Anrufe";
@@ -1593,3 +1589,5 @@
 "Invalid public key in collection" = "Ungültiger öffentlicher Schlüssel in der Sammlung.";
 "Key collection is too large" = "Die Schlüsselsammlung ist zu groß.";
 "Backup contains no OpenPGP keys" = "Die Datei enthält keine OpenPGP-Schlüssel.";
+"The call ended before a connection was established." = "Der Anruf wurde beendet, bevor eine Verbindung zustande kam.";
+"Automatic call diagnostics are disabled in this version." = "Die automatische Anrufdiagnose ist in dieser Version deaktiviert.";

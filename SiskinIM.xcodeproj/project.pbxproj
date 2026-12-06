@@ -310,9 +310,7 @@
 		CA11D1A62026120500000002 /* CallDiagnosticTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000001 /* CallDiagnosticTrace.swift */; };
 		CA11D1A62026120500000004 /* CallDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000003 /* CallDiagnostics.swift */; };
 		CA11D1A62026120500000006 /* DiagnosticsSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000005 /* DiagnosticsSettingsViewController.swift */; };
-		CA11D1A62026120500000010 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = CA11D1A62026120500000011 /* Sentry */; };
 		CA11D1A62026120500000008 /* CallCandidateBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000007 /* CallCandidateBuffer.swift */; };
-		CA11D1A62026120500000014 /* Sentry-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000013 /* Sentry-LICENSE.txt */; };
 		CA11D1A62026120500000016 /* ConversationKeyboardTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000015 /* ConversationKeyboardTextView.swift */; };
 		CA11D1A62026120500000022 /* GroupNameAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000021 /* GroupNameAppearance.swift */; };
 		CA11D1A62026120500000024 /* GroupNameAppearanceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */; };
@@ -746,7 +744,6 @@
 		CA11D1A62026120500000003 /* CallDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/CallDiagnostics.swift; sourceTree = "<group>"; };
 		CA11D1A62026120500000005 /* DiagnosticsSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/DiagnosticsSettingsViewController.swift; sourceTree = "<group>"; };
 		CA11D1A62026120500000007 /* CallCandidateBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = diagnostics/CallCandidateBuffer.swift; sourceTree = "<group>"; };
-		CA11D1A62026120500000013 /* Sentry-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = diagnostics/Sentry-LICENSE.txt; sourceTree = "<group>"; };
 		CA11D1A62026120500000015 /* ConversationKeyboardTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = chat/ConversationKeyboardTextView.swift; sourceTree = "<group>"; };
 		CA11D1A62026120500000021 /* GroupNameAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ui/GroupNameAppearance.swift; sourceTree = "<group>"; };
 		CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ui/GroupNameAppearanceViewController.swift; sourceTree = "<group>"; };
@@ -796,7 +793,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				CA11D1A62026120500000010 /* Sentry in Frameworks */,
 				C137DEE734A72CEEBAADF622 /* BlabberOpenPGP.xcframework in Frameworks */,
 				FE1A34A7258CD3EE0058B86A /* WebRTC.xcframework in Frameworks */,
 				FE5079F01CD3CA91001A015C /* Security.framework in Frameworks */,
@@ -1285,7 +1281,6 @@
 				CA11D1A62026120500000003 /* CallDiagnostics.swift */,
 				CA11D1A62026120500000005 /* DiagnosticsSettingsViewController.swift */,
 				CA11D1A62026120500000007 /* CallCandidateBuffer.swift */,
-				CA11D1A62026120500000013 /* Sentry-LICENSE.txt */,
 				CA11D1A62026120500000015 /* ConversationKeyboardTextView.swift */,
 				CA11D1A62026120500000021 /* GroupNameAppearance.swift */,
 				CA11D1A62026120500000023 /* GroupNameAppearanceViewController.swift */,
@@ -1537,7 +1532,6 @@
 			);
 			name = "Siskin IM";
 			packageProductDependencies = (
-				CA11D1A62026120500000011 /* Sentry */,
 			);
 			productName = SiskinIM;
 			productReference = FE94E5211CCBA74F00FAE755 /* Siskin.app */;
@@ -1612,7 +1606,6 @@
 			);
 			mainGroup = FE94E5181CCBA74F00FAE755;
 			packageReferences = (
-				CA11D1A62026120500000012 /* sentry-cocoa */,
 				FEA5189D2661573F00523EF2 /* XCRemoteSwiftPackageReference "tigase-sqlite3.swift" */,
 				FEA518C0266165A100523EF2 /* XCRemoteSwiftPackageReference "tigase-logging.swift" */,
 				FE392E01289AF3B4006AA914 /* XCRemoteSwiftPackageReference "MartinOMEMO" */,
@@ -1662,7 +1655,6 @@
 			files = (
 				9C2480EF1CAF94B931C075F9 /* OpenPGP-Licenses.txt in Resources */,
 				5EA2C400000000000000000A /* message-search-index.sql in Resources */,
-				CA11D1A62026120500000014 /* Sentry-LICENSE.txt in Resources */,
 				464D169DA8F24CB7B46E8D43 /* MainApp PrivacyInfo.xcprivacy in Resources */,
 				FEE2D19126866503007AEE74 /* db-schema-13.sql in Resources */,
 				FEE2D18C268664FF007AEE74 /* db-schema-2.sql in Resources */,
@@ -2225,7 +2217,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.4.0;
+				MARKETING_VERSION = 7.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.siskin.Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2258,7 +2250,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.4.0;
+				MARKETING_VERSION = 7.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.siskin.Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2293,7 +2285,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.4.0;
+				MARKETING_VERSION = 7.5.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.NotificationService;
@@ -2332,7 +2324,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.4.0;
+				MARKETING_VERSION = 7.5.0;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2585,7 +2577,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 7.4.0;
+				MARKETING_VERSION = 7.5.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin;
 				PRODUCT_NAME = Siskin;
@@ -2625,7 +2617,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 7.4.0;
+				MARKETING_VERSION = 7.5.0;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin;
 				PRODUCT_NAME = Siskin;
@@ -2711,11 +2703,6 @@
 				minimumVersion = 1.0.0;
 			};
 		};
-		CA11D1A62026120500000012 /* sentry-cocoa */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/getsentry/sentry-cocoa.git";
-			requirement = { kind = exactVersion; version = 8.57.0; };
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -2733,11 +2720,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FEA518C0266165A100523EF2 /* XCRemoteSwiftPackageReference "tigase-logging.swift" */;
 			productName = TigaseLogging;
-		};
-		CA11D1A62026120500000011 /* Sentry */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = CA11D1A62026120500000012 /* sentry-cocoa */;
-			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

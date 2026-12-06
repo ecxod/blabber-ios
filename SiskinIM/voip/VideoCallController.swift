@@ -82,7 +82,7 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
             guard failed || declined, let host = host else { return }
             let text = declined
                 ? NSLocalizedString("The contact declined your call.", comment: "normal remote rejection")
-                : NSLocalizedString("The call ended before a connection was established. Call diagnostics have been recorded.", comment: "early call failure") + "\n\n" + sender.diagnostics.id
+                : NSLocalizedString("The call ended before a connection was established.", comment: "early call failure")
             let alert = UIAlertController(title: NSLocalizedString(declined ? "Call declined" : "Call failed", comment: "call result"), message: text, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
             host.present(alert, animated: true)
@@ -188,7 +188,6 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     
     static func call(jid: BareJID, from account: BareJID, media: [Call.Media], completionHandler: @escaping (Result<Void,Error>)->Void) {
         let trace = CallDiagnosticTrace(incoming: false, video: media.contains(.video), account: account.stringValue)
-        CallDiagnostics.refreshPolicy()
         guard let instance = CallManager.instance else {
             CallDiagnostics.report(.missingCall, trace: trace)
             completionHandler(.failure(ErrorCondition.not_allowed))

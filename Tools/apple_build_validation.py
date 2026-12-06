@@ -66,6 +66,14 @@ def check_sdk_receipt(data, sdk):
         raise ValueError('SDK origin receipt describes another library/platform: ' + sdk)
 
 
+def check_release_telemetry(version, names):
+    """The public 7.5+ release must not accidentally regain the telemetry SDK."""
+    numbers = tuple(int(part) for part in version.split('.'))
+    if numbers >= (7, 5):
+        if any('sentry' in name.lower() for name in names):
+            raise ValueError('Sentry must not be embedded in the public release')
+
+
 def ipa_metadata(path, require_upload_ready=True):
     with zipfile.ZipFile(path) as archive:
         mains = [p for p in archive.namelist() if p.startswith('Payload/') and
@@ -92,6 +100,7 @@ def ipa_metadata(path, require_upload_ready=True):
         if main['CFBundleIdentifier'] != BUNDLE:
             raise ValueError('Unexpected main application identifier')
         if require_upload_ready:
+            check_release_telemetry(main['CFBundleShortVersionString'], archive.namelist())
             check_sdk(main)
             required = [name.removesuffix('Info.plist') + 'PrivacyInfo.xcprivacy' for name in infos]
             required += [root + 'Frameworks/' + name + '.framework/PrivacyInfo.xcprivacy'
@@ -111,6 +120,7 @@ def ipa_metadata(path, require_upload_ready=True):
 def validate_archive(app):
     main = plistlib.loads((app / 'Info.plist').read_bytes())
     check_sdk(main)
+    check_release_telemetry(main['CFBundleShortVersionString'], (str(p.relative_to(app)) for p in app.rglob('*')))
     apps = [app] + list((app / 'PlugIns').glob('*.appex'))
     identifiers = set()
     versions = set()

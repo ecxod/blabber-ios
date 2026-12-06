@@ -8,7 +8,7 @@ struct CallDiagnosticPolicy: Decodable {
     let rule: String
     let revision: String
     static func defaultMode(receipt: URL?, debug: Bool = false) -> Mode {
-        debug || receipt?.lastPathComponent == "sandboxReceipt" ? .verbose : .normal
+        .off
     }
     static func validIdentifier(_ value: String) -> Bool {
         value == "global" || value == "default" || (value.count == 64 && value.allSatisfy { $0.isHexDigit && $0.isASCII })

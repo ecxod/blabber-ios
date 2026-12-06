@@ -1,28 +1,21 @@
-Blabber: public OpenPGP key collections, bookmark switching and call improvements.
+Blabber 7.5.0 — preparation for the free App Store release.
 
-Tap an OpenPGP attachment, including .pem/.gpg files, to preview every public key
-in a binary keyring or one/multiple armored blocks. Show certified identity names
-and fingerprints; choose a contact and confirm each assignment. Previewing never
-imports, publishes or personally verifies a key. Existing private-key import stays
-available. Mixed private-key collections and X.509 certificates get clear errors.
-Public-key export writes an ordinary OpenPGP .asc collection with no secret keys.
-Parsing is bounded to 16 MiB/256 keys and rejects incomplete/malformed collections.
+Remove the Sentry Swift Package and its linked framework from the application.
+Disable automatic call diagnostics in every build configuration, including
+TestFlight. Existing local preferences and the former remote policy cannot turn
+reporting back on. Remove diagnostic controls, remote policy polling, installation
+identifiers, verbose call event collection and periodic WebRTC statistics reads.
+Call failures use a short message without claiming that diagnostics were sent.
+Normal CallKit handling, call history and remote rejection behavior are preserved.
+Update the main app and both extensions to version 7.5.0. Privacy manifests no
+longer declare call diagnostic/performance collection. Tests exercise attempts to
+re-enable reporting and reject reintroduced Sentry resources in the final IPA.
 
-Fix the Build 66 crash when Contacts switches to Bookmarks: release the old roster
-provider before clearing the data source and ignore stale grouped/flat table batches.
-Native regression exercises both production providers after source replacement.
+Includes the preceding fixes for switching Contacts to Bookmarks, CallKit audio
+preparation before answering from the lock screen, compact call history and
+OpenPGP public-key collection import/export with explicit contact assignment.
 
-Prepare CallKit audio before answer fulfillment and declare background audio;
-locked-screen audio no longer depends on presenting Blabber. Normal remote rejection
-shows Call declined, with correct history. Compact history shows name/account,
-direction/date; tap or long press opens the account's XMPP contact editor.
-
-Linux crypto/GnuPG, attachment, privacy, source and backend checks plus native
-UIKit/Keychain/WebRTC/audio checks gate signed IPA publication. No real contacts
-are called by automated checks.
-
-Device acceptance: switch Contacts → Bookmarks repeatedly; import a public key
-collection from a self-chat and assign selected keys; verify fingerprints, cancel
-an assignment and export/import the collection. Call the locked iPhone and speak
-without unlocking/opening Blabber; test both directions, rejection and Bluetooth.
-The App Store submission awaits these device results and complete store metadata.
+The app is free. App Store availability remains subject to Apple's review and
+the required store metadata/compliance declarations. Real UIKit screenshots are
+captured separately after archive export, using offline fictional demo data;
+the screenshot bootstrap is never compiled into the signed release IPA.

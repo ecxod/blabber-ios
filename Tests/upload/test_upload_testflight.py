@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import zipfile
 from unittest.mock import Mock, patch
-from Tools.apple_build_validation import check_manifest, check_sdk_receipt
+from Tools.apple_build_validation import check_manifest, check_sdk_receipt, check_release_telemetry
 from Tools.install_sdk_privacy import install_manifest
 
 import httpx
@@ -41,6 +41,14 @@ class UploadTests(unittest.TestCase):
                     'signatureType': 'AppleDeveloperProgram', 'signatureIdentifier':'B7N29972VM',
                     'certificates':[b'test certificate'],
                     'metadata': {'library': sdk + '.framework', 'platform': 'ios'}}))
+
+    def test_release_refuses_reintroduced_sentry_bundle(self):
+        for path in ['Payload/App.app/Frameworks/Sentry.framework/Sentry',
+                     'Payload/App.app/Sentry_Sentry.bundle/PrivacyInfo.xcprivacy']:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'Sentry'):
+                check_release_telemetry('7.5.0', [path])
+        check_release_telemetry('7.5.0', ['Frameworks/WebRTC.framework/WebRTC'])
+        check_release_telemetry('7.4.0', ['Frameworks/Sentry.framework/Sentry'])
 
     def test_reads_matching_main_app_and_extensions(self):
         self.ipa()

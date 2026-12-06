@@ -1,38 +1,30 @@
-Blabber – Vorbereitung regulärer App Store (6. Dezember 2026)
+Blabber 7.5.0 – regulärer App Store (6. Dezember 2026)
 
-Bestätigter Iststand, App Store Connect nur gelesen:
-- App-ID 6843147928, Bundle de.xmpp.siskin.
-- Reguläre Version 1.0: PREPARE_FOR_SUBMISSION.
-- de-DE: Beschreibung, Keywords, Support-URL, Marketing-URL, Werbetext leer.
-- Keine Screenshot-Sets in dieser Version.
-- Aktuelle Binärversion 7.4.0: regulären Versionsdatensatz entsprechend zuordnen.
+Auftrag: kostenlos veröffentlichen, Sentry und Verbose-Diagnose ausschalten.
+App-ID 6843147928, Bundle de.xmpp.siskin, Team B7N29972VM.
+Kostenloser Preisplan am 6. Dezember 2026 in App Store Connect gespeichert.
+Sentry-Abhängigkeit entfernt; lokale/entfernte Einstellungen können keine
+Diagnoseübertragung mehr aktivieren. Servervorgabe global auf off gesetzt.
 
-Vor Einreichung:
-1. Neuen TestFlight-Sammelbuild installieren und Lesezeichen-Wechsel, gesperrte
-   Anrufannahme, beidseitiges Audio/Video, Ablehnen sowie Public-Key-Sammelimport
-   und Kontaktzuordnung auf echten Geräten prüfen.
-2. Beschreibung/Support-Link und echte Screenshots der endgültigen Oberfläche
-   ergänzen, Datenschutzangaben samt eigener Diagnose/Push prüfen.
-3. Review-Zugang, Kontolöschung, Altersfreigabe, Verfügbarkeit und Apple-Fragen
-   zur Verschlüsselung im regulären Store-Eintrag vervollständigen/prüfen.
-4. Erst mit bestandener Geräteprüfung und vollständigem Eintrag zur Prüfung senden.
+Veröffentlichung:
+- Haupt-App und beide Erweiterungen: 7.5.0.
+- Regulären Versionsdatensatz auf 7.5.0 aktualisieren und neuen gültigen Build
+  zuordnen. Beschreibung, Support/Datenschutz, Altersfreigabe, Review-Zugang,
+  Bildschirmfotos und Verfügbarkeit vervollständigen.
+- Bildschirmfotos: tatsächliche UIKit-Ansichten in iPhone-/iPad-Simulatoren,
+  offline und nur mit erfundenen Beispieldaten. CI fügt den Bootstrap erst nach
+  Export der Release-IPA temporär für einen Debug-Simulator-Build ein.
+- App-Datenschutz und EU-DSA-Selbstauskunft benötigen gegebenenfalls die
+  persönliche Eingabe im Apple-Webportal; dafür existiert kein öffentliches
+  API-Schreibverfahren in der aktuellen Apple-Spezifikation.
+- Einreichung und tatsächliche Freigabe bei Apple getrennt bestätigen.
 
-Beschreibungsvorschlag de-DE:
-Blabber ist dein XMPP.de Messenger für iPhone und iPad. Schreibe Einzel- und
-Gruppennachrichten, teile Bilder, Videos, Sprachnachrichten und Dateien und
-telefoniere per Audio oder Video. Nutze OMEMO oder OpenPGP für die verschlüsselte
-Kommunikation. Eigene Schlüssel und öffentliche Schlüssel von Kontakten kannst
-du importieren und verwalten. Eine Anrufliste, Nachrichtensuche und Lesezeichen
-für Gruppenchats helfen dir, den Überblick zu behalten.
-Für die Nutzung ist ein Konto auf XMPP.de erforderlich. Die Verbindung und die
-Push-Benachrichtigungen verwenden unsere eigene Serverinfrastruktur.
+Vor Veröffentlichung auf echten Geräten weiter prüfen: Contacts → Bookmarks,
+Anrufannahme am gesperrten iPhone ohne Öffnen der App, beide Audio/Video-Richtungen,
+Ablehnen sowie öffentliche OpenPGP-Schlüsselsammlungen und Kontaktzuordnung.
+Automatische Prüfungen ersetzen diese Geräteprüfung nicht.
 
-Keywords-Vorschlag:
-XMPP,Chat,Messenger,OMEMO,OpenPGP,PGP,Anrufe,Gruppen
-
-Primäre Apple-Referenzen:
+Apple-Referenzen:
 https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app
-https://developer.apple.com/help/app-store-connect/manage-app-information/upload-app-previews-and-screenshots/
-https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance
-
-Diese Datei ist eine Arbeitsvorlage. Es wurde keine öffentliche Version eingereicht.
+https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/
+https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/

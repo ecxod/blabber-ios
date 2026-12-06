@@ -1178,6 +1178,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     }
 
     private func reportConnectionSnapshot() {
+        guard CallDiagnostics.enabled else { return }
         diagnostics.record(.audioTrackEnabled, code: localAudioTrack?.isEnabled == true ? 1 : 0)
         guard let connection = currentConnection else { return }
         connection.statistics { report in

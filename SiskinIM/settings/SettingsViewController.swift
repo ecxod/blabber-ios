@@ -192,11 +192,6 @@ class SettingsViewController: UITableViewController {
                 let cell = tableView.dequeueReusableCell(withIdentifier: "ExperimentalSettingsViewCell", for: indexPath);
                 cell.accessoryType = .disclosureIndicator;
                 return cell;
-            case .diagnostics:
-                let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
-                cell.textLabel?.text = NSLocalizedString("Call diagnostics", comment: "settings title")
-                cell.accessoryType = .disclosureIndicator
-                return cell
             }
         } else {
             switch AboutGroup.groups[indexPath.row] {
@@ -278,8 +273,6 @@ class SettingsViewController: UITableViewController {
             }
         } else if indexPath.section == 2 {
             switch SettingsGroup.groups[indexPath.row] {
-            case .diagnostics:
-                navigationController?.pushViewController(DiagnosticsSettingsViewController(style: .grouped), animated: true)
             case .appearance:
                 let controller = TablePickerViewController<Appearance>(style: .grouped, message: NSLocalizedString("Select appearance", comment: "selection information"), options: [.auto, .light, .dark], value: Settings.appearance);
                 controller.sink(to: \.appearance, on: Settings);
@@ -344,10 +337,9 @@ class SettingsViewController: UITableViewController {
         case notifications
         case media
         case experimental
-        case diagnostics
         //case about
         
-        static let groups: [SettingsGroup] = [.appearance, .icon, .chat, .contacts, .notifications, .media, .experimental, .diagnostics]
+        static let groups: [SettingsGroup] = [.appearance, .icon, .chat, .contacts, .notifications, .media, .experimental]
     }
     
     enum AboutGroup {

@@ -26,19 +26,14 @@ final class CallDiagnosticTrace {
         case connectionSnapshot, callEnded, clientUnavailable, permissionDenied, sessionInitiation, localSDPInvalid, cameraFailed, missingCall
     }
 
-    static let errorHints = ["sdp", "parse", "dtls", "fingerprint", "codec", "permission", "microphone", "camera", "timeout", "certificate", "ice", "network", "unreachable", "audio", "transport", "session", "resource", "not-acceptable", "service-unavailable", "forbidden"]
     func recordError(_ stage: Stage, error: Error) {
-        let error = error as NSError
-        let text = String(error.localizedDescription.prefix(2048)).lowercased()
-        let hints = Self.errorHints.filter { text.contains($0) }
-        record(stage, code: error.code, hints: hints)
+        record(stage, code: (error as NSError).code)
     }
 
     let id = UUID().uuidString
     let incoming: Bool
     let video: Bool
     let account: String?
-    private var sequence = 0
     private var connected = false
     private var deliberateEnd = false
     private enum RemoteEnd { case declined, cancelled, handledElsewhere }
@@ -52,9 +47,7 @@ final class CallDiagnosticTrace {
         return !connected && !deliberateEnd && remoteEnd == nil
     }
     var lastFailure: Failure? { lock.lock(); defer { lock.unlock() }; return failure }
-    private let started = ProcessInfo.processInfo.systemUptime
     private let lock = NSLock()
-    private var steps: [[String: Any]] = []
     private var failures = Set<String>()
 
     init(incoming: Bool, video: Bool, account: String? = nil) {
@@ -65,14 +58,7 @@ final class CallDiagnosticTrace {
     }
 
     func record(_ stage: Stage, code: Int? = nil, count: Int? = nil, hints: [String] = []) {
-        var step: [String: Any] = ["stage": stage.rawValue,
-                                   "elapsed_ms": Int((ProcessInfo.processInfo.systemUptime - started) * 1000)]
-        if let code = code { step["code"] = code }
-        if !hints.isEmpty { step["error_hints"] = hints.filter { Self.errorHints.contains($0) } }
-        if let count = count { step["count"] = max(0, min(count, 10000)) }
         lock.lock()
-        sequence += 1
-        let index = sequence
         if stage == .connected { connected = true }
         if stage == .userHangup { deliberateEnd = true }
         // JMI rejection/retraction and another own device handling the call
@@ -82,10 +68,7 @@ final class CallDiagnosticTrace {
             else if code == 0 && stage == .messageRetract && incoming { remoteEnd = .cancelled }
             else if code == 1 && incoming && (stage == .messageAccept || stage == .messageReject) { remoteEnd = .handledElsewhere }
         }
-        steps.append(step)
-        if steps.count > 80 { steps.removeFirst(steps.count - 80) }
         lock.unlock()
-        CallDiagnostics.progress(stage, trace: self, sequence: index)
     }
 
     func firstReport(of failure: Failure) -> Bool {
@@ -99,6 +82,6 @@ final class CallDiagnosticTrace {
         lock.lock()
         defer { lock.unlock() }
         return ["call_id": id, "direction": incoming ? "incoming" : "outgoing",
-                "media": video ? "audio_video" : "audio", "steps": steps]
+                "media": video ? "audio_video" : "audio", "steps": [] as [[String: Any]]]
     }
 }
