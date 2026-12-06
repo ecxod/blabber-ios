@@ -270,14 +270,14 @@ class ConversationDataSource {
         }
     }
     
-    func getItem(at row: Int) -> ConversationEntry? {
+    func getItem(at row: Int, loadMore: Bool = true) -> ConversationEntry? {
         guard store.count > row && row >= 0 else {
             return nil;
         }
         let store = self.store;
         let item = store[row];
         // load more if remaining equals ChatMarkers!
-        if row >= (entriesCount - 1) {
+        if loadMore && row >= (entriesCount - 1) {
             if let oldestEntry = self.oldestEntry {
                 self.loadItems(.before(entry: oldestEntry, limit: self.defaultPageSize))
             }

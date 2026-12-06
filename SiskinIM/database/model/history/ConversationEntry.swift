@@ -87,6 +87,7 @@ public final class ConversationEntry: Hashable {
     }
     
     func isMergeable() -> Bool {
+        guard options.encryption.message() == nil else { return false }
         switch payload {
         case .message(let message, _):
             return !message.starts(with: "/me ");
@@ -104,6 +105,9 @@ public final class ConversationEntry: Hashable {
         guard sender == item.sender else {
             return false;
         }
+        guard conversation.account == item.conversation.account, conversation.jid == item.conversation.jid,
+              state.direction == item.state.direction, options.recipient == item.options.recipient,
+              !state.isError, !item.state.isError, !state.isUnsent, !item.state.isUnsent else { return false }
         
         guard self.options.encryption == item.options.encryption else {
             return false;
@@ -112,7 +116,7 @@ public final class ConversationEntry: Hashable {
         // maybe we should use state (direction) as nil if not set??
         // we could move 'encryption' to 'ChatMessageAppendix' in .message()
         
-        return abs(timestamp.timeIntervalSince(item.timestamp)) < allowedTimeDiff();
+        return MessageBubbleGrouping.sameTimeWindow(timestamp, item.timestamp);
     }
     
     public func hash(into hasher: inout Hasher) {
@@ -132,7 +136,7 @@ public final class ConversationEntry: Hashable {
 //        case .always:
 //            return 60.0 * 60.0 * 24.0;
 //        case .smart:
-            return 30.0;
+            return MessageBubbleGrouping.maximumGap;
 //        }
     }
 

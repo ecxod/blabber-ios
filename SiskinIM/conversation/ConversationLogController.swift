@@ -134,6 +134,7 @@ class ConversationLogController: UIViewController, ConversationDataSourceDelegat
                 let cell: ChatTableViewCell = tableView.dequeueReusableCell(withIdentifier: id, for: indexPath) as! ChatTableViewCell;
                 cell.contentView.transform = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0);
                 cell.set(item: item, message: message, correctionTimestamp: correctionTimestamp);
+                configureBubbleGroup(cell, at: indexPath.row, item: item)
 //            cell.setNeedsUpdateConstraints();
 //            cell.updateConstraintsIfNeeded();
             
@@ -182,6 +183,25 @@ class ConversationLogController: UIViewController, ConversationDataSourceDelegat
         }
         return dataSource.getItem(at: row + 1);
     }
+
+    @discardableResult
+    private func configureBubbleGroup(_ cell: BaseChatTableViewCell, at row: Int, item: ConversationEntry) -> Bool {
+        let older = dataSource.getItem(at: row + 1, loadMore: false).map { item.isMergeable(with: $0) } ?? false
+        let newer = row > 0 ? (dataSource.getItem(at: row - 1, loadMore: false).map { item.isMergeable(with: $0) } ?? false) : false
+        return cell.configureBubbleGroup(older: older, newer: newer)
+    }
+
+    private func refreshVisibleBubbleGroups() {
+        var changed = false
+        for path in tableView.indexPathsForVisibleRows ?? [] {
+            guard let cell = tableView.cellForRow(at: path) as? ChatTableViewCell,
+                  let item = dataSource.getItem(at: path.row, loadMore: false) else { continue }
+            changed = configureBubbleGroup(cell, at: path.row, item: item) || changed
+        }
+        if changed {
+            UIView.performWithoutAnimation { tableView.beginUpdates(); tableView.endUpdates() }
+        }
+    }
     
     private func isContinuation(at row: Int, for entry: ConversationEntry) -> Bool {
         guard let prevEntry = getPreviousEntry(before: row) else {
@@ -203,6 +223,7 @@ class ConversationLogController: UIViewController, ConversationDataSourceDelegat
     
     func endUpdates() {
         tableView.endUpdates();
+        DispatchQueue.main.async { [weak self] in self?.refreshVisibleBubbleGroups() }
     }
     
     func itemsAdded(at rows: IndexSet, initial: Bool) {

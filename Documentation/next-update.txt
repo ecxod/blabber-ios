@@ -52,6 +52,14 @@ Im Quellcode vorbereitet, noch nicht mit Xcode gebaut / am iPhone geprüft:
    spätere Zuordnungsprüfung der signierten XMPP-Identität bleibt erhalten.
    Kein automatisches Veröffentlichen und kein Import ohne Benutzerauswahl.
 
+7. Direkt aufeinanderfolgende Textnachrichten desselben Absenders werden
+   als zusammenhängende Blase mit gemeinsamer Fußzeile dargestellt. Die
+   Einzelzeilen behalten ihre Nachrichten-IDs und Aktionen. Gruppen trennen
+   sich bei anderen Empfängern, Verschlüsselung, Fehlern, nicht gesendeten
+   Nachrichten, Anhängen/Systemzeilen, Tageswechsel und mindestens fünf
+   Minuten Abstand. Angrenzende sichtbare Zeilen aktualisieren sich nach
+   Einfügen/Ändern/Löschen. Keine Zusammenführung in Datenbank oder Archiv.
+
 Offener Serverpunkt: eigener täglicher Raum-Crawler als Prosody-Modul.
 
 XEP-0030 disco#items kann öffentlich sichtbare Räume eines bekannten

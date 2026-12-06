@@ -56,6 +56,23 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
     private var bubbleWidth: NSLayoutConstraint!;
     private var bubbleLeft: NSLayoutConstraint!;
     private var bubbleRight: NSLayoutConstraint!;
+    private var bubbleTop: NSLayoutConstraint!
+    private var bubbleBottom: NSLayoutConstraint!
+    private var metadataFooter: UIStackView?
+    private var continuesOlder = false
+    private var continuesNewer = false
+
+    @discardableResult
+    func configureBubbleGroup(older: Bool, newer: Bool) -> Bool {
+        let changed = continuesOlder != older || continuesNewer != newer
+        continuesOlder = older; continuesNewer = newer
+        bubbleTop?.constant = older ? 0 : 4
+        bubbleBottom?.constant = newer ? 0 : -4
+        messageBubble?.layer.maskedCorners = MessageBubbleGrouping.exposedCorners(older: older, newer: newer)
+        metadataFooter?.isHidden = newer
+        setNeedsLayout()
+        return changed
+    }
 
     private static let outgoingColor = UIColor { traits in
         if traits.userInterfaceStyle == .dark {
@@ -163,6 +180,7 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         footer.axis = .horizontal
         footer.alignment = .firstBaseline
         footer.spacing = 4
+        metadataFooter = footer
         return footer
     }
 
@@ -183,9 +201,10 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         bubbleWidth.priority = .defaultHigh;
         bubbleLeft = bubble.leftAnchor.constraint(equalTo: contentView.leftAnchor, constant: 8);
         bubbleRight = bubble.rightAnchor.constraint(equalTo: contentView.rightAnchor, constant: -8);
+        bubbleTop = bubble.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4)
+        bubbleBottom = bubble.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4)
         NSLayoutConstraint.activate([
-            bubble.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
-            bubble.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
+            bubbleTop, bubbleBottom,
             bubble.leftAnchor.constraint(greaterThanOrEqualTo: contentView.leftAnchor, constant: 8),
             bubble.rightAnchor.constraint(lessThanOrEqualTo: contentView.rightAnchor, constant: -8),
             bubble.widthAnchor.constraint(lessThanOrEqualTo: contentView.widthAnchor, multiplier: 0.82),
@@ -222,7 +241,7 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
 
     private func updateBubbleWidth(_ availableWidth: CGFloat) {
         guard availableWidth > 0, bubbleWidth != nil else { return };
-        let width = preferredBubbleWidth(availableWidth: availableWidth);
+        let width = continuesOlder || continuesNewer ? availableWidth * 0.82 : preferredBubbleWidth(availableWidth: availableWidth);
         if abs(bubbleWidth.constant - width) > 0.5 { bubbleWidth.constant = width };
     }
 
@@ -262,6 +281,7 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
     private var avatar: Avatar?;
     
     func set(item: ConversationEntry) {
+        configureBubbleGroup(older: false, newer: false)
         cancellables.removeAll();
         let outgoing = item.state.direction == .outgoing;
         NSLayoutConstraint.deactivate([bubbleLeft, bubbleRight]);

@@ -36,6 +36,8 @@ sources = [
     'Tests/AttachmentPlaybackSmoke/MessageSearchChecks.swift',
     'Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift',
     'SiskinIM/openpgp/OpenPGPChatKey.swift',
+    'SiskinIM/conversation/MessageBubbleGrouping.swift',
+    'Tests/AttachmentPlaybackSmoke/BubbleGroupingChecks.swift',
     'SiskinIM/search/MessageSearchQuery.swift',
     'SiskinIM/openpgp/OpenPGPCrypto.swift',
     'SiskinIM/openpgp/OpenPGPKeyStore.swift',
