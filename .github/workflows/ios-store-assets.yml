@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: blabber-store-assets
@@ -18,6 +19,7 @@ jobs:
     timeout-minutes: 35
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      SCREENSHOT_REUSE_APP: "1"
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -33,24 +35,36 @@ jobs:
           print('Application sources match the validated IPA; changes affect only screenshot capture.')
           PY
       - name: Install existing signing identity for simulator Keychain and App Groups
+        if: env.SCREENSHOT_REUSE_APP != '1'
         env:
           IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
         run: python3 Tools/configure_signing.py
       - uses: actions/setup-go@v6
+        if: env.SCREENSHOT_REUSE_APP != '1'
         with:
           go-version: '1.27.4'
           cache-dependency-path: Native/OpenPGP/go.sum
       - uses: actions/cache/restore@v5
+        if: env.SCREENSHOT_REUSE_APP != '1'
         with:
           path: ~/Library/Caches/go-build
           key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
       - name: Prepare the same pinned native libraries and packages
+        if: env.SCREENSHOT_REUSE_APP != '1'
         run: |
           bash Tools/build_openpgp.sh
           bash update-frameworks.sh
           python3 Tools/install_sdk_privacy.py
           xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages"
+      - name: Reuse the compiled simulator package from screenshot run 6
+        if: env.SCREENSHOT_REUSE_APP == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47688212349 --repo "$GITHUB_REPOSITORY" --name store-simulator-app --dir "$RUNNER_TEMP/reused-simulator"
+          mkdir -p "$RUNNER_TEMP/store-simulator/Build/Products/Debug-iphonesimulator"
+          tar -xzf "$RUNNER_TEMP/reused-simulator/store-simulator-app.tgz" -C "$RUNNER_TEMP/store-simulator/Build/Products/Debug-iphonesimulator"
       - name: Capture actual iPhone and iPad app views
         run: |
           set -o pipefail

@@ -37,22 +37,22 @@ build = ['xcodebuild', '-project', 'SiskinIM.xcodeproj', '-scheme', 'Siskin IM',
          '-disableAutomaticPackageResolution', 'ARCHS=' + platform.machine(), 'ONLY_ACTIVE_ARCH=YES',
          'SWIFT_ACTIVE_COMPILATION_CONDITIONS=BLABBER_STORE_SCREENSHOTS',
          'CODE_SIGN_STYLE=Manual', 'DEVELOPMENT_TEAM=B7N29972VM',
-         'CODE_SIGN_IDENTITY=' + os.environ['SIGNING_IDENTITY'], 'build']
-try:
-    source.write_text(patched + '\n' + (root / 'Tools/AppStoreScreenshotFixture.swift').read_text())
+         'CODE_SIGN_IDENTITY=' + os.environ.get('SIGNING_IDENTITY', '-'), 'build']
+if os.environ.get('SCREENSHOT_REUSE_APP') != '1':
     try:
-        run(build, timeout=1200)
-    except subprocess.TimeoutExpired:
-        # Xcode can stall after signing at ValidateEmbeddedBinary. Never recover
-        # compilation errors, unsigned/partial apps or a missing fixture binary.
-        run(['codesign', '--verify', '--deep', '--strict', app], timeout=30)
-        required = {p.name for p in (root / 'SiskinIM').glob('*.sql')}
-        if not required.issubset({p.name for p in app.glob('*.sql')}):
-            raise SystemExit('Timed-out simulator build is missing schema resources')
-        print('Completed simulator package is signature-verified after Xcode validation timeout', flush=True)
-finally:
-    source.write_text(original)
-
+        source.write_text(patched + '\n' + (root / 'Tools/AppStoreScreenshotFixture.swift').read_text())
+        try:
+            run(build, timeout=1200)
+        except subprocess.TimeoutExpired:
+            # Xcode can stall after signing at ValidateEmbeddedBinary. Never recover
+            # compilation errors, unsigned/partial apps or a missing fixture binary.
+            run(['codesign', '--verify', '--deep', '--strict', app], timeout=30)
+            required = {p.name for p in (root / 'SiskinIM').glob('*.sql')}
+            if not required.issubset({p.name for p in app.glob('*.sql')}):
+                raise SystemExit('Timed-out simulator build is missing schema resources')
+            print('Completed simulator package is signature-verified after Xcode validation timeout', flush=True)
+    finally:
+        source.write_text(original)
 app = temp / 'store-simulator/Build/Products/Debug-iphonesimulator/Siskin.app'
 bundle = 'de.xmpp.siskin'
 info = plistlib.loads((app / 'Info.plist').read_bytes())
@@ -74,7 +74,8 @@ for bundle_path in list((app / 'PlugIns').glob('*.appex')) + [app]:
     entitlements.write_bytes(plistlib.dumps({
         'application-identifier': 'B7N29972VM.' + bundle_info['CFBundleIdentifier'],
         'com.apple.developer.team-identifier': 'B7N29972VM',
-        'keychain-access-groups': ['B7N29972VM.de.xmpp.siskin.openpgp'],
+        'keychain-access-groups': ['B7N29972VM.de.xmpp.siskin', 'B7N29972VM.de.xmpp.siskin.openpgp'],
+        'get-task-allow': True,
         'com.apple.security.application-groups': ['group.de.xmpp.siskin.shared'],
     }))
     run(['codesign', '--force', '--sign', identity, '--entitlements', entitlements, '--timestamp=none', bundle_path])
@@ -106,28 +107,28 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
         for index, scene in enumerate(['chats', 'conversation', 'calls']):
             # There is no process to terminate before the first launch. On a
             # cold simulator, that unnecessary LaunchServices lookup can hang.
-            if index:
-                run(['xcrun', 'simctl', 'terminate', identifier, bundle], timeout=90)
             ready.unlink(missing_ok=True)
-            for attempt in range(3):
-                launched = subprocess.run(['xcrun', 'simctl', 'launch', '--stdout=' + str(output / (family + '-' + scene + '.stdout.log')), '--stderr=' + str(output / (family + '-' + scene + '.stderr.log')), identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE', scene], capture_output=True, text=True, timeout=120)
-                print(launched.stdout, launched.stderr, flush=True)
-                if launched.returncode == 0:
-                    break
-                if attempt == 2:
-                    launched.check_returncode()
-                time.sleep(10)
-            deadline = time.monotonic() + 120
-            while not ready.exists() and time.monotonic() < deadline:
-                time.sleep(1)
-            if not ready.exists() or ready.read_text() != scene:
-                print('Last bootstrap stage:', stage.read_text() if stage.exists() else 'application did not enter screenshot bootstrap', flush=True)
-                for log in output.glob('*.log'):
-                    print(log.name, log.read_text(errors='replace')[-10000:], flush=True)
-                probe = subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '3m', '--style', 'compact', '--predicate', 'process == "Siskin"'], capture_output=True, text=True, timeout=30)
-                print(probe.stdout[-18000:], probe.stderr[-2000:], flush=True)
-                raise SystemExit('Blabber did not render screenshot scene: ' + scene)
+            log_path = output / (family + '-' + scene + '.console.log')
+            with log_path.open('w') as console:
+                launched = subprocess.Popen(['xcrun', 'simctl', 'launch', '--console', identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE', scene], stdout=console, stderr=subprocess.STDOUT)
+                deadline = time.monotonic() + 150
+                while not ready.exists() and time.monotonic() < deadline and launched.poll() is None:
+                    time.sleep(1)
+                if not ready.exists() or ready.read_text() != scene:
+                    print('Last bootstrap stage:', stage.read_text() if stage.exists() else 'application did not enter screenshot bootstrap', flush=True)
+                    print(log_path.read_text(errors='replace')[-16000:], flush=True)
+                    probe = subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '3m', '--style', 'compact', '--predicate', 'process == "Siskin" OR process == "SpringBoard" OR process == "runningboardd"'], capture_output=True, text=True, timeout=30)
+                    relevant = [line for line in probe.stdout.splitlines() if any(word in line.lower() for word in ['siskin', 'denied', 'codesign', 'signature', 'launch failed', 'failed to', 'invalid', 'error'])]
+                    print('\n'.join(relevant[-100:]), probe.stderr[-2000:], flush=True)
+                    if launched.poll() is None:
+                        launched.terminate()
+                    raise SystemExit('Blabber did not render screenshot scene: ' + scene)
             run(['xcrun', 'simctl', 'io', identifier, 'screenshot', output / (family + '-' + scene + '.png')])
+            run(['xcrun', 'simctl', 'terminate', identifier, bundle], timeout=90)
+            try:
+                launched.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                launched.terminate()
     finally:
         subprocess.run(['xcrun', 'simctl', 'shutdown', identifier], timeout=45, capture_output=True)
         run(['xcrun', 'simctl', 'delete', identifier], timeout=45)
