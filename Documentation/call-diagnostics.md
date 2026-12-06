@@ -100,3 +100,50 @@ bestehen; bestehende iPhone-Installationen enthalten die Korrektur noch nicht.
 Quellen:
 - https://www.rfc-editor.org/rfc/rfc7064.html#section-3.1
 - https://webrtc.googlesource.com/src/+/refs/heads/main/pc/ice_server_parsing.cc
+
+## VoIP-Push und Hintergrundbetrieb (Vorbereitung nach Build 61)
+
+Eingehende Jingle-Anrufe werden von Prosody verschlüsselt als Typ `voip` an den
+eigenen Gateway übergeben. Er verwendet den separaten PushKit-Token,
+`apns-push-type: voip`, Topic `de.xmpp.siskin.voip` und Priorität 10. Die App
+registriert `PKPushRegistry` und meldet den Anruf umgehend an CallKit.
+
+Lesende Betriebsprüfung am 6. Dezember 2026: Gateway `/healthz` antwortete 200,
+alle acht gespeicherten Geräteeinträge hatten einen separaten VoIP-Token;
+auch der Eintrag des gemeldeten Kontos hatte einen. Keine wartenden Jobs und
+keine passenden APNs-Fehler unter den letzten 1000 Gateway-Logzeilen. Es wurden
+keine Tokenwerte ausgelesen/ausgegeben und keine Testanrufe oder Push-Nachrichten
+an reale Geräte gesendet. Registrierung und leere Warteschlange sind kein
+Nachweis für die tatsächliche Zustellung jedes Anrufs an ein gesperrtes Telefon.
+
+Eine Client-Lücke wurde im Quellcode behoben: `XmppService.onCall` war bisher
+wirkungslos, während die Verbindungsentscheidung im suspendierten Zustand nur
+Vordergrund/Background-Fetch berücksichtigte. Ein klingelnder oder laufender
+Anruf hält jetzt die Verbindungsanforderung aufrecht und setzt CSI auf aktiv,
+damit die Anrufsignalisierung nicht zurückgehalten wird. Netzverfügbarkeit und
+die Aktivierung des Kontos bleiben maßgeblich; kein dauerhaftes Hintergrund-
+Polling. Anrufbereinigung/Sitzungsende erfolgen vor Freigabe der letzten
+Anrufregistrierung, damit die Verbindung nicht vorzeitig abgebaut wird.
+
+Änderungen an normalen APNs- und VoIP-Tokens lösen die Registrierung auch dann
+aus, wenn die Konto-Discovery schon abgeschlossen ist. Wiederverbinden löst
+eine Prüfung aus; ein noch leerer Discovery-Platzhalter darf eine bestehende
+Registrierung nicht abschalten. PushKit-Token-Invalidierung wird berücksichtigt.
+Zusätzliche Stufen für gültige Anruf-Pushs: `voipPushReceived`, `voipPushDecoded`,
+`voipPushCallReported` (Code 1/0). Dieselbe Diagnose-ID begleitet den anschließenden
+Anruf. Push-Tokens und entschlüsselte Nutzdaten werden nicht mehr ins lokale
+CallManager-Log geschrieben. Der alte Abbruchzweig ruft seinen PushKit-
+Completion-Handler nun ebenfalls auf; unser Server erzeugt reguläre VoIP-Pushs
+weiterhin nur für neue Anrufangebote, nicht für Abbruchnachrichten.
+
+Noch ausstehende Geräteprüfung nach dem nächsten Sammelbuild:
+1. App im Vordergrund, Audiogespräch in beide Richtungen.
+2. App im Hintergrund und Display gesperrt: eingehenden Anruf anzeigen, annehmen,
+   XMPP-Verbindung/CSI aktiv und Audio in beide Richtungen prüfen.
+3. Nach normalem System-Neustart der App denselben Versuch wiederholen.
+4. Ablehnen, verpasster Anruf, Anrufer legt vor Annahme auf, Netzwechsel,
+   Doppellieferung und Tokenwechsel prüfen; keine dauerhaft offene Verbindung
+   nach Anrufende. Fokus-/Mitteilungseinstellungen und Netzbedingungen beachten.
+
+Apple-Builds bleiben bis zur Freigabe des Sammelbuilds ausgesetzt.
+https://developer.apple.com/documentation/pushkit/responding-to-voip-notifications-from-pushkit

@@ -334,3 +334,21 @@ Vorbereitet: WebRTC-Peer-Erzeugung bei Anrufen reparieren
   WebRTC-SDK im nächsten Simulator-Sammelbuild vorbereitet; der Test erzeugt
   keine Medien, keine Offers und ruft keinen Teilnehmer an.
 - Benutzerwunsch weiter gültig: kein Apple-Build und kein TestFlight-Upload.
+
+Vorbereitet: VoIP-Push im Hintergrund bis zum Gespräch verbinden
+
+- Nutzerhinweis Aufwecken geprüft: PushKit, CallKit, eigener VoIP-Push-Gateway
+  und separates Geräte-Token sind bereits vorhanden. Lesende Prüfung auf obsi:
+  Gateway gesund, alle acht Registrierungen mit VoIP-Token, gemeldetes Konto
+  ebenfalls registriert. Keine Pushs oder Anrufe an echte Teilnehmer ausgelöst.
+- Echte Client-Lücke geschlossen: onCall steuert nun die Verbindungsanforderung
+  auch bei suspendierter App und aktiviert CSI während des Anrufs. Anrufzustand
+  erst nach lokaler Bereinigung/Session-Ende aus der Registrierung entfernen.
+- Tokenänderungen und Wiederverbinden prüfen Push-Registrierung erneut; initiale
+  leere Discovery deaktiviert keine bestehende Anmeldung. PushKit-Invalidierung
+  berücksichtigt. Fehlender Completion-Aufruf im alten Abbruchzweig ergänzt.
+- Gültige VoIP-Pushs erhalten Herkunfts-/CallKit-Diagnosestufen, ohne Token oder
+  entschlüsselte Anruf-Nutzdaten ins Log zu schreiben.
+- Gateway-Tests für getrennte Tokens, APNs-Header und Warteschlange bestanden.
+  Vollständiger Hintergrund-/Sperrbildschirm-/Kaltstart-Anruf braucht nächsten
+  Sammelbuild und echte Geräte. Weiterhin kein Apple-Build/TestFlight-Upload.

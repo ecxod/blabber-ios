@@ -5,6 +5,7 @@ final class CallDiagnosticTrace {
     enum Stage: String {
         case created, ringing, connecting, connected, ended
         case uiPresented, userHangup, callkitRequested, callkitRegistered, callkitMissingCall, providerReset
+        case voipPushReceived, voipPushDecoded, voipPushCallReported
         case clientUnavailable, capabilities, messageInitiation, iqInitiation, sessionInitiationFailed
         case messageAccept, messageReject, messageRetract, messageProceed
         case sessionTerminated, localSDPInvalid, cameraPermission, cameraUnavailable, cameraFailed

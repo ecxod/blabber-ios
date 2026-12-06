@@ -83,11 +83,8 @@ open class XmppService {
     @Published
     open private(set) var applicationState: ApplicationState = .suspended;
 
-    open var onCall: Bool = false {
-        didSet {
-            // FIXME: handle this properly!!
-        }
-    }
+    @Published
+    open var onCall: Bool = false
     
     @Published
     public private(set) var clients: [BareJID: XMPPClient] = [:];
@@ -186,12 +183,14 @@ open class XmppService {
             let client = self.initializeClient(for: account);
             _ = self.register(client: client, for: account);
         }
-        self.$status.combineLatest($applicationState, NetworkMonitor.shared.$isNetworkAvailable, self.$isFetch, { (status, appState, networkAvailble, isFetch) -> Status in
+        self.$status.combineLatest($applicationState, NetworkMonitor.shared.$isNetworkAvailable, self.$isFetch)
+            .combineLatest(self.$onCall, { values, onCall -> Status in
+            let (status, appState, networkAvailble, isFetch) = values
             var newStatus = status;
             if status.show == nil && appState != .suspended {
                 newStatus = status.with(show: appState == .inactive ? .xa : .online);
             }
-            return newStatus.with(shouldConnect: networkAvailble && ((appState != .suspended) || isFetch), sendInitialPresence: appState != .suspended);
+            return newStatus.with(shouldConnect: networkAvailble && ((appState != .suspended) || isFetch || onCall), sendInitialPresence: appState != .suspended);
         }).assign(to: \.value, on: expectedStatus).store(in: &cancellables);
     }
     
@@ -533,9 +532,9 @@ open class XmppService {
                 ext.register(for: client, cancellables: &clientCancellables.cancellables);
             }
                                     
-            client.$state.combineLatest($applicationState).sink(receiveValue: { [weak client] (clientState, applicationState) in
+            client.$state.combineLatest($applicationState, self.$onCall).sink(receiveValue: { [weak client] clientState, applicationState, onCall in
                 if clientState == .connected() {
-                    _ = client?.module(.csi).setState(applicationState == .active);
+                    _ = client?.module(.csi).setState(applicationState == .active || onCall);
                 }
             }).store(in: &clientCancellables.cancellables);
                     

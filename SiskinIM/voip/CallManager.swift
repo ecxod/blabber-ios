@@ -225,9 +225,8 @@ class CallManager: NSObject, CXProviderDelegate {
         self.logger.debug("provider did reset!");
         for call in activeCalls {
             (call as? Call)?.diagnostics.record(.providerReset)
-            call.reset()
+            callEnded(call)
         }
-        activeCalls.removeAll(); activeCallsByUuid.removeAll()
     }
     
     func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
@@ -436,6 +435,9 @@ class CallManager: NSObject, CXProviderDelegate {
         }
     }
     private func callEnded(_ call: CallBase) {
+        // Keep the call's connection demand until reset has sent termination
+        // and released media. reset -> finished -> callEnded removes it once.
+        if let call = call as? Call, call.state != .ended { call.reset(); return }
         self.activeCallsByUuid.removeValue(forKey: call.uuid);
         if let idx = self.activeCalls.firstIndex(where: { $0 === call }) {
             self.activeCalls.remove(at: idx);
@@ -1201,31 +1203,40 @@ extension CallManager: PKPushRegistryDelegate {
     
     func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) {
         let tokenString = pushCredentials.token.map { String(format: "%02.2hhx", $0) }.joined();
-        logger.info("received PKPush token: \(tokenString)");
+        logger.info("received updated VoIP push token");
         PushEventHandler.instance.pushkitDeviceId = tokenString;
     }
     
+    func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
+        guard type == .voIP else { return }
+        PushEventHandler.instance.pushkitDeviceId = nil
+        logger.info("VoIP push token invalidated")
+    }
+
     func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
         // need to redesign that.. it is impossible to cancel a call via pushkit..
         if let account = BareJID(payload.dictionaryPayload["account"] as? String) {
-            logger.debug("voip push for account: \(account)");
+            logger.debug("received encrypted VoIP push");
             if let encryped = payload.dictionaryPayload["encrypted"] as? String, let ivStr = payload.dictionaryPayload["iv"] as? String {
                 if let key = NotificationEncryptionKeys.key(for: account), let data = Data(base64Encoded: encryped), let iv = Data(base64Encoded: ivStr) {
                     logger.debug("got encrypted voip push with known key");
                     if let decoded = try? PushPayloadCipher.decrypt(iv: iv, key: key, payload: data) {
-                        logger.debug("got decrypted voip data: \(String(data: decoded, encoding: .utf8) as Any)");
                         if let payload = try? JSONDecoder().decode(VoIPPayload.self, from: decoded) {
                             logger.debug("decoded voip payload successfully!");
                             if let sender = payload.sender, let client = XmppService.instance.getClient(for: account) {
                                 // we require `media` to be present (even empty) in incoming push for jingle session initiation
                                 if let media = payload.media {
                                     let session = JingleManager.instance.open(for: client, with: sender, sid: payload.sid, role: .responder, initiationType: .message);
-                                    let call = Call(client: client, with: sender.bareJid, sid: payload.sid, direction: .incoming, media: media);
+                                    let trace = CallDiagnosticTrace(incoming: true, video: media.contains(.video), account: account.stringValue)
+                                    trace.record(.voipPushReceived)
+                                    trace.record(.voipPushDecoded)
+                                    let call = Call(client: client, with: sender.bareJid, sid: payload.sid, direction: .incoming, media: media, trace: trace);
                                     self.reportIncomingCall(call, completionHandler: { result in
                                         switch result {
                                         case .success(_):
-                                            break;
+                                            trace.record(.voipPushCallReported, code: 1)
                                         case .failure(_):
+                                            trace.record(.voipPushCallReported, code: 0)
                                             session.decline();
                                         }
                                         completion();
@@ -1233,6 +1244,7 @@ extension CallManager: PKPushRegistryDelegate {
                                 } else {
                                     self.endCall(on: account, with: sender.bareJid, sid: payload.sid, completionHandler: {
                                         self.logger.debug("ended call");
+                                        completion()
                                     })
                                 }
                                 return;

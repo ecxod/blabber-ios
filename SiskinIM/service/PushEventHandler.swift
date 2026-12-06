@@ -78,18 +78,25 @@ open class PushEventHandler: XmppServiceExtension {
         task.resume();
     }
     
-    var deviceId: String?;
-    var pushkitDeviceId: String?;
+    @Published var deviceId: String?
+    @Published var pushkitDeviceId: String?
     
     private var cancellables: Set<AnyCancellable> = [];
 
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "PushEventHandler");
     
     public func register(for client: XMPPClient, cancellables: inout Set<AnyCancellable>) {
-        Settings.$enablePush.map({ $0 ?? false }).combineLatest(client.module(.disco).$accountDiscoResult).sink(receiveValue: { [weak client, weak self] enable, features in
+        Settings.$enablePush.map({ $0 ?? false }).combineLatest(client.module(.disco).$accountDiscoResult)
+            .combineLatest($deviceId, $pushkitDeviceId, client.$state)
+            .debounce(for: .milliseconds(150), scheduler: DispatchQueue.main)
+            .sink(receiveValue: { [weak client, weak self] configuration, _, _, _ in
+            let (enable, features) = configuration
             guard let client = client, client.state == .connected() else {
                 return;
             }
+            // A connection/token event may arrive before the first disco reply.
+            // Its empty placeholder must not disable an existing registration.
+            guard !enable || !features.identities.isEmpty || !features.features.isEmpty else { return }
             self?.updatePushRegistration(for: client, features: features.features, shouldEnable: enable);
         }).store(in: &cancellables);
     }
