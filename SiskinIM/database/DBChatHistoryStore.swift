@@ -190,6 +190,9 @@ class DBChatHistoryStore {
     private var enqueuedItems = 0;
     
     open func append(for conversation: ConversationKey, message: Message, source: MessageSource) {
+        if conversation is Room {
+            MucPrivateMessageRouting.normalizeMarker(message, room: conversation.jid, account: conversation.account)
+        }
         if message.findChild(name: "openpgp", xmlns: OpenPGPService.namespace) != nil {
             if message.id == nil && message.originId == nil { message.id = UUID().uuidString };
             // No unsigned outer body/OOB/retraction/marker may take precedence

@@ -11,7 +11,8 @@ enum MucPrivateMessageChecks {
         incoming.type = .chat
         incoming.body = "Synthetic private message"
         precondition(MucPrivateMessageRouting.belongsToRoom(incoming, room: room, account: account), "Legacy PM without x must route to the known room")
-        incoming.addChild(Element(name: "x", xmlns: MucPrivateMessageRouting.userNamespace))
+        MucPrivateMessageRouting.normalizeMarker(incoming, room: room, account: account)
+        precondition(incoming.findChild(name: "x", xmlns: MucPrivateMessageRouting.userNamespace) != nil)
         precondition(MucPrivateMessageRouting.belongsToRoom(incoming, room: room, account: account))
         incoming.type = .groupchat
         precondition(!MucPrivateMessageRouting.belongsToRoom(incoming, room: room, account: account), "Public room messages use the regular MUC module")
@@ -31,6 +32,10 @@ enum MucPrivateMessageChecks {
         precondition(outgoing.type == .chat && outgoing.to == room.with(resource: "Other nick"), "PM must target a full occupant address, never the room")
         precondition(outgoing.findChild(name: "x", xmlns: MucPrivateMessageRouting.userNamespace) != nil)
         precondition(outgoing.body == "Synthetic reply")
+        outgoing.element.removeChildren(where: { $0.name == "x" && $0.xmlns == MucPrivateMessageRouting.userNamespace })
+        outgoing.from = account.with(resource: "other-device")
+        MucPrivateMessageRouting.normalizeMarker(outgoing, room: room, account: account)
+        precondition(outgoing.findChild(name: "x", xmlns: MucPrivateMessageRouting.userNamespace) != nil, "An outgoing carbon/archive copy must retain its private recipient")
         precondition(outgoing.findChild(name: "openpgp", xmlns: "urn:xmpp:openpgp:0") == nil)
         precondition(outgoing.findChild(name: "encrypted", xmlns: "eu.siacs.conversations.axolotl") == nil)
         let caps = CapabilitiesModule(additionalFeatures: [.init(rawValue: MucPrivateMessageRouting.feature)])

@@ -36,9 +36,6 @@ private final class MucAwareMessageModule: MessageModule {
            let from = message.from,
            let room = DBChatStore.instance.conversation(for: account, with: from.bareJid) as? Room,
            MucPrivateMessageRouting.belongsToRoom(message, room: room.jid, account: account) {
-            if message.findChild(name: "x", xmlns: MucPrivateMessageRouting.userNamespace) == nil {
-                message.addChild(Element(name: "x", xmlns: MucPrivateMessageRouting.userNamespace))
-            }
             DBChatHistoryStore.instance.append(for: room, message: message, source: .stream)
             return
         }

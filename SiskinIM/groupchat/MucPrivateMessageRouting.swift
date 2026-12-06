@@ -13,4 +13,15 @@ enum MucPrivateMessageRouting {
         if let to = message.to, to.bareJid != account { return false }
         return true
     }
+
+    /// Also used for Carbons and MAM: every device must preserve the private
+    /// recipient when an older sender/service omitted the optional marker.
+    static func normalizeMarker(_ message: Message, room: BareJID, account: BareJID) {
+        guard message.type == .chat || message.type == .normal || message.type == nil else { return }
+        let incoming = belongsToRoom(message, room: room, account: account)
+        let outgoing = message.from?.bareJid == account && message.to?.bareJid == room && !(message.to?.resource?.isEmpty ?? true)
+        if incoming || outgoing, message.findChild(name: "x", xmlns: userNamespace) == nil {
+            message.addChild(Element(name: "x", xmlns: userNamespace))
+        }
+    }
 }
