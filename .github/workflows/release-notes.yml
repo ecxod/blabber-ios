@@ -3,7 +3,7 @@ name: Refresh published release notes (no app build)
 on:
   push:
     branches: [master]
-    paths: ['Documentation/restructured/XMPP_de_iphone_release.txt']
+    paths: ['Documentation/restructured/XMPP_de_iphone_release.txt', '.github/workflows/release-notes.yml']
 
 permissions:
   contents: write
@@ -37,6 +37,12 @@ jobs:
           if changed - allowed:
               print('Application sources differ; keep the existing binary description until the next build.')
               raise SystemExit(0)
+          published = subprocess.run(['gh', 'release', 'view', tag, '--json', 'tagName'], capture_output=True, text=True)
+          if published.returncode:
+              if 'release not found' in published.stderr.lower() or 'http 404' in published.stderr.lower():
+                  print('Tagged build publication is pending; its build workflow will publish these notes.')
+                  raise SystemExit(0)
+              raise SystemExit(published.stderr)
           notes = Path('Documentation/restructured/XMPP_de_iphone_release.txt')
           if not notes.read_text().strip():
               raise SystemExit('Release notes must not be empty')
