@@ -7,11 +7,20 @@ extension AppDelegate {
     private static let storeClient = XMPPClient()
 
     func prepareStoreScreenshots() -> Bool {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+        func checkpoint(_ value: String) {
+            try? Data(value.utf8).write(to: documents.appendingPathComponent("store-screenshot-stage"))
+            FileHandle.standardOutput.write(Data(("STORE: " + value + "\n").utf8))
+        }
+        checkpoint("preparing offline account")
         let account = BareJID("mia@xmpp.de")
         var saved = AccountManager.Account(name: account)
+        saved.password = "offline-screenshot-only"
         saved.active = false // No login, credentials, registration or outgoing stanza.
         saved.nickname = "Mia"
         try! AccountManager.save(account: saved, reconnect: false)
+        checkpoint("account stored")
         AccountSettings.initialize()
         let client = Self.storeClient
         client.connectionConfiguration.userJid = account
@@ -22,6 +31,7 @@ extension AppDelegate {
         for (jid, name) in contacts {
             DBRosterStore.instance.updateItem(for: client, jid: JID(jid), name: name, subscription: .both, groups: [], ask: false, annotations: [])
         }
+        checkpoint("contacts stored")
         let now = Date()
         try! Database.main.writer { database in
             try database.delete("DELETE FROM chat_history", params: [])
@@ -48,11 +58,21 @@ extension AppDelegate {
             CallHistoryStore.shared.connected(account: account.stringValue, peer: item.0, sessionID: id, at: start.addingTimeInterval(5))
             CallHistoryStore.shared.finish(account: account.stringValue, peer: item.0, sessionID: id, locallyEnded: true, answered: true, at: start.addingTimeInterval(185))
         }
+        checkpoint("messages and call history stored")
         DBChatStore.instance.loadChats(for: account, context: client)
+        if window?.rootViewController == nil {
+            checkpoint("creating main window")
+            let mainWindow = UIWindow(frame: UIScreen.main.bounds)
+            mainWindow.rootViewController = UIStoryboard(name: "Main", bundle: nil).instantiateInitialViewController()
+            window = mainWindow
+            mainWindow.makeKeyAndVisible()
+        }
+        checkpoint("main window available")
         window?.overrideUserInterfaceStyle = .light
         (window?.rootViewController as? UISplitViewController)?.preferredDisplayMode = .allVisible
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
-            guard let self = self, let root = self.window?.rootViewController else { return }
+            guard let self = self, let root = self.window?.rootViewController else { checkpoint("missing main window"); return }
+            checkpoint("selecting screenshot scene")
             func tabs(_ controller: UIViewController) -> MainTabBarController? {
                 if let result = controller as? MainTabBarController { return result }
                 return controller.children.compactMap { tabs($0) }.first
@@ -67,6 +87,7 @@ extension AppDelegate {
                 controller.hidesBottomBarWhenPushed = true
                 root.showDetailViewController(navigation, sender: self)
             }
+            checkpoint("scene selected")
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 try! Data(scene.utf8).write(to: documents.appendingPathComponent("store-screenshot-ready"))

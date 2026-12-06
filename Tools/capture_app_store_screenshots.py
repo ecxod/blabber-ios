@@ -66,6 +66,7 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
         install_test_app(identifier, app, bundle)
         container = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
         ready = container / 'Documents/store-screenshot-ready'
+        stage = container / 'Documents/store-screenshot-stage'
         for index, scene in enumerate(['chats', 'conversation', 'calls']):
             # There is no process to terminate before the first launch. On a
             # cold simulator, that unnecessary LaunchServices lookup can hang.
@@ -73,7 +74,7 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
                 run(['xcrun', 'simctl', 'terminate', identifier, bundle], timeout=90)
             ready.unlink(missing_ok=True)
             for attempt in range(3):
-                launched = subprocess.run(['xcrun', 'simctl', 'launch', identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE', scene], capture_output=True, text=True, timeout=120)
+                launched = subprocess.run(['xcrun', 'simctl', 'launch', '--stdout=' + str(output / (family + '-' + scene + '.stdout.log')), '--stderr=' + str(output / (family + '-' + scene + '.stderr.log')), identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE', scene], capture_output=True, text=True, timeout=120)
                 print(launched.stdout, launched.stderr, flush=True)
                 if launched.returncode == 0:
                     break
@@ -84,6 +85,11 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
             while not ready.exists() and time.monotonic() < deadline:
                 time.sleep(1)
             if not ready.exists() or ready.read_text() != scene:
+                print('Last bootstrap stage:', stage.read_text() if stage.exists() else 'application did not enter screenshot bootstrap', flush=True)
+                for log in output.glob('*.log'):
+                    print(log.name, log.read_text(errors='replace')[-10000:], flush=True)
+                probe = subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '3m', '--style', 'compact', '--predicate', 'process == "Siskin"'], capture_output=True, text=True, timeout=30)
+                print(probe.stdout[-18000:], probe.stderr[-2000:], flush=True)
                 raise SystemExit('Blabber did not render screenshot scene: ' + scene)
             run(['xcrun', 'simctl', 'io', identifier, 'screenshot', output / (family + '-' + scene + '.png')])
     finally:
