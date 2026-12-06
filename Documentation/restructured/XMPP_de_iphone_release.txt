@@ -8,7 +8,9 @@ identifiers, verbose call event collection and periodic WebRTC statistics reads.
 Call failures use a short message without claiming that diagnostics were sent.
 Normal CallKit handling, call history and remote rejection behavior are preserved.
 Update the main app and both extensions to version 7.5.0. Privacy manifests no
-longer declare call diagnostic/performance collection. Tests exercise attempts to
+longer declare call diagnostic/performance collection. Explicitly declare
+optional profile addresses and location sharing. Add a privacy-policy link
+in the app’s About screen. Tests exercise attempts to
 re-enable reporting and reject reintroduced Sentry resources in the final IPA.
 
 Includes the preceding fixes for switching Contacts to Bookmarks, CallKit audio

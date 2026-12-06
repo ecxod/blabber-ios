@@ -30,11 +30,18 @@ class AboutController: UIViewController {
     @IBOutlet var copyrightTextView: UITextView!;
     
     override func viewDidLoad() {
+        super.viewDidLoad()
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: NSLocalizedString("Privacy policy", comment: "open app privacy policy"), style: .plain, target: self, action: #selector(showPrivacyPolicy))
         logoView.layer.cornerRadius = 8;
         logoView.layer.masksToBounds = true;
         versionLabel.text = String.localizedStringWithFormat(NSLocalizedString("Version: %@", comment: "version of the app"), Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown");        
     }
     
+    @objc private func showPrivacyPolicy() {
+        let section = Bundle.main.preferredLocalizations.first == "de" ? "privacy" : "privacy-en"
+        UIApplication.shared.open(URL(string: "https://xmpp.de/blabber-ios.html#" + section)!)
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
     }

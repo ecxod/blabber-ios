@@ -1591,3 +1591,5 @@
 "Backup contains no OpenPGP keys" = "Backup contains no OpenPGP keys";
 "The call ended before a connection was established." = "The call ended before a connection was established.";
 "Automatic call diagnostics are disabled in this version." = "Automatic call diagnostics are disabled in this version.";
+
+"Privacy policy" = "Privacy policy";

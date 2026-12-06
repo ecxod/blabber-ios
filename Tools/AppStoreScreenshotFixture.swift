@@ -50,6 +50,7 @@ extension AppDelegate {
         }
         DBChatStore.instance.loadChats(for: account, context: client)
         window?.overrideUserInterfaceStyle = .light
+        (window?.rootViewController as? UISplitViewController)?.preferredDisplayMode = .allVisible
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             guard let self = self, let root = self.window?.rootViewController else { return }
             func tabs(_ controller: UIViewController) -> MainTabBarController? {

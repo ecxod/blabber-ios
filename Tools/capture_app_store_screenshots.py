@@ -43,23 +43,24 @@ finally:
 app = temp / 'store-simulator/Build/Products/Debug-iphonesimulator/Siskin.app'
 bundle = 'de.xmpp.siskin'
 run(['codesign', '--verify', '--deep', '--strict', app])
-listing = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))['devices']
-devices = [(runtime, d) for runtime, entries in listing.items() for d in entries
-           if 'iOS' in runtime and d.get('isAvailable')]
-# Standard App Store slots: 6.5-inch iPhone and 13-inch iPad.
-for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max', 'iPhone 11 Pro Max']),
+runtimes = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'runtimes', '--json']))['runtimes']
+available = [r for r in runtimes if r.get('isAvailable') and r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS-')]
+stable = [r for r in available if r['version'].startswith('18.')]
+if not available:
+    raise SystemExit('No installed iOS simulator runtime')
+runtime = max(stable or available, key=lambda r: tuple(map(int, r['version'].split('.'))))['identifier']
+types = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devicetypes', '--json']))['devicetypes']
+# Create disposable devices instead of assuming older models are pre-created.
+for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
                        ('ipad', ['iPad Pro 13-inch (M4)', 'iPad Pro (12.9-inch) (6th generation)'])]:
-    candidates = [(r, d) for r, d in devices if d['name'] in wanted]
-    if not candidates:
-        raise SystemExit('Missing App Store simulator family: ' + family)
-    stable = [pair for pair in candidates if re.search(r'iOS-18-', pair[0])]
-    runtime, device = max(stable or candidates, key=lambda pair: pair[0])
-    identifier = device['udid']
+    kind = next((t for name in wanted for t in types if t['name'] == name), None)
+    if kind is None:
+        raise SystemExit('Missing supported App Store simulator type: ' + family)
+    identifier = subprocess.check_output(['xcrun', 'simctl', 'create', 'Blabber Store ' + family, kind['identifier'], runtime], text=True).strip()
+    device = {'name': kind['name']}
     print('Store screenshots:', family, runtime, device['name'], flush=True)
-    started_here = device['state'] != 'Booted'
     try:
-        if started_here:
-            run(['xcrun', 'simctl', 'boot', identifier])
+        run(['xcrun', 'simctl', 'boot', identifier])
         run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'], timeout=300)
         run(['xcrun', 'simctl', 'status_bar', identifier, 'override', '--time', '9:41', '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3', '--batteryState', 'charged', '--batteryLevel', '100'])
         install_test_app(identifier, app, bundle)
@@ -76,6 +77,6 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max', 'iPhon
                 raise SystemExit('Blabber did not render screenshot scene: ' + scene)
             run(['xcrun', 'simctl', 'io', identifier, 'screenshot', output / (family + '-' + scene + '.png')])
     finally:
-        if started_here:
-            run(['xcrun', 'simctl', 'shutdown', identifier], timeout=45)
+        subprocess.run(['xcrun', 'simctl', 'shutdown', identifier], timeout=45, capture_output=True)
+        run(['xcrun', 'simctl', 'delete', identifier], timeout=45)
 print('Store screenshots captured from actual UIKit views without a live account', flush=True)

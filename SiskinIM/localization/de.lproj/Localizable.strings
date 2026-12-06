@@ -1591,3 +1591,5 @@
 "Backup contains no OpenPGP keys" = "Die Datei enthält keine OpenPGP-Schlüssel.";
 "The call ended before a connection was established." = "Der Anruf wurde beendet, bevor eine Verbindung zustande kam.";
 "Automatic call diagnostics are disabled in this version." = "Die automatische Anrufdiagnose ist in dieser Version deaktiviert.";
+
+"Privacy policy" = "Datenschutz";
