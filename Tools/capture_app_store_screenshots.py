@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import plistlib
 import re
 import subprocess
 import time
@@ -21,7 +22,7 @@ original = source.read_text()
 assert 'prepareStoreScreenshots' not in original
 needle = 'func application(_ application: UIApplication, willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {'
 assert original.count(needle) == 1
-patched = original.replace(needle, needle + '\n#if DEBUG && targetEnvironment(simulator)\n        return prepareStoreScreenshots()\n#else', 1)
+patched = original.replace(needle, needle + '\n#if BLABBER_STORE_SCREENSHOTS && targetEnvironment(simulator)\n        return prepareStoreScreenshots()\n#else', 1)
 # Close the compile-time branch at the end of willFinishLaunching.
 patched = patched.replace('        return true\n    }\n    \n    func showSetup', '        return true\n#endif\n    }\n    \n    func showSetup', 1)
 assert patched != original and '#endif\n    }\n' in patched
@@ -35,6 +36,7 @@ try:
          '-configuration', 'Debug', '-sdk', 'iphonesimulator', '-destination', 'generic/platform=iOS Simulator',
          '-derivedDataPath', temp / 'store-simulator', '-clonedSourcePackagesDirPath', temp / 'siskin-packages',
          '-disableAutomaticPackageResolution', 'ARCHS=' + platform.machine(), 'ONLY_ACTIVE_ARCH=YES',
+         'SWIFT_ACTIVE_COMPILATION_CONDITIONS=BLABBER_STORE_SCREENSHOTS',
          'CODE_SIGN_STYLE=Manual', 'DEVELOPMENT_TEAM=B7N29972VM',
          'CODE_SIGN_IDENTITY=' + os.environ['SIGNING_IDENTITY'], 'build'], timeout=720)
 finally:
@@ -42,6 +44,9 @@ finally:
 
 app = temp / 'store-simulator/Build/Products/Debug-iphonesimulator/Siskin.app'
 bundle = 'de.xmpp.siskin'
+info = plistlib.loads((app / 'Info.plist').read_bytes())
+if b'store-screenshot-ready' not in (app / info['CFBundleExecutable']).read_bytes():
+    raise SystemExit('Screenshot bootstrap was not compiled; check the explicit BLABBER_STORE_SCREENSHOTS flag')
 run(['codesign', '--verify', '--deep', '--strict', app])
 runtimes = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'runtimes', '--json']))['runtimes']
 available = [r for r in runtimes if r.get('isAvailable') and r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS-')]

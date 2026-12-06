@@ -1,6 +1,6 @@
 // CI-only bootstrap, appended to AppDelegate.swift after the signed release was
 // archived. Never registered as a project source or included in the exported IPA.
-#if DEBUG && targetEnvironment(simulator)
+#if BLABBER_STORE_SCREENSHOTS && targetEnvironment(simulator)
 import TigaseSQLite3
 
 extension AppDelegate {
