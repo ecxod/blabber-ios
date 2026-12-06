@@ -35,6 +35,8 @@ sources = [
     'Tests/AttachmentPlaybackSmoke/OpenPGPChecks.swift',
     'Tests/AttachmentPlaybackSmoke/MessageSearchChecks.swift',
     'Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift',
+    'Tests/AttachmentPlaybackSmoke/ICEPeerConnectionChecks.swift',
+    'SiskinIM/voip/ICEServerURI.swift',
     'SiskinIM/openpgp/OpenPGPChatKey.swift',
     'SiskinIM/conversation/MessageBubbleGrouping.swift',
     'Tests/AttachmentPlaybackSmoke/BubbleGroupingChecks.swift',
@@ -79,10 +81,14 @@ if not identity:
     raise SystemExit('Native Keychain smoke test requires the installed Apple signing identity')
 audio = output / 'audio.m4a'
 shutil.copyfile(root / 'Tests/fixtures/chat-media/quiet-loud.m4a', audio)
+rtc = root / 'Frameworks/WebRTC.xcframework'
+rtc_info = plistlib.loads((rtc / 'Info.plist').read_bytes())
+rtc_slice = next(lib for lib in rtc_info['AvailableLibraries'] if lib['SupportedPlatform'] == 'ios' and lib.get('SupportedPlatformVariant') == 'simulator' and arch in lib['SupportedArchitectures'])
+rtc_framework = rtc / rtc_slice['LibraryIdentifier'] / rtc_slice['LibraryPath']
 project = create_project(output, [root / name for name in sources], audio,
                          Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/simulator.a',
                          Path(os.environ['RUNNER_TEMP']) / 'blabber-openpgp-native/headers', info, entitlements,
-                         resources=[root / 'SiskinIM/message-search-index.sql'])
+                         resources=[root / 'SiskinIM/message-search-index.sql'], frameworks=[rtc_framework])
 run(['xcodebuild', '-project', str(project), '-scheme', 'AttachmentPlaybackSmoke', '-configuration', 'Debug',
      '-sdk', 'iphonesimulator', '-destination', 'generic/platform=iOS Simulator',
      '-derivedDataPath', str(output / 'derived'), 'ARCHS=' + arch, 'ONLY_ACTIVE_ARCH=YES',

@@ -62,6 +62,10 @@ jobs:
         run: |
           swiftc -swift-version 5 SiskinIM/voip/CallHistoryStore.swift Tests/CallHistoryTests.swift -o "$RUNNER_TEMP/call-history-tests"
           "$RUNNER_TEMP/call-history-tests"
+      - name: Test STUN and TURN URLs used by WebRTC
+        run: |
+          swiftc -swift-version 5 SiskinIM/voip/ICEServerURI.swift Tests/ICEServerURITests.swift -o "$RUNNER_TEMP/ice-server-tests"
+          "$RUNNER_TEMP/ice-server-tests"
       - name: Parse navigation and call integration sources
         run: |
           swiftc -frontend -parse -swift-version 5 SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift

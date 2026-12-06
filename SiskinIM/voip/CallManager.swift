@@ -832,6 +832,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                         }
                     }
                     self.diagnostics.record(.discoveryComplete, count: services.count)
+                    self.diagnostics.record(.iceServicesRejected, count: services.count - servers.count)
                     self.diagnostics.record(.stunServers, count: servers.filter { $0.urlStrings.contains { $0.hasPrefix("stun:") || $0.hasPrefix("stuns:") } }.count)
                     self.diagnostics.record(.turnServers, count: servers.filter { $0.urlStrings.contains { $0.hasPrefix("turn:") || $0.hasPrefix("turns:") } }.count)
                     if servers.isEmpty { CallDiagnostics.report(.noIceServers, trace: self.diagnostics) }

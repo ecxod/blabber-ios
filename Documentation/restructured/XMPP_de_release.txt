@@ -1,25 +1,22 @@
-Blabber: call history and four-tab navigation, prepared for the next batch build.
+Blabber: fix STUN URLs that prevent WebRTC peer creation.
 
-The bottom bar now has Calls, Chats, Contacts and You (Anrufe, Chats, Kontakte,
-Du in German). Chats remains the initial screen. Move the existing bookmarks
-controller into Contacts' All / Available / Bookmarks selector, preserving its
-room-directory search, join actions and settings. Keep the existing account
-profile sheet behind the shorter You tab.
+Read the reported incoming and outgoing call traces from our GlitchTip project
+47 via the existing verified Lenz SSH access. Both calls reach ICE discovery but
+fail local peer creation before media exchange; the outgoing call does not reach
+the remote Android client. These are handled setup failures, not demonstrated
+process crashes.
 
-Add a local, account-scoped call history with incoming/outgoing audio/video,
-start time, outcome and connected duration. Filter all/missed calls, show a badge
-for unread missed calls, offer callback using the original account, and delete
-individual entries or completed history. Clear account data on account removal.
-Keep declined and other-device-handled calls out of missed-call counts. Duplicate
-pushes and late notifications do not overwrite completed calls. Recover interrupted
-calls after restart without inventing a duration. Preserve unreadable history
-files and report local storage failure rather than silently replacing them.
+The discovery adapter appended ?transport= to STUN URLs. WebRTC rejects these
+URLs and consequently refuses the entire peer configuration. Emit STUN/UDP
+without a query, omit unsupported STUN/TCP, retain TURN transports, and reject
+TURN entries without complete credentials. Count discarded services in bounded
+technical diagnostics without exposing addresses or secrets.
 
-Fix the Contacts audio-call action, which previously requested video as well.
-Call metadata stays on the iPhone and is not included in Sentry traces.
+Add Linux tests for the actual URI generator. Prepare a native regression using
+the same pinned WebRTC SDK: reject the previous malformed URL and accept the
+corrected STUN/mixed TURN configuration. The native test is part of the next
+user-requested batch build; it does not place calls or create media/offers.
 
-Validation: project source paths, Swift syntax and DE/EN translation consistency;
-source-only CI compiles and tests the actual Foundation call-history store on
-Linux (persistence, concurrent writes, duplicates, account boundaries and recovery).
-Full UIKit/Xcode verification is deferred to the next user-requested batch build.
-No Apple build or TestFlight upload is triggered by this source release.
+Previous prepared call history and four-tab navigation remain included.
+This release contains source only. No Apple build or TestFlight upload was run;
+full native verification and an actual iPhone/Android call remain pending.

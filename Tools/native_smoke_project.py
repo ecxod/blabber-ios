@@ -18,7 +18,7 @@ def _pbx(value):
     return json.dumps(str(value))
 
 
-def create_project(output, sources, audio, library, headers, info, entitlements, resources=()):
+def create_project(output, sources, audio, library, headers, info, entitlements, resources=(), frameworks=()):
     output = Path(output)
     objects = {}
     def add(identifier, **fields):
@@ -43,12 +43,22 @@ def create_project(output, sources, audio, library, headers, info, entitlements,
         resource_builds.append(add(str(path) + ':resource-build', isa='PBXBuildFile', fileRef=ref))
     library_ref = add('go-library', isa='PBXFileReference', lastKnownFileType='archive.ar', path=str(Path(library).resolve()), sourceTree='<absolute>')
     library_build = add('go-library:build', isa='PBXBuildFile', fileRef=library_ref)
+    framework_refs, framework_builds, embedded_builds = [], [], []
+    for path in frameworks:
+        path = Path(path).resolve()
+        ref = add(str(path), isa='PBXFileReference', lastKnownFileType='wrapper.framework', path=str(path), sourceTree='<absolute>')
+        framework_refs.append(ref)
+        framework_builds.append(add(str(path) + ':framework-build', isa='PBXBuildFile', fileRef=ref))
+        embedded_builds.append(add(str(path) + ':embed-build', isa='PBXBuildFile', fileRef=ref,
+                                   settings={'ATTRIBUTES': ['CodeSignOnCopy', 'RemoveHeadersOnCopy']}))
     product = add('app', isa='PBXFileReference', explicitFileType='wrapper.application', path='AttachmentPlaybackSmoke.app', sourceTree='BUILT_PRODUCTS_DIR')
     products = add('products', isa='PBXGroup', children=[product], name='Products', sourceTree='<group>')
-    group = add('root-group', isa='PBXGroup', children=source_files + resource_refs + [library_ref, products], sourceTree='<group>')
+    group = add('root-group', isa='PBXGroup', children=source_files + resource_refs + framework_refs + [library_ref, products], sourceTree='<group>')
     source_phase = add('sources', isa='PBXSourcesBuildPhase', buildActionMask=2147483647, files=source_builds, runOnlyForDeploymentPostprocessing=0)
     resource_phase = add('resources', isa='PBXResourcesBuildPhase', buildActionMask=2147483647, files=resource_builds, runOnlyForDeploymentPostprocessing=0)
-    framework_phase = add('frameworks', isa='PBXFrameworksBuildPhase', buildActionMask=2147483647, files=[library_build], runOnlyForDeploymentPostprocessing=0)
+    framework_phase = add('frameworks', isa='PBXFrameworksBuildPhase', buildActionMask=2147483647, files=[library_build] + framework_builds, runOnlyForDeploymentPostprocessing=0)
+    embed_phase = add('embed-frameworks', isa='PBXCopyFilesBuildPhase', buildActionMask=2147483647,
+                      dstPath='', dstSubfolderSpec=10, files=embedded_builds, name='Embed Frameworks', runOnlyForDeploymentPostprocessing=0) if embedded_builds else None
     settings = {
         'PRODUCT_NAME': 'AttachmentPlaybackSmoke', 'PRODUCT_BUNDLE_IDENTIFIER': 'de.xmpp.siskin.attachment-smoke',
         'SWIFT_VERSION': '5.0', 'SWIFT_OPTIMIZATION_LEVEL': '-Onone', 'SDKROOT': 'iphoneos',
@@ -62,10 +72,12 @@ def create_project(output, sources, audio, library, headers, info, entitlements,
         'LD_RUNPATH_SEARCH_PATHS': ['$(inherited)', '@executable_path/Frameworks', '/usr/lib/swift'],
         'OTHER_LDFLAGS': ['$(inherited)', '-framework', 'CoreFoundation', '-framework', 'Security', '-lresolv', '-lsqlite3'],
     }
+    if frameworks:
+        settings['FRAMEWORK_SEARCH_PATHS'] = ['$(inherited)'] + [str(Path(p).resolve().parent) for p in frameworks]
     config = add('debug-config', isa='XCBuildConfiguration', buildSettings=settings, name='Debug')
     config_list = add('configs', isa='XCConfigurationList', buildConfigurations=[config], defaultConfigurationIsVisible=0, defaultConfigurationName='Debug')
     target = add('target', isa='PBXNativeTarget', buildConfigurationList=config_list,
-                 buildPhases=[source_phase, framework_phase, resource_phase], buildRules=[], dependencies=[],
+                 buildPhases=[source_phase, framework_phase, resource_phase] + ([embed_phase] if embed_phase else []), buildRules=[], dependencies=[],
                  name='AttachmentPlaybackSmoke', productName='AttachmentPlaybackSmoke', productReference=product,
                  productType='com.apple.product-type.application')
     project_config = add('project-config', isa='XCBuildConfiguration', buildSettings={}, name='Debug')

@@ -317,3 +317,20 @@ Vorbereitet für nächsten Sammelbuild: Anrufliste und Navigation
   VoIP-Anrufe werden ab Nutzung der nächsten App-Version erfasst. Alte klassische
   Anrufbenachrichtigungen nur beim tatsächlichen Öffnen und als verpasst erkannt
   übernehmen; nicht pauschal jede zugestellte Benachrichtigung als verpasst zählen.
+
+Vorbereitet: WebRTC-Peer-Erzeugung bei Anrufen reparieren
+
+- GlitchTip-Projekt 47 auf Lenz per vorhandenem SSH-Zugang gelesen. Beide vom
+  Nutzer gemeldeten Richtungen scheitern in Build 61 mit peerCreated=0, noch vor
+  Medienaustausch. Ausgehend wird dadurch noch kein Anruf an Android geschickt;
+  eingehend lehnt die App nach dem Annehmen intern ab. Befund/IDs/Zeiten in
+  call-diagnostics.md. Der gezeigte Dialog ist ein behandelter Aufbaufehler,
+  deshalb kein TestFlight-Prozessabsturzbericht.
+- Tatsächlicher Fehler im Serviceadapter: STUN-URIs enthielten ?transport=,
+  obwohl der WebRTC-Parser solche URIs zurückweist. STUN/UDP ohne Query, nicht
+  darstellbares STUN/TCP auslassen, TURN-Transportparameter beibehalten;
+  unvollständige TURN-Zugangsdaten vor Übergabe aussortieren.
+- URI-Generator mit Swift-Tests unter Linux. Test mit echtem eingebundenen
+  WebRTC-SDK im nächsten Simulator-Sammelbuild vorbereitet; der Test erzeugt
+  keine Medien, keine Offers und ruft keinen Teilnehmer an.
+- Benutzerwunsch weiter gültig: kein Apple-Build und kein TestFlight-Upload.

@@ -115,7 +115,8 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try MessageSearchChecks.run()
-                try ChatKeyImportChecks.run()
+                try ICEPeerConnectionChecks.run()
+            try ChatKeyImportChecks.run()
                 try BubbleGroupingChecks.run()
                 try DispatchQueue.main.sync { try SketchChecks.run() }
                 try LegacyOpenPGPChecks.run()

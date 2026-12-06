@@ -10,7 +10,7 @@ final class CallDiagnosticTrace {
         case sessionTerminated, localSDPInvalid, cameraPermission, cameraUnavailable, cameraFailed
         case callkitStart, callkitAnswer, callkitTimeout, audioActivated, audioDeactivated
         case discoveryStarted, discoveryUnavailable, discoveryFailed, discoveryComplete
-        case stunServers, turnServers, peerCreated, microphonePermission
+        case stunServers, turnServers, iceServicesRejected, peerCreated, microphonePermission
         case localOffer, localAnswer, localDescription, remoteDescription
         case signalingState, iceState, gatheringState, localCandidate, remoteCandidate
         case remoteCandidateQueued, remoteAudioTrack, remoteVideoTrack, sessionState

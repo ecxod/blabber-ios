@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		EBB301E78EFAAE80B1A40CAF /* ICEServerURI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B9BA4DEC2DB9FD2A84362F; };
 		942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBD340974B8392FDEC13CFA7; };
 		CE85E0611479065C7FDED268 /* CallsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA31E1C6978DC3A4BE39088; };
 		F3200E43052CD632CDA2A302 /* CallHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223E790005C834504A0F135E; };
@@ -394,6 +395,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		69B9BA4DEC2DB9FD2A84362F /* ICEServerURI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICEServerURI.swift; sourceTree = "<group>"; };
 		BBD340974B8392FDEC13CFA7 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
 		CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallsViewController.swift; sourceTree = "<group>"; };
 		223E790005C834504A0F135E /* CallHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallHistoryStore.swift; sourceTree = "<group>"; };
@@ -949,6 +951,7 @@
 		FE4071E221E2603400F09B58 /* voip */ = {
 			isa = PBXGroup;
 			children = (
+				69B9BA4DEC2DB9FD2A84362F /* ICEServerURI.swift */,
 				CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */,
 				223E790005C834504A0F135E /* CallHistoryStore.swift */,
 				FE4071E321E2605900F09B58 /* VideoCallController.swift */,
@@ -1789,6 +1792,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EBB301E78EFAAE80B1A40CAF /* ICEServerURI.swift in Sources */,
 				942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */,
 				CE85E0611479065C7FDED268 /* CallsViewController.swift in Sources */,
 				F3200E43052CD632CDA2A302 /* CallHistoryStore.swift in Sources */,
