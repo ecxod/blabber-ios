@@ -426,3 +426,21 @@ Freigegeben: Sammelbuild nach den Anruf-/Anruflisten-Korrekturen
   hochladen und über den bestehenden TestFlight-Link freigeben.
 - Native Audio-Konfigurationsprüfung ist Bestandteil dieses Builds. Der echte
   Sperrbildschirm-/Bluetooth-/Kontaktformular-Test folgt auf den Geräten.
+
+Build-Pause: Absturz beim Wechsel Kontakte → Lesezeichen
+
+- Nutzer hat vor Fertigstellung von Build 70 um Warten gebeten und einen sofortigen
+  Absturz beim Antippen von Lesezeichen gemeldet. Diesen Stand nicht hochladen.
+- Apple-Crashbericht ADyx2RsaCh81rwuRzZP0s3w betrifft 7.4.0 (66), Ereignis
+  06.12.2026 14:49:27 MEZ. UIKit meldet Invalid_Number_Of_Sections in
+  RosterProviderGrouped.updateItems, kein Fehler im Lesezeichen-Netzwerkabruf.
+- Beim Verlassen der Kontaktansicht Provider ausdrücklich freigeben, bevor roster
+  nil wird. Schon wartende Main-Queue-Updates nur noch anwenden, wenn genau dieser
+  Provider weiterhin die Datenquelle des Controllers ist, für gruppierte und
+  flache Listen. Nicht auf eine inzwischen leere/ersetzte Tabelle anwenden.
+- Native Regression mit tatsächlichen gruppierten/flachen Provider-Implementierungen
+  und synthetischer Datenquelle vorbereitet: gültige Aktualisierung, danach
+  abgehängte/ersetzte Datenquelle bei noch gehaltenem alten Provider. Keine Konten
+  oder Netzwerkanfragen. Im nächsten Apple-Build ausführen.
+- Quellcodeprüfung ersetzt durch die vorhandene Actions-Concurrency einen noch
+  laufenden alten Release-Build. Neuer Apple-Build erst nach Aufheben der Pause.

@@ -65,15 +65,16 @@ public class RosterProviderFlat: RosterProviderAbstract<RosterProviderFlatItem>,
         let diff = newItems.calculateChanges(from: oldItems);
         
         DispatchQueue.main.sync {
+            guard let controller = self.controller, controller.roster === self else { return }
             self.items = newItems;
             if !initialized {
                 initialized = true;
-                self.controller?.tableView.reloadData();
+                controller.tableView.reloadData();
             } else {
-                self.controller?.tableView.beginUpdates();
-                self.controller?.tableView.deleteRows(at: diff.removed.map({ IndexPath(row: $0, section: 0) }), with: .fade);
-                self.controller?.tableView.insertRows(at: diff.inserted.map({ IndexPath(row: $0, section: 0) }), with: .fade);
-                self.controller?.tableView.endUpdates();
+                controller.tableView.beginUpdates();
+                controller.tableView.deleteRows(at: diff.removed.map({ IndexPath(row: $0, section: 0) }), with: .fade);
+                controller.tableView.insertRows(at: diff.inserted.map({ IndexPath(row: $0, section: 0) }), with: .fade);
+                controller.tableView.endUpdates();
             }
         }
 

@@ -67,17 +67,20 @@ public class RosterProviderGrouped: RosterProviderAbstract<RosterProviderGrouped
         let rowInserts = rowChanges.flatMap({ $0.inserted });
         
         DispatchQueue.main.sync {
+            // Cancellation cannot retract work already queued for the main
+            // thread. Never apply a stale batch to a replaced/hidden roster.
+            guard let controller = self.controller, controller.roster === self else { return }
             self.groups = newGroups;
             if !self.initialized {
                 self.initialized = true;
-                self.controller?.tableView.reloadData();
+                controller.tableView.reloadData();
             } else {
-                self.controller?.tableView.beginUpdates();
-                self.controller?.tableView.deleteSections(removeSections, with: .fade);
-                self.controller?.tableView.deleteRows(at: rowRemovals, with: .fade);
-                self.controller?.tableView.insertSections(newSections, with: .fade);
-                self.controller?.tableView.insertRows(at: rowInserts, with: .fade);
-                self.controller?.tableView.endUpdates();
+                controller.tableView.beginUpdates();
+                controller.tableView.deleteSections(removeSections, with: .fade);
+                controller.tableView.deleteRows(at: rowRemovals, with: .fade);
+                controller.tableView.insertSections(newSections, with: .fade);
+                controller.tableView.insertRows(at: rowInserts, with: .fade);
+                controller.tableView.endUpdates();
             }
         }
     }

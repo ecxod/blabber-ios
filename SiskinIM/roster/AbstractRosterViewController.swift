@@ -68,9 +68,12 @@ class AbstractRosterViewController: UITableViewController, UISearchResultsUpdati
     }
     
     override func viewWillDisappear(_ animated: Bool) {
+        // A queued provider update can retain the provider after roster is
+        // cleared. Detach it before our data source starts returning no rows.
+        roster?.release();
+        roster = nil;
         super.viewWillDisappear(animated);
         NotificationCenter.default.removeObserver(self);
-        roster = nil;
     }
     
     override func numberOfSections(in: UITableView) -> Int {

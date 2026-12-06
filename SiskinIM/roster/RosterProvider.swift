@@ -24,7 +24,7 @@ import Shared
 import Martin
 import Combine
 
-protocol RosterProvider {
+protocol RosterProvider: AnyObject {
     
     func numberOfSections() -> Int;
     

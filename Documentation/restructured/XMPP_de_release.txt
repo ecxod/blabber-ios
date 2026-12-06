@@ -1,16 +1,18 @@
-Blabber: compact call history with contact management.
+Blabber: prevent a contacts-table crash when switching to Bookmarks.
 
-Show a bold caller name and the account in smaller regular type in parentheses.
-Place incoming/outgoing and local yyyy-MM-dd HH:mm on the next line. Keep call
-duration and relevant declined/failed outcomes. Missed calls retain red names and
-icons without repeating a visible missed-call label; VoiceOver still announces it.
+The Build 66 Apple crash report identifies an invalid UITableView section count
+inside a pending grouped-roster update. Leaving Contacts cleared the data source
+while queued work could still retain and update its old provider.
 
-A short tap offers audio call, video call and Add contact/Edit contact. A long
-press directly opens the existing XMPP contact editor, with the original call's
-account and peer prefilled. Saving adds an unknown contact or edits the existing
-one; it does not create duplicates in another account. Contact-name changes
-refresh the list, and a VoiceOver action provides the same editor access.
+Release the roster provider explicitly before clearing the data source. Both
+flat and grouped providers now verify on the main queue that they are still the
+controller's current provider before changing their snapshot or applying a batch.
 
-Source-only release: prepared for the next batch build. No new iPhone binary or
-TestFlight upload. Verify compact layout, large text, light/dark appearance,
-long-press versus tap, and existing/new contact forms in the next device test.
+Prepare a native UIKit regression with the actual production provider classes
+and synthetic dependency fixtures: active data renders, detached/replaced data
+sources reject old grouped/flat batches. Imports and access levels are adapted
+only for the fixture namespace; no accounts or network services are contacted.
+
+Source-only release. The user paused the pending iPhone build to investigate this
+crash; do not upload its obsolete binary or start another Apple build until the
+pause is lifted. Execute the native regression with the next approved batch.

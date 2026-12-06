@@ -30,6 +30,16 @@ sdk = subprocess.check_output(['xcrun', '--sdk', 'iphonesimulator', '--show-sdk-
 arch = platform.machine()
 if arch not in {'x86_64', 'arm64'}:
     raise SystemExit('Unsupported simulator host architecture')
+roster_fixture = output / 'RosterLifecycleChecks.swift'
+providers = []
+for name in ['RosterProviderGrouped.swift', 'RosterProviderFlat.swift']:
+    source = (root / 'SiskinIM/roster' / name).read_text()
+    # Keep the actual update/batch logic. Only imports and access levels differ
+    # inside the isolated fixture namespace, which supplies synthetic accounts.
+    source = re.sub(r'^import .*$', '', source, flags=re.MULTILINE)
+    providers.append(re.sub(r'\bpublic\s+', '', source))
+template = (root / 'Tests/AttachmentPlaybackSmoke/RosterLifecycleChecks.swift').read_text()
+roster_fixture.write_text(template.replace('// INSERT_PRODUCTION_ROSTER_PROVIDERS', '\n'.join(providers)))
 sources = [
     'Tests/AttachmentPlaybackSmoke/main.swift',
     'Tests/AttachmentPlaybackSmoke/OpenPGPChecks.swift',
@@ -37,6 +47,8 @@ sources = [
     'Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift',
     'Tests/AttachmentPlaybackSmoke/ICEPeerConnectionChecks.swift',
     'Tests/AttachmentPlaybackSmoke/CallAudioChecks.swift',
+    str(roster_fixture),
+    'SiskinIM/util/Array+IndexChanges.swift',
     'SiskinIM/util/AudioSession.swift',
     'SiskinIM/voip/ICEServerURI.swift',
     'SiskinIM/openpgp/OpenPGPChatKey.swift',
