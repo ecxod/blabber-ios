@@ -1,3 +1,35 @@
+Blabber iPhone build 61: call diagnostics, PGP key choices and dismissible send errors.
+
+Register outgoing and incoming calls before CallKit callbacks can run, keep a
+stable WebRTC session identifier, and report early ringing/connection failures
+with a visible diagnostic ID. Capture bounded stage events by default during
+TestFlight. Our private /etc/blabber/diagnostics.conf on obsi supports global or
+bare-account-JID verbose/normal/off/default rules; both verbose and verbous are
+accepted. Local diagnostic opt-out always wins. The HTTPS endpoint returns only
+the effective policy, never the operator file or other account identifiers.
+No message bodies, JIDs, SDP, IP candidates, credentials, keys, audio or video
+enter diagnostic events. A production ingestion connectivity test was accepted.
+The real audio/video connection with Android still needs device verification.
+
+PGP conflicts show the exact deleted and imported fingerprints. Explicitly use
+only imported keys or restore deleted published public keys. Per-contact OX and
+classic-PGP selections survive subsequent PEP refreshes. Public undelete does not
+restore private material or claim personal fingerprint verification. Specific
+keys can be chosen in the contact's PGP properties.
+
+Recognize .txt/.asc/.pgp/.key attachments by key content, including UTF-16 and
+leading comments. Ordinary text remains a file; reads stay bounded to 16 MiB.
+Show PGP text-send failures as dismissible notices and preserve text as a draft.
+Older failed outgoing messages and attachments can be deleted locally.
+
+Validation: full Linux backend/GnuPG checks, native Sentry privacy filtering,
+Simulator PGP selection/undelete/import and Keychain tests, attachment playback,
+registration/TLS checks, complete archive/export and SDK/signature/privacy
+preflight. Website PHP matching tests and production no-cache endpoint checks.
+One Apple build; documentation-only note updates do not rebuild the app.
+
+Previous functionality retained:
+
 Blabber: call diagnostics and iOS microphone/camera permissions.
 
 Send a bounded technical call trace to our own GlitchTip instance at

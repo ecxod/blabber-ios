@@ -1,0 +1,45 @@
+name: Refresh published release notes (no app build)
+
+on:
+  push:
+    branches: [master]
+    paths: ['Documentation/restructured/XMPP_de_iphone_release.txt']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: published-release-notes
+  cancel-in-progress: false
+
+jobs:
+  notes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Update notes only when application sources still match the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          tags = subprocess.check_output(['git', 'tag', '--merged', 'HEAD', '--sort=-creatordate'], text=True).splitlines()
+          tag = next((tag for tag in tags if tag.startswith('ios-build-')), None)
+          if tag is None:
+              print('No released iPhone tag found; notes will be used by the next build.')
+              raise SystemExit(0)
+          allowed = {'Documentation/restructured/XMPP_de_iphone_release.txt', '.github/workflows/release-notes.yml'}
+          changed = set(subprocess.check_output(['git', 'diff', '--name-only', tag + '^{}', 'HEAD'], text=True).splitlines())
+          if changed - allowed:
+              print('Application sources differ; keep the existing binary description until the next build.')
+              raise SystemExit(0)
+          notes = Path('Documentation/restructured/XMPP_de_iphone_release.txt')
+          if not notes.read_text().strip():
+              raise SystemExit('Release notes must not be empty')
+          subprocess.run(['gh', 'release', 'edit', tag, '--notes-file', str(notes)], check=True)
+          print('Updated existing release notes:', tag)
+          PY
