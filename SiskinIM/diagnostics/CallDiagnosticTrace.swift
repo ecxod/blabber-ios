@@ -41,9 +41,16 @@ final class CallDiagnosticTrace {
     private var sequence = 0
     private var connected = false
     private var deliberateEnd = false
+    private enum RemoteEnd { case declined, cancelled, handledElsewhere }
+    private var remoteEnd: RemoteEnd?
     private var failure: Failure?
     var hasConnected: Bool { lock.lock(); defer { lock.unlock() }; return connected }
     var userEnded: Bool { lock.lock(); defer { lock.unlock() }; return deliberateEnd }
+    var remotelyDeclined: Bool { lock.lock(); defer { lock.unlock() }; return remoteEnd == .declined }
+    var shouldReportEarlyEnd: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return !connected && !deliberateEnd && remoteEnd == nil
+    }
     var lastFailure: Failure? { lock.lock(); defer { lock.unlock() }; return failure }
     private let started = ProcessInfo.processInfo.systemUptime
     private let lock = NSLock()
@@ -68,6 +75,13 @@ final class CallDiagnosticTrace {
         let index = sequence
         if stage == .connected { connected = true }
         if stage == .userHangup { deliberateEnd = true }
+        // JMI rejection/retraction and another own device handling the call
+        // are normal outcomes. An unexplained termination remains a failure.
+        if !connected && remoteEnd == nil {
+            if code == 0 && stage == .messageReject && !incoming { remoteEnd = .declined }
+            else if code == 0 && stage == .messageRetract && incoming { remoteEnd = .cancelled }
+            else if code == 1 && incoming && (stage == .messageAccept || stage == .messageReject) { remoteEnd = .handledElsewhere }
+        }
         steps.append(step)
         if steps.count > 80 { steps.removeFirst(steps.count - 80) }
         lock.unlock()

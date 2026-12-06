@@ -1535,6 +1535,8 @@
 "Still published, but deleted locally:\n%@\n\nImported keys selected for encryption:\n%@" = "Still published, but deleted locally:\n%@\n\nImported keys selected for encryption:\n%@";
 
 "The call ended before a connection was established. Call diagnostics have been recorded." = "The call ended before a connection was established. Call diagnostics have been recorded.";
+"Call declined" = "Call declined";
+"The contact declined your call." = "The contact declined your call.";
 
 "This contact still publishes deleted keys: %@. Selected keys for encryption: %@." = "This contact still publishes deleted keys: %@. Selected keys for encryption: %@.";
 

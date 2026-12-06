@@ -27,6 +27,8 @@ struct CallHistoryTests {
         store.finish(account: a, peer: peer, sessionID: "missed", locallyEnded: false, answered: false)
         begin("declined", incoming: true)
         store.finish(account: a, peer: peer, sessionID: "declined", locallyEnded: true, answered: false)
+        begin("remote-declined", incoming: false)
+        store.finish(account: a, peer: peer, sessionID: "remote-declined", locallyEnded: false, answered: false, remotelyDeclined: true)
         begin("failed-answer", incoming: true)
         store.finish(account: a, peer: peer, sessionID: "failed-answer", locallyEnded: false, answered: true)
         begin("other-device", incoming: true)
@@ -39,6 +41,9 @@ struct CallHistoryTests {
         let list = store.snapshot(accounts: [a])
         let statuses = Dictionary(uniqueKeysWithValues: list.map { ($0.sessionID, $0.status) })
         precondition(statuses["missed"] == .missed && statuses["declined"] == .declined && statuses["failed-answer"] == .failed)
+        precondition(statuses["remote-declined"] == .declined, "Remote rejection was stored as a failed outgoing call")
+        let persistedDecline = CallHistoryStore(file: file).snapshot(accounts: [a]).first { $0.sessionID == "remote-declined" }
+        precondition(persistedDecline?.status == .declined && persistedDecline?.duration == nil && persistedDecline?.unread == false)
         precondition(statuses["other-device"] == .answeredElsewhere && statuses["cancelled"] == .cancelled && statuses["failed"] == .failed)
         precondition(list.filter { $0.unread }.count == 1, "Declined or answered-elsewhere calls appeared as unread missed calls")
         store.markRead(accounts: [a])

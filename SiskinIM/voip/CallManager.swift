@@ -419,9 +419,10 @@ class CallManager: NSObject, CXProviderDelegate {
         }
     }
 
-    func recordSignal(account: BareJID, sid: String, stage: CallDiagnosticTrace.Stage, fromOwnAccount: Bool) {
+    func recordSignal(account: BareJID, sid: String, stage: CallDiagnosticTrace.Stage, from sender: JID) {
         DispatchQueue.main.async {
-            guard let call = self.activeCalls.first(where: { $0.account == account && $0.sid == sid }) as? Call else { return }
+            let fromOwnAccount = sender.bareJid == account
+            guard let call = self.activeCalls.first(where: { $0.account == account && $0.sid == sid && ($0.jid == sender.bareJid || fromOwnAccount) }) as? Call else { return }
             if fromOwnAccount && call.direction == .incoming && (stage == .messageAccept || stage == .messageReject) { call.handledElsewhere = true }
             call.diagnostics.record(stage, code: fromOwnAccount ? 1 : 0)
         }
@@ -432,7 +433,7 @@ class CallManager: NSObject, CXProviderDelegate {
         // queued session-termination callbacks can request a second CallKit end.
         assert(Thread.isMainThread)
         guard self.activeCallsByUuid[call.uuid] != nil else { return }
-        self.provider.reportCall(with: call.uuid, endedAt: Date(), reason: call.diagnostics.hasConnected ? .remoteEnded : .failed)
+        self.provider.reportCall(with: call.uuid, endedAt: Date(), reason: call.diagnostics.shouldReportEarlyEnd ? .failed : .remoteEnded)
         self.callEnded(call)
     }
     private func callEnded(_ call: CallBase) {
@@ -625,9 +626,9 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     func reset() {
          DispatchQueue.main.async {
              guard self.state != .ended else { return }
-             CallHistoryStore.shared.finish(account: self.account.stringValue, peer: self.jid.stringValue, sessionID: self.sid, locallyEnded: self.diagnostics.userEnded, answered: self.answerRequested, elsewhere: self.handledElsewhere)
+             CallHistoryStore.shared.finish(account: self.account.stringValue, peer: self.jid.stringValue, sessionID: self.sid, locallyEnded: self.diagnostics.userEnded, answered: self.answerRequested, elsewhere: self.handledElsewhere, remotelyDeclined: self.diagnostics.remotelyDeclined)
              self.diagnostics.record(.ended)
-             if !self.diagnostics.hasConnected && !self.diagnostics.userEnded { CallDiagnostics.report(.endedBeforeConnected, trace: self.diagnostics) }
+             if self.diagnostics.shouldReportEarlyEnd { CallDiagnostics.report(.endedBeforeConnected, trace: self.diagnostics) }
              CallDiagnostics.report(.callEnded, trace: self.diagnostics)
              if self.state == .connected { self.reportConnectionSnapshot() }
              self.currentConnection?.close();

@@ -86,7 +86,7 @@ final class CallHistoryStore {
             return true
         }
     }
-    func finish(account: String, peer: String, sessionID: String, locallyEnded: Bool, answered: Bool, elsewhere: Bool = false, at date: Date = Date()) {
+    func finish(account: String, peer: String, sessionID: String, locallyEnded: Bool, answered: Bool, elsewhere: Bool = false, remotelyDeclined: Bool = false, at date: Date = Date()) {
         mutate {
             guard let i = self.index(account, peer, sessionID), self.entries[i].status == .ongoing else { return false }
             let item = self.entries[i]
@@ -94,6 +94,7 @@ final class CallHistoryStore {
             if item.connectedAt != nil { status = .completed }
             else if elsewhere { status = .answeredElsewhere }
             else if locallyEnded { status = item.direction == .incoming ? .declined : .cancelled }
+            else if remotelyDeclined && item.direction == .outgoing { status = .declined }
             else if item.direction == .incoming && !answered { status = .missed }
             else { status = .failed }
             self.entries[i].status = status

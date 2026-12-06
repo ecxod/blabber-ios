@@ -76,12 +76,15 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     
     func callDidEnd(_ sender: Call) {
         self.call = nil;
-        let failed = !sender.diagnostics.hasConnected && !sender.diagnostics.userEnded
+        let failed = sender.diagnostics.shouldReportEarlyEnd
+        let declined = sender.diagnostics.remotelyDeclined && !sender.diagnostics.hasConnected && !sender.diagnostics.userEnded
         let host = presentingViewController
         self.dismiss(animated: true) {
-            guard failed, let host = host else { return }
-            let text = NSLocalizedString("The call ended before a connection was established. Call diagnostics have been recorded.", comment: "early call failure") + "\n\n" + sender.diagnostics.id
-            let alert = UIAlertController(title: NSLocalizedString("Call failed", comment: ""), message: text, preferredStyle: .alert)
+            guard failed || declined, let host = host else { return }
+            let text = declined
+                ? NSLocalizedString("The contact declined your call.", comment: "normal remote rejection")
+                : NSLocalizedString("The call ended before a connection was established. Call diagnostics have been recorded.", comment: "early call failure") + "\n\n" + sender.diagnostics.id
+            let alert = UIAlertController(title: NSLocalizedString(declined ? "Call declined" : "Call failed", comment: "call result"), message: text, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
             host.present(alert, animated: true)
         }

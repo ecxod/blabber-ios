@@ -51,8 +51,8 @@ Fehlerstichwörter sowie ICE-Kandidaten- und Audiozähler. Weder Konto-/Kontakt-
 noch Nachrichten, Schlüssel, SDP, IP-Adressen, Passwörter, Audio oder Video
 stehen in Ereignissen. Automatische Bildschirm-, Netzwerk-, Breadcrumb- und
 Crash-Speicheraufzeichnungen bleiben ausgeschaltet. Apple-Crashberichte gibt es
-weiterhin über TestFlight. Ein frühes Verbindungsende zeigt am iPhone eine
-Meldung mit Diagnose-ID; die tatsächliche Zustellung benötigt Netzverbindung.
+weiterhin über TestFlight. Ein unerklärtes frühes Verbindungsende zeigt am iPhone
+eine Meldung mit Diagnose-ID; die tatsächliche Zustellung benötigt Netzverbindung.
 
 ## Befund am 6. Dezember 2026: Aufbauabbruch in Build 61
 
@@ -147,3 +147,25 @@ Noch ausstehende Geräteprüfung nach dem nächsten Sammelbuild:
 
 Apple-Builds bleiben bis zur Freigabe des Sammelbuilds ausgesetzt.
 https://developer.apple.com/documentation/pushkit/responding-to-voip-notifications-from-pushkit
+
+## Ergebnis Build 66 und normale Ablehnung
+
+Die zuvor vorbereiteten Korrekturen sind in Build 66 enthalten, erfolgreich mit
+dem tatsächlichen WebRTC-SDK geprüft und am 6. Dezember zu TestFlight hochgeladen.
+Der Nutzer bestätigt funktionierende Anrufe in beide Richtungen. Hintergrund- und
+Sperrbildschirmtests sind damit noch nicht abschließend bestätigt.
+
+Bei Diagnose-ID `746BF308-41A6-4D48-A8A6-8CF454C6AC75` zeigt die lesende Prüfung
+in Projekt 47 um 14:57:20 MEZ: `peerCreated=1`, danach `messageInitiation`,
+`messageReject` mit Code 0 nach 8873 ms und reguläres Sitzungsende. Android hat
+abgelehnt. Der alte Ended-before-connected-Dialog klassifizierte dies falsch.
+
+Nachfolgende Quellcodekorrektur: Eine Ablehnung durch die Gegenstelle wird als
+„Anruf abgelehnt“ angezeigt, lokal als abgelehnt gespeichert und weder CallKit
+noch GlitchTip als Aufbaufehler gemeldet. Die normalen Diagnosephasen und die
+informative Zusammenfassung bleiben erhalten. Zurückziehen eines eingehenden
+Anrufs und Annahme/Ablehnung auf einem anderen eigenen Gerät lösen ebenfalls
+keinen falschen Aufbaufehler aus. Unbekannte Abbrüche behalten Fehlermeldung und
+Diagnose-ID. Signale zur Klassifizierung müssen Konto, Sitzungs-ID und Gegenstelle
+oder eigenes Konto treffen. Die Korrektur ist für den nächsten App-Build vorgesehen;
+der bereits veröffentlichte Build 66 wird dadurch nicht nachträglich verändert.

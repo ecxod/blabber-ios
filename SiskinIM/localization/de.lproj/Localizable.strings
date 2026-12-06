@@ -1535,6 +1535,8 @@
 "Still published, but deleted locally:\n%@\n\nImported keys selected for encryption:\n%@" = "Weiterhin veröffentlicht, aber lokal gelöscht:\n%@\n\nImportierte Schlüssel für die Verschlüsselung:\n%@";
 
 "The call ended before a connection was established. Call diagnostics have been recorded." = "Der Anruf wurde beendet, bevor eine Verbindung zustande kam. Die Anrufdiagnose wurde aufgezeichnet.";
+"Call declined" = "Anruf abgelehnt";
+"The contact declined your call." = "Dein Gesprächspartner hat den Anruf abgelehnt.";
 
 "This contact still publishes deleted keys: %@. Selected keys for encryption: %@." = "Dieser Kontakt veröffentlicht weiterhin gelöschte Schlüssel: %@. Für die Verschlüsselung ausgewählte Schlüssel: %@.";
 

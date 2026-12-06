@@ -370,3 +370,16 @@ Freigegeben am 6. Dezember 2026: nächster Sammelbuild
   derzeit eine sichtbare JMI-Ressource und fällt sonst auf eine volle JID zurück.
   Ein iOS-Build allein ändert diese Android-Entscheidung nicht. Android-Quellcode
   bei Commit 2365679 lesend geprüft; kein Android-Build oder Testanruf gestartet.
+
+Nach Build 66: reguläre Anrufablehnung
+
+- Build 66 grün und in TestFlight. Nutzer bestätigt Anrufe iOS/Android in beide
+  Richtungen. Ein Ablehnen auf Android zeigte am iPhone fälschlich Aufbaufehler.
+- Diagnose 746BF308-41A6-4D48-A8A6-8CF454C6AC75 enthält reguläres messageReject
+  der Gegenstelle. Diese Ausgänge als „Anruf abgelehnt“ und in der lokalen Liste
+  als abgelehnt behandeln, ohne Fehlerbericht/Diagnose-ID im Ablehnungsdialog.
+- Auch eingehendes Zurückziehen und auf einem eigenen anderen Gerät behandelte
+  Anrufe sind normale Ausgänge. Unerklärte Aufbauabbrüche weiter sichtbar machen.
+- Regression prüft die tatsächliche Trace-Zustandslogik und Speicherung unter
+  Linux. Quellcode-Release ohne erneuten Apple-Build; im nächsten Sammelbuild
+  Ablehnen in beiden Richtungen und eingehenden Abbruch vor Annahme prüfen.
