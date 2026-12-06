@@ -54,6 +54,31 @@ enum MessageReactionChecks {
         precondition(MessageReaction.target(message: group, room: roomID) == nil)
         group.addChild(Element(name: "stanza-id", attributes: ["xmlns": "urn:xmpp:sid:0", "by": roomID.stringValue, "id": "room-stable"]))
         precondition(MessageReaction.target(message: group, room: roomID) == "room-stable", "Only the room's own stanza ID identifies a MUC message")
+        let room = Room(context: client, jid: roomID, nickname: "Me", password: nil, dispatcher: QueueDispatcher(label: "reaction-muc"))
+        try Database.main.writer { database in
+            try database.update("INSERT INTO chat_history VALUES(3, ?, ?, 'occupant-origin', 'room-stable', NULL)", params: [account, roomID])
+        }
+        let roomItem = ConversationEntry(id: 3, conversation: room)
+        precondition(store.target(for: roomItem)?.id == "room-stable")
+        func roomEvent(_ id: String, nickname: String, occupant: String?, emojis: [String]) -> Message {
+            let message = Message(); message.type = .groupchat; message.id = id
+            message.from = roomID.with(resource: nickname); message.to = JID(account)
+            message.addChild(MessageReaction.element(.init(target: "room-stable", emojis: emojis)))
+            if let occupant = occupant { message.addChild(Element(name: "occupant-id", attributes: ["xmlns": "urn:xmpp:occupant-id:0", "id": occupant])) }
+            return message
+        }
+        _ = store.consume(message: roomEvent("room-first", nickname: "Alice", occupant: "stable-alice", emojis: ["👍"]), conversation: room, timestamp: Date(timeIntervalSince1970: 100), archived: true)
+        _ = store.consume(message: roomEvent("room-new-name", nickname: "Alice renamed", occupant: "stable-alice", emojis: ["❤️"]), conversation: room, timestamp: Date(timeIntervalSince1970: 200), archived: true)
+        precondition(store.reactors(for: roomItem).count == 1 && store.reactors(for: roomItem).first?.emojis == ["❤️"], "A nickname change must update the same stable MUC sender")
+        _ = store.consume(message: roomEvent("anonymous-old", nickname: "Alice renamed", occupant: nil, emojis: ["😂"]), conversation: room, timestamp: Date(timeIntervalSince1970: 300), archived: true)
+        precondition(store.reactors(for: roomItem).count == 1, "A current nickname cannot authenticate an old anonymous reaction")
+        let forgedRoom = roomEvent("forged-room", nickname: "Alice", occupant: "stable-alice", emojis: ["😂"])
+        forgedRoom.from = JID("attacker@example.test")
+        _ = store.consume(message: forgedRoom, conversation: room, timestamp: Date(timeIntervalSince1970: 400), archived: true)
+        precondition(store.reactors(for: roomItem).first?.emojis == ["❤️"])
+        try Database.main.writer { database in try database.delete("DELETE FROM chat_history WHERE id = 3") }
+        let remaining: Int = try Database.main.reader { database in try database.select("SELECT count(*) FROM message_reactions WHERE jid = ?", params: [roomID]).mapFirst { $0.int(at: 0) } ?? -1 }
+        precondition(remaining == 0, "Deleting the original message removes its reactions")
         store.removeHistory(account: account, jid: peer)
         precondition(store.reactors(for: item).isEmpty)
         print("XEP-0444 checks passed: emoji sequences, wire IDs, correction aliases, sender/conversation boundaries, replacement/removal, carbon replay, delayed history, encryption boundary and rejected-event rollback")

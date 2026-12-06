@@ -1470,3 +1470,5 @@
 "OMEMO blind trust" = "OMEMO: Blinder Vertrauensmodus";
 "Automatically accept discovered device keys. Turn off to confirm new keys manually." = "Ermittelte Geräteschlüssel automatisch akzeptieren. Ausschalten, um neue Schlüssel manuell zu bestätigen.";
 "You" = "Du";
+
+"OMEMO could not encrypt for every selected device. The message has not been sent." = "OMEMO konnte nicht für alle ausgewählten Geräte verschlüsseln. Die Nachricht wurde nicht gesendet.";

@@ -283,7 +283,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             OMEMOMessageEncryption.encode(message: message, context: omemoModule.context!, recipients: members.map({ $0.bareJid }), completionHandler: { result in
                 switch result {
                 case .failure(let error):
-                    break;
+                    self.omemoFailure(error, message: message, data: text, attachment: nil, original: nil);
                 case .successMessage(let message, let fingerprint):
                     super.send(message: message, completionHandler: nil);
                     if #available(iOS 15.0, *) {
@@ -378,7 +378,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             OMEMOMessageEncryption.encode(message: message, context: omemoModule.context!, recipients: members.map({ $0.bareJid }), completionHandler: { result in
                 switch result {
                 case .failure(let error):
-                    break;
+                    self.omemoFailure(error, message: message, data: uploadedUrl, attachment: appendix, original: originalUrl);
                 case .successMessage(let message, let fingerprint):
                     super.send(message: message, completionHandler: nil);
                     if #available(iOS 15.0, *) {
@@ -416,6 +416,16 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         }
     }
     
+    private func omemoFailure(_ error: Error, message: Message, data: String, attachment: ChatAttachmentAppendix?, original: URL?) {
+        let explanation = NSLocalizedString("OMEMO could not encrypt for every selected device. The message has not been sent.", comment: "OMEMO send failure")
+        // Retain failed group messages and attachments, rather than silently
+        // dropping the user's text when a device bundle is unavailable.
+        DBChatHistoryStore.instance.appendItem(for: self, state: .outgoing_error(.displayed, errorMessage: explanation), sender: .occupant(nickname: self.nickname, jid: nil), type: attachment == nil ? .message : .attachment, timestamp: Date(), stanzaId: message.id, serverMsgId: nil, remoteMsgId: nil, data: data, appendix: attachment, options: .init(recipient: .none, encryption: .none, isMarkable: false), linkPreviewAction: .none, completionHandler: { id in
+            if let original = original { _ = DownloadStore.instance.store(original, filename: attachment?.filename ?? original.lastPathComponent, with: "\(id)") }
+        })
+        openPGPFailure(OpenPGPCrypto.Failure(explanation), title: "OMEMO")
+    }
+
     private func sendOpenPGP(message: Message, text: String, correction: String?, attachment: ChatAttachmentAppendix?, original: URL?, completion: (() -> Void)?) {
         guard features.contains(.openpgp), let client = context as? XMPPClient, client.isConnected, state == .joined else {
             openPGPFailure(OpenPGPCrypto.Failure("OpenPGP requires a private, non-anonymous room and a complete member list."));

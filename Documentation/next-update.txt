@@ -185,3 +185,7 @@ Folgeupdate nach Build 53: XEP-0444 und OMEMO-Geräte/Vertrauen
   eigene Sitzungen reichen nicht mehr. Die fertige Schlüsselhülle wird
   auf vollständige Geräteabdeckung geprüft; fehlgeschlagene Geräte-
   Verschlüsselungen werden nicht als erfolgreicher Versand gemeldet.
+
+- Scheitert OMEMO in einer Gruppe, bleiben Text bzw. Anhang als fehlgeschlagene
+  ausgehende Nachricht im Verlauf erhalten; eine Meldung erklärt, dass nichts
+  gesendet wurde. Bisher wurden solche Fehler still verworfen.

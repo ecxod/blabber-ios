@@ -1470,3 +1470,5 @@
 "OMEMO blind trust" = "OMEMO blind trust";
 "Automatically accept discovered device keys. Turn off to confirm new keys manually." = "Automatically accept discovered device keys. Turn off to confirm new keys manually.";
 "You" = "You";
+
+"OMEMO could not encrypt for every selected device. The message has not been sent." = "OMEMO could not encrypt for every selected device. The message has not been sent.";
