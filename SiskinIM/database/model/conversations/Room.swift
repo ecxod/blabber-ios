@@ -467,9 +467,9 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         };
         fetch(0, []);
     }
-    private func openPGPFailure(_ error: Error) {
+    private func openPGPFailure(_ error: Error, title: String = "OpenPGP (OX)") {
         DispatchQueue.main.async {
-            let alert = UIAlertController(title: "OpenPGP (OX)", message: NSLocalizedString(error.localizedDescription, comment: ""), preferredStyle: .alert);
+            let alert = UIAlertController(title: title, message: NSLocalizedString(error.localizedDescription, comment: ""), preferredStyle: .alert);
             alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default));
             let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive };
             var presenter = scene?.windows.first(where: { $0.isKeyWindow })?.rootViewController;
@@ -478,18 +478,27 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         };
     }
 
-    public func sendPrivateMessage(to occupant: MucOccupant, text: String, allowUnencrypted: Bool = false) {
+    public func sendPrivateMessage(to occupant: MucOccupant, text: String) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         guard state == .joined, self.occupant(nickname: occupant.nickname) === occupant else {
-            openPGPFailure(OpenPGPCrypto.Failure("The participant is no longer available in this room.")); return;
+            openPGPFailure(OpenPGPCrypto.Failure("The participant is no longer available in this room."), title: NSLocalizedString("Private message", comment: "action label")); return;
         }
-        guard allowUnencrypted || (options.encryption ?? Settings.messageEncryption) != .openpgp else {
-            openPGPFailure(OpenPGPCrypto.Failure("Open a direct chat with this person's real JID to send an OpenPGP private message.")); return;
-        };
+        // MUC PMs always use plaintext to room/nick, independently of the
+        // normal conversation's encryption setting. No real-JID/key lookup.
         let message = self.createPrivateMessage(text, recipientNickname: occupant.nickname);
         let options = ConversationEntry.Options(recipient: .occupant(nickname: occupant.nickname), encryption: .none, isMarkable: false)
-        DBChatHistoryStore.instance.appendItem(for: self, state: .outgoing(.sent), sender: .occupant(nickname: self.options.nickname, jid: nil), type: .message, timestamp: Date(), stanzaId: message.id, serverMsgId: nil, remoteMsgId: nil, data: text, appendix: nil, options: options, linkPreviewAction: .auto, completionHandler: nil);
-        self.send(message: message, completionHandler: nil);
+        let timestamp = Date()
+        self.send(message: message) { [weak self] result in
+            guard let self = self else { return }
+            let state: ConversationEntryState
+            switch result {
+            case .success: state = .outgoing(.sent)
+            case .failure(let error):
+                state = .outgoing_error(.displayed, errorMessage: error.localizedDescription)
+                self.openPGPFailure(error, title: NSLocalizedString("Private message", comment: "action label"))
+            }
+            DBChatHistoryStore.instance.appendItem(for: self, state: state, sender: .occupant(nickname: self.options.nickname, jid: nil), type: .message, timestamp: timestamp, stanzaId: message.id, serverMsgId: nil, remoteMsgId: nil, data: text, appendix: nil, options: options, linkPreviewAction: .none, completionHandler: nil)
+        }
     }
     
     public func moderate(entry: ConversationEntry, completionHandler: @escaping (Result<Void,XMPPError>)->Void) {

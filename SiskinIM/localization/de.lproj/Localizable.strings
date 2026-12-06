@@ -1447,6 +1447,5 @@
 
 "This MUC private message is relayed through the room without end-to-end encryption." = "Diese MUC-Privatnachricht wird über den Raumserver ohne Ende-zu-Ende-Verschlüsselung weitergeleitet.";
 
-"Send without E2E encryption" = "Ohne E2E-Verschlüsselung senden";
 
 "The participant is no longer available in this room." = "Der Teilnehmer ist in diesem Raum nicht mehr verfügbar.";

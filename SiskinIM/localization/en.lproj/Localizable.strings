@@ -1447,6 +1447,5 @@
 
 "This MUC private message is relayed through the room without end-to-end encryption." = "This MUC private message is relayed through the room without end-to-end encryption.";
 
-"Send without E2E encryption" = "Send without E2E encryption";
 
 "The participant is no longer available in this room." = "The participant is no longer available in this room.";

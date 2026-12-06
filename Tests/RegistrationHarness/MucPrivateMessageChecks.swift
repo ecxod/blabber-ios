@@ -31,6 +31,8 @@ enum MucPrivateMessageChecks {
         precondition(outgoing.type == .chat && outgoing.to == room.with(resource: "Other nick"), "PM must target a full occupant address, never the room")
         precondition(outgoing.findChild(name: "x", xmlns: MucPrivateMessageRouting.userNamespace) != nil)
         precondition(outgoing.body == "Synthetic reply")
+        precondition(outgoing.findChild(name: "openpgp", xmlns: "urn:xmpp:openpgp:0") == nil)
+        precondition(outgoing.findChild(name: "encrypted", xmlns: "eu.siacs.conversations.axolotl") == nil)
         let caps = CapabilitiesModule(additionalFeatures: [.init(rawValue: MucPrivateMessageRouting.feature)])
         precondition(caps.features.contains("http://jabber.org/protocol/muc"))
         print("MUC PM checks passed: real Martin wire format, full occupant addressing, legacy marker handling, account/type boundaries and capability declaration; no network messages sent")

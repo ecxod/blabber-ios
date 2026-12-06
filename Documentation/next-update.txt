@@ -84,24 +84,23 @@ werden nicht automatisch übertragen: alte Nachrichten benötigen passende
 Schlüssel und vorhandenes Archiv. OMEMO verwendet Geräteschlüssel. Ein
 praktischer Mehrgeräte-Test ist mit dieser Änderung noch nicht erfolgt.
 
-10. MUC PM: Nutzer meldet Empfänger unterstütze MUC-PM nicht, in mehreren
-    fremden Räumen; genauer Fehlertext und Beispielraum noch angefragt.
-    Unabhängig davon Empfangsfehler gefunden: Martin MessageModule nimmt
+10. MUC PM: Ursache vom Nutzer bestätigt: PGP-Voreinstellung löste die
+    Abfrage nach der unbekannten echten JID aus. Klare Vorgabe: MUC-PMs
+    IMMER ohne E2E-Verschlüsselung senden, unabhängig von Raum-/Chat-
+    Voreinstellungen. PGP-Sperre im PM-Pfad entfernt; nur an room/nick
+    mit type=chat und x/muc#user senden, ohne Schlüssel-/Real-JID-Abfrage.
+    Normale Chats und Gruppen behalten ihre Verschlüsselungseinstellung.
+    Leere Nachrichten oder inzwischen ausgetretene/ersetzte Teilnehmer
+    werden abgewiesen. Der bestehende Eingabedialog erklärt fehlende E2E;
+    keine zusätzliche Bestätigung oder Verschlüsselungsauswahl.
+    Zusätzlich Empfangsfehler gefunden: Martin MessageModule nimmt
     type=chat an, kann aber wegen der bestehenden Room-Konversation kein
     Chat-Objekt für deren bare JID anlegen; MucModule nimmt type=chat nicht
     an. Neuer MessageModule-Adapter routet PMs von bekannten room/nick
-    direkt in die Raumhistorie, ergänzt bei älteren Servern fehlendes x,
+    direkt in die Raumhistorie und ergänzt fehlendes x älterer Server,
     ohne direkte Buddy-Chats umzuleiten. MUC-Capability wird angekündigt.
-    Der Versanddialog benennt fehlende E2E-Verschlüsselung ausdrücklich.
-    Nutzer präzisiert: Dialog verlangt eine echte JID. Das passt zur
-    bisherigen OpenPGP-Sperre. Der neue ausdrücklich beschriftete Knopf
-    Ohne E2E-Verschlüsselung senden erlaubt MUC-PM per room/nick auch bei
-    PGP-Voreinstellung, ohne die Raum-/Chat-Verschlüsselung umzustellen.
-    Leere Nachrichten oder inzwischen ausgetretene/ersetzte Teilnehmer
-    werden abgewiesen. Keine unbemerkte Herabstufung. Tests
-    prüfen tatsächliche Martin-PM-Erzeugung und Empfangsgrenzen ohne
-    Netzwerkversand. Behebung des gemeldeten Fremdserverfehlers noch nicht
-    bewiesen; keine Tests an echten Raumteilnehmern senden.
+    Tests prüfen tatsächliche Martin-PM-Erzeugung und Empfangsgrenzen
+    ohne Netzwerkversand. Keine Tests an echten Raumteilnehmern gesendet.
 
 Offener Serverpunkt: eigener täglicher Raum-Crawler als Prosody-Modul.
 
