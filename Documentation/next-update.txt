@@ -102,6 +102,13 @@ praktischer Mehrgeräte-Test ist mit dieser Änderung noch nicht erfolgt.
     Tests prüfen tatsächliche Martin-PM-Erzeugung und Empfangsgrenzen
     ohne Netzwerkversand. Keine Tests an echten Raumteilnehmern gesendet.
 
+11. Eigene Kontoeinstellungen -> Allgemein -> App-Sprache: zeigt die
+    aktuelle Oberflächensprache und öffnet über Apples öffentliche
+    openSettingsURLString-API Blabbers iOS-Einstellungen. Dort Sprache
+    auswählen. iOS verwaltet Umstellung und Neustart; keine Bundle-
+    Manipulation oder privaten Settings-URLs. Gilt appweit für alle
+    Konten auf diesem iPhone, nicht für Telefon- oder Chat-Tastatursprache.
+
 Offener Serverpunkt: eigener täglicher Raum-Crawler als Prosody-Modul.
 
 XEP-0030 disco#items kann öffentlich sichtbare Räume eines bekannten

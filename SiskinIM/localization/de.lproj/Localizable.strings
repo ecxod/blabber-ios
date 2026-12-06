@@ -1449,3 +1449,7 @@
 
 
 "The participant is no longer available in this room." = "Der Teilnehmer ist in diesem Raum nicht mehr verfügbar.";
+
+"App language" = "App-Sprache";
+
+"App language opens Blabber's iOS settings. Choose Language there. This applies to every account in Blabber on this iPhone, independently of the phone's language and the keyboard language in each chat." = "App-Sprache öffnet die iOS-Einstellungen für Blabber. Wähle dort „Sprache“. Die Auswahl gilt für alle Konten in Blabber auf diesem iPhone, unabhängig von der Sprache des Telefons und der Tastatursprache in jedem Chat.";

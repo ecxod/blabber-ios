@@ -34,6 +34,7 @@ class AccountSettingsViewController: UITableViewController {
     
     @IBOutlet var enabledSwitch: UISwitch!
     @IBOutlet var nicknameLabel: UILabel!;
+    @IBOutlet private var languageCell: UITableViewCell!
     @IBOutlet var pushNotificationsForAwaySwitch: UISwitch!
     
     @IBOutlet var archivingEnabledSwitch: UISwitch!;
@@ -51,6 +52,10 @@ class AccountSettingsViewController: UITableViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
         navigationItem.title = account.stringValue;
+        languageCell.textLabel?.text = NSLocalizedString("App language", comment: "app language settings")
+        let language = Bundle.main.preferredLocalizations.first(where: { $0 != "Base" }) ?? "en"
+        languageCell.detailTextLabel?.text = Locale.current.localizedString(forLanguageCode: language) ?? language
+        languageCell.accessibilityIdentifier = "accountAppLanguage"
         
         AccountManager.accountEventsPublisher.receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] event in
             switch event {
@@ -128,6 +133,10 @@ class AccountSettingsViewController: UITableViewController {
     
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: false);
+        if indexPath.section == 1 && indexPath.row == 4 {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            return
+        }
         if indexPath.section == 1 && indexPath.row == 3 {
             let controller = UIAlertController(title: NSLocalizedString("Nickname", comment: "alert title"), message: NSLocalizedString("Enter default nickname to use in chats", comment: "alert body"), preferredStyle: .alert);
             controller.addTextField(configurationHandler: { textField in
@@ -153,6 +162,13 @@ class AccountSettingsViewController: UITableViewController {
             return nil;
         }
         return super.tableView(tableView, titleForHeaderInSection: section);
+    }
+
+    override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        if section == 1 {
+            return NSLocalizedString("App language opens Blabber's iOS settings. Choose Language there. This applies to every account in Blabber on this iPhone, independently of the phone's language and the keyboard language in each chat.", comment: "native per-app language settings")
+        }
+        return super.tableView(tableView, titleForFooterInSection: section)
     }
     
     override func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
