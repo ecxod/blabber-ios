@@ -93,6 +93,12 @@ class CallManager: NSObject, CXProviderDelegate {
         RTCAudioSession.sharedInstance().useManualAudio = true
         RTCAudioSession.sharedInstance().isAudioEnabled = false
         #endif
+
+        NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                for call in self?.activeCalls.compactMap({ $0 as? Call }) ?? [] { call.presentCallIfActive() }
+            }.store(in: &cancellables)
         
         pushRegistry.delegate = self;
         pushRegistry.desiredPushTypes = [.voIP];
@@ -280,6 +286,7 @@ class CallManager: NSObject, CXProviderDelegate {
                 call.accept(offerMedia: call.media, completionHandler: { result in
                     switch result {
                     case .success(_):
+                        (call as? Call)?.diagnostics.record(.callkitAnswerFulfilled)
                         action.fulfill();
                     case .failure(let error):
                         if let call = call as? Call {
@@ -507,6 +514,13 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     weak var delegate: CallDelegate? {
         didSet {
             delegate?.callDidStart(self);
+            // Media may already be established by a locked-screen answer.
+            if let track = localVideoTrack { delegate?.call(self, didReceiveLocalVideoTrack: track) }
+            for receiver in currentConnection?.receivers ?? [] {
+                if let track = receiver.track as? RTCVideoTrack {
+                    delegate?.call(self, didReceiveRemoteVideoTrack: track, forStream: "RTCmS", fromReceiver: receiver.receiverId)
+                }
+            }
         }
     }
     fileprivate(set) var session: JingleManager.Session? {
@@ -578,23 +592,44 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
     }
     
     func start(completionHandler: @escaping (Result<Void,Error>)->Void) {
-        DispatchQueue.main.async {
-            CallManager.showCallController(completionHandler: { controller in
-                guard self.state != .ended else { controller.dismiss(animated: false); return }
-                self.delegate = controller;
-            });
-        }
+        do { try prepareAudioSession() }
+        catch { completionHandler(.failure(error)); return }
+        presentCallIfActive()
         initiateOutgoingCall(completionHandler: completionHandler);
     }
     
     func accept(offerMedia: [Media], completionHandler: @escaping (Result<Void, Error>) -> Void) {
+        // Discovery/WebRTC setup is asynchronous. Configure before returning
+        // success to CallKit, which then activates audio even while locked.
+        do { try prepareAudioSession() }
+        catch { completionHandler(.failure(error)); return }
+        self.accept(offerMedia: offerMedia);
+        presentCallIfActive()
+        completionHandler(.success(Void()));
+    }
+
+    func presentCallIfActive() {
         DispatchQueue.main.async {
+            guard self.state != .ended, self.delegate == nil,
+                  self.direction == .outgoing || self.answerRequested,
+                  UIApplication.shared.applicationState == .active,
+                  UIApplication.shared.isProtectedDataAvailable else { return }
             CallManager.showCallController(completionHandler: { controller in
                 self.delegate = controller;
             });
         }
-        self.accept(offerMedia: media);
-        completionHandler(.success(Void()));
+    }
+
+    private func prepareAudioSession() throws {
+        do {
+            try AudioSesion.configureCall(video: media.contains(.video))
+            audioSession = AudioSesion(preferSpeaker: media.contains(.video))
+            diagnostics.record(.audioConfigured, code: UIApplication.shared.applicationState.rawValue)
+        } catch {
+            diagnostics.recordError(.audioConfigured, error: error)
+            CallDiagnostics.report(.audioConfiguration, trace: diagnostics)
+            throw error
+        }
     }
     
     func end() {
@@ -646,6 +681,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
              self.localVideoTrack = nil;
              self.localAudioTrack = nil;
              self.localVideoSource = nil;
+             self.audioSession = nil
              self.delegate?.callDidEnd(self);
              _ = self.session?.terminate();
              self.session = nil;
@@ -858,7 +894,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
 //    var repeatingVideoTimer: Timer?;
     #endif
     
-    var audioSession: AudioSesion?;
+    private(set) var audioSession: AudioSesion?;
     
     private func initiateWebRTC(iceServers: [RTCIceServer], offerMedia media: [Media], completionHandler: @escaping (Result<Void,Error>)->Void) {
         self.currentConnection = VideoCallController.initiatePeerConnection(iceServers: iceServers, withDelegate: self);
@@ -866,20 +902,6 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
         diagnostics.record(.microphonePermission, code: AVCaptureDevice.authorizationStatus(for: .audio).rawValue)
         if self.currentConnection != nil {
             if media.contains(.audio) {
-                let avsession = AVAudioSession.sharedInstance()
-                do {
-                    try avsession.setCategory(.playAndRecord, mode: media.contains(.video) ? .videoChat : .voiceChat, options: [.allowBluetooth,.allowBluetoothA2DP])
-                    try avsession.setPreferredIOBufferDuration(0.005)
-                    //try avsession.setPreferredSampleRate(4_410)
-                } catch {
-                    diagnostics.recordError(.audioActivated, error: error)
-                    CallDiagnostics.report(.audioConfiguration, trace: diagnostics)
-                    currentConnection?.close()
-                    currentConnection = nil
-                    completionHandler(.failure(error))
-                    return
-                }
-
                 self.localAudioTrack = VideoCallController.peerConnectionFactory.audioTrack(withTrackId: "audio-" + UUID().uuidString);
                 if let localAudioTrack = self.localAudioTrack {
                     self.currentConnection?.add(localAudioTrack, streamIds: ["RTCmS"]);

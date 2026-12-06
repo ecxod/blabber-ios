@@ -36,6 +36,8 @@ sources = [
     'Tests/AttachmentPlaybackSmoke/MessageSearchChecks.swift',
     'Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift',
     'Tests/AttachmentPlaybackSmoke/ICEPeerConnectionChecks.swift',
+    'Tests/AttachmentPlaybackSmoke/CallAudioChecks.swift',
+    'SiskinIM/util/AudioSession.swift',
     'SiskinIM/voip/ICEServerURI.swift',
     'SiskinIM/openpgp/OpenPGPChatKey.swift',
     'SiskinIM/conversation/MessageBubbleGrouping.swift',

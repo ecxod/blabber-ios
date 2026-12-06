@@ -23,6 +23,14 @@ import UIKit
 import AVFoundation
 
 class AudioSesion {
+
+    /// Configure before fulfilling a CallKit start/answer action. CallKit alone
+    /// activates audio; this must not depend on presenting the in-app call UI.
+    static func configureCall(video: Bool) throws {
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playAndRecord, mode: video ? .videoChat : .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP])
+        try session.setPreferredIOBufferDuration(0.005)
+    }
     
     private(set) var outputMode: AudioOutputMode = .automatic;
     

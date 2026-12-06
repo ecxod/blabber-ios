@@ -1,17 +1,20 @@
-Blabber: distinguish a declined call from a connection failure.
+Blabber: prepare call audio before answering on the locked screen.
 
-Android's normal Jingle Message Initiation rejection now ends the outgoing call
-as declined, with a matching informational message and call-history result.
-Do not report the rejection to CallKit or GlitchTip as a setup failure. Keep the
-normal verbose diagnostic stages and informational call summary.
+Configure playAndRecord and voiceChat/videoChat synchronously before fulfilling
+CallKit's start/answer action. Keep activation under CallKit's control and enable
+WebRTC audio only in didActivate. Declare the audio background mode.
 
-Incoming caller cancellation and another own device handling the call also end
-normally. Unexplained early disconnections still show the failure and diagnostic
-ID. Match diagnostic signals to the call account, session and peer/own account.
+The call owns audio routing without requiring its in-app screen. Present that
+screen only while the app is active and unlocked; attach it to an ongoing call
+when opened later. Reuse existing audio/video tracks and routing. Voice defaults
+to the receiver/headset; video prefers the speaker while respecting external audio.
 
-Regression tests execute the production trace classification and local history
-logic, covering rejection, cancellation, own-device handling, connected calls,
-retained outcomes after verbose-trace eviction, and genuine setup failures.
+New diagnostics record audioConfigured (active/inactive/background) and
+callkitAnswerFulfilled. Existing failures remain visible. Add a background-mode
+regression and prepare a native AVAudioSession configuration check that neither
+activates audio nor requests microphone access.
 
-Source-only release: no new iPhone binary or TestFlight upload. Build 66 remains
-available; this correction is prepared for the next batch build.
+Source-only release: no new iPhone binary or TestFlight upload. Test the next
+batch build on a locked iPhone: answer and speak in both directions without
+unlocking or opening Blabber, then test app opening, relocking and Bluetooth.
+The preceding normal-call-rejection correction is also ready for that build.

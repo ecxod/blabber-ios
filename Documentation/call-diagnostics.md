@@ -169,3 +169,43 @@ keinen falschen Aufbaufehler aus. Unbekannte Abbrüche behalten Fehlermeldung un
 Diagnose-ID. Signale zur Klassifizierung müssen Konto, Sitzungs-ID und Gegenstelle
 oder eigenes Konto treffen. Die Korrektur ist für den nächsten App-Build vorgesehen;
 der bereits veröffentlichte Build 66 wird dadurch nicht nachträglich verändert.
+
+## Sperrbildschirm: Audio erst nach Öffnen der App (nach Build 66)
+
+Der Nutzer meldet: eingehend vom gesperrten iPhone über den CallKit-Schieberegler
+annehmen, Ton/Mikrofon erst nach Entsperren und „In Blabber öffnen“. Vordergrund
+funktioniert. Die System-Anrufmaske ist korrekt; für einen Audioanruf soll kein
+Öffnen der App notwendig sein, sofern die Mikrofonfreigabe bereits vorliegt.
+
+Lesend in GlitchTip bestätigt: `77EBC4A8-27B9-4F3D-8006-410299A9D999`,
+`0CE7F14B-DD84-4213-A962-B23332A80C4A` und
+`0E6E37FE-DE52-4E6D-8721-0B97B332ACD0` erreichen ICE/connected, liefern bei der
+ersten Statistik empfangene Bytes, aber 0 gesendete Bytes. `audioActivated` kommt
+erst nach 30,6/40,2/81,0 Sekunden statt unmittelbar nach Annahme. Der spätere
+eingehende Versuch `33093354-3993-4C86-AD0B-2845CB23E47D` aktiviert Audio nach
+1,8 Sekunden und hat gesendete/empfangene Bytes. Mikrofonfreigabe jeweils Code 3.
+Die bisherige Diagnose enthält keine Bildschirmsperr-Erkennung; die Zuordnung
+der verzögerten Aktivierung zum Sperrbildschirm stützt sich auf den Nutzerbericht.
+
+Zwei konkrete Lücken korrigiert: Der Answer-Handler erfüllte die CallKit-Aktion,
+bevor die asynchrone ICE-Discovery die Audio-Kategorie konfiguriert hatte. Jetzt
+playAndRecord/voiceChat bzw. videoChat vor dem Bestätigen vorbereiten. Nur CallKit
+aktiviert Audio; WebRTC wird weiterhin erst in didActivate freigegeben. Zusätzlich
+UIBackgroundModes um audio ergänzt. Der Anruf besitzt die Audio-Routensteuerung
+statt des ViewControllers; Sprache verwendet automatisch den Hörer/angeschlossene
+Geräte, Video bevorzugt Lautsprecher. Öffnen der Ansicht initialisiert Audio nicht
+erneut. Die Anrufansicht wird nur in der aktiven, entsperrten App präsentiert;
+beim späteren Aktivieren an das laufende Gespräch samt vorhandenen Tracks anhängen.
+
+Neue Stufen: audioConfigured (Code ist UIApplication.State: 0 aktiv, 1 inaktiv,
+2 Hintergrund) und callkitAnswerFulfilled. Die Reihenfolge muss vor Audioaktivierung
+erkennbar sein. Konfigurationsfehler bleiben sichtbar. Ein nativer AVAudioSession-
+Test ohne Aktivierung/Mikrofonzugriff ist für den nächsten Apple-Sammelbuild
+eingebunden; Linux prüft die Hintergrunddeklaration und Swift-Syntax. Kein neuer
+Apple-Build allein für diese Vorbereitung. Mit der nächsten IPA gesperrt annehmen,
+beidseitiges Audio ohne Entsperren prüfen; danach sperren/entsperren, App optional
+öffnen, Bluetooth und Auflegen in beide Richtungen prüfen.
+
+Apple-Referenzen:
+- https://developer.apple.com/documentation/callkit/making-and-receiving-voip-calls
+- https://developer.apple.com/documentation/avfaudio/avaudiosession/category-swift.struct/playandrecord

@@ -383,3 +383,21 @@ Nach Build 66: reguläre Anrufablehnung
 - Regression prüft die tatsächliche Trace-Zustandslogik und Speicherung unter
   Linux. Quellcode-Release ohne erneuten Apple-Build; im nächsten Sammelbuild
   Ablehnen in beiden Richtungen und eingehenden Abbruch vor Annahme prüfen.
+
+Nach Build 66: gesperrtes iPhone direkt per CallKit annehmen
+
+- Nutzerbericht: eingehende Audioanrufe funktionieren erst nach „In Blabber
+  öffnen“. Sentry zeigt verbundenes ICE und 0 gesendete Audiobytes bei erst nach
+  30–81 Sekunden eintreffendem audioActivated; Vordergrund aktiviert sofort.
+- Audio-Kategorie synchron vor CallKit-Antwortbestätigung konfigurieren; erst
+  CallKit aktiviert die Session und gibt WebRTC frei. Asynchrone ICE-Discovery
+  konfiguriert Audio nicht mehr nachträglich. Hintergrundmodus audio ergänzt.
+- Audio-Routensteuerung an den Anruf gebunden; Anrufansicht nur in aktiver und
+  entsperrter App, beim späteren Öffnen laufendes Gespräch übernehmen. Sprache
+  standardmäßig Hörer/Headset, Video Lautsprecher unter Beachtung externer Geräte.
+- audioConfigured und callkitAnswerFulfilled zeigen die Reihenfolge. Native
+  Konfigurationsprüfung für nächsten Apple-Build eingebunden, keine Aktivierung
+  und keine Mikrofonanfrage im Test. Linux-Hintergrundmodus-Test hinzugefügt.
+- Nächster Gerätetest: nach Schieben direkt beidseitig sprechen, nicht entsperren
+  oder Blabber öffnen; danach optional öffnen, erneut sperren, Bluetooth/Ende
+  prüfen. Vorhandene Mikrofonfreigabe erforderlich. Noch kein neuer Apple-Build.

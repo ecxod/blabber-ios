@@ -69,7 +69,6 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     func callDidStart(_ sender: Call) {
         self.call = sender;
         sender.diagnostics.record(.uiPresented)
-        self.audioSession = AudioSesion(preferSpeaker: true)
         self.updateAvatarView();
         self.updateStateLabel();
     }
@@ -230,7 +229,6 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     @IBOutlet fileprivate var avatarWidthConstraint: NSLayoutConstraint!;
     @IBOutlet fileprivate var avatarHeightConstraint: NSLayoutConstraint!;
         
-    private var audioSession: AudioSesion?;
     
     public override func viewDidLoad() {
         super.viewDidLoad();
@@ -275,9 +273,9 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     
     @IBAction func selectAudioDevice(_ sender: UIButton) {
         let controller = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet);
-        for audioPort in audioSession?.availableAudioPorts() ?? [] {
+        for audioPort in call?.audioSession?.availableAudioPorts() ?? [] {
             let action = UIAlertAction(title: audioPort.label, style: .default, handler: { action in
-                self.audioSession?.set(outputMode: audioPort);
+                self.call?.audioSession?.set(outputMode: audioPort);
             });
 
             switch audioPort {

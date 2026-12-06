@@ -72,7 +72,7 @@ jobs:
           "$RUNNER_TEMP/ice-server-tests"
       - name: Parse navigation and call integration sources
         run: |
-          swiftc -frontend -parse -swift-version 5 SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/voip/JingleManager.swift SiskinIM/voip/VideoCallController.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift SiskinIM/service/XmppService.swift SiskinIM/service/PushEventHandler.swift
+          swiftc -frontend -parse -swift-version 5 SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/voip/JingleManager.swift SiskinIM/voip/VideoCallController.swift SiskinIM/util/AudioSession.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift SiskinIM/service/XmppService.swift SiskinIM/service/PushEventHandler.swift
       - name: Test Xcode source path validation
         run: python -m unittest discover -s Tests/project -v
       - name: Test OpenPGP recovery against colliding unrelated history

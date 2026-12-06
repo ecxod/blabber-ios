@@ -116,6 +116,7 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
             do {
                 try MessageSearchChecks.run()
                 try ICEPeerConnectionChecks.run()
+                try DispatchQueue.main.sync { try CallAudioChecks.run() }
             try ChatKeyImportChecks.run()
                 try BubbleGroupingChecks.run()
                 try DispatchQueue.main.sync { try SketchChecks.run() }
