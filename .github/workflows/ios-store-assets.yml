@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 35
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      SCREENSHOT_REUSE_APP: "1"
+      SCREENSHOT_REUSE_APP: "0"
     steps:
       - uses: actions/checkout@v7.0.1
         with:

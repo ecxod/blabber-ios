@@ -24,8 +24,13 @@ extension AppDelegate {
         AccountSettings.initialize()
         let client = Self.storeClient
         client.connectionConfiguration.userJid = account
+        // Upload and blocking modules resolve discovery when registered, even
+        // for an offline client. The chat header also observes blocking state.
+        _ = client.modulesManager.register(DiscoveryModule())
+        _ = client.modulesManager.register(BlockingCommandModule())
         _ = client.modulesManager.register(HttpFileUploadModule())
         _ = client.modulesManager.register(PresenceModule())
+        checkpoint("offline modules registered")
         DBRosterStore.instance.initialize(context: client)
         let contacts = [("anna@xmpp.de", "Anna"), ("ben@xmpp.de", "Ben"), ("mia@xmpp.de", "Mia")]
         for (jid, name) in contacts {
