@@ -60,25 +60,13 @@ info = plistlib.loads((app / 'Info.plist').read_bytes())
 executables = [app / info['CFBundleExecutable']] + list(app.glob('*.debug.dylib'))
 if not any(b'store-screenshot-ready' in path.read_bytes() for path in executables):
     raise SystemExit('Screenshot bootstrap was not compiled; check the explicit BLABBER_STORE_SCREENSHOTS flag')
-# Preserve simulator-local ad-hoc signing. A device distribution certificate
-# can make SpringBoard deny launching a simulator app. Keep explicit groups
-# for the offline account, matching the native Keychain harness.
-identity = '-'
-for library in app.rglob('*.dylib'):
-    run(['codesign', '--force', '--sign', identity, '--timestamp=none', library])
-for framework in sorted(app.rglob('*.framework'), key=lambda p: len(p.parts), reverse=True):
-    run(['codesign', '--force', '--sign', identity, '--timestamp=none', framework])
+# Xcode embeds simulator entitlements in __TEXT,__entitlements and signs the
+# launcher/extension with an EMPTY real entitlement list. Recreate that exact
+# layout; adding device-style entitlements to the signature blocks launch.
+empty_entitlements = temp / 'screenshot-simulator-empty.entitlements'
+empty_entitlements.write_bytes(plistlib.dumps({}))
 for bundle_path in list((app / 'PlugIns').glob('*.appex')) + [app]:
-    bundle_info = plistlib.loads((bundle_path / 'Info.plist').read_bytes())
-    entitlements = temp / (bundle_info['CFBundleIdentifier'] + '-screenshot.entitlements')
-    entitlements.write_bytes(plistlib.dumps({
-        'application-identifier': 'B7N29972VM.' + bundle_info['CFBundleIdentifier'],
-        'com.apple.developer.team-identifier': 'B7N29972VM',
-        'keychain-access-groups': ['B7N29972VM.de.xmpp.siskin', 'B7N29972VM.de.xmpp.siskin.openpgp'],
-        'get-task-allow': True,
-        'com.apple.security.application-groups': ['group.de.xmpp.siskin.shared'],
-    }))
-    run(['codesign', '--force', '--sign', identity, '--entitlements', entitlements, '--timestamp=none', bundle_path])
+    run(['codesign', '--force', '--sign', '-', '--entitlements', empty_entitlements, '--timestamp=none', bundle_path])
 run(['codesign', '--verify', '--deep', '--strict', app])
 runtimes = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'runtimes', '--json']))['runtimes']
 available = [r for r in runtimes if r.get('isAvailable') and r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS-')]
@@ -117,7 +105,16 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
                 if not ready.exists() or ready.read_text() != scene:
                     print('Last bootstrap stage:', stage.read_text() if stage.exists() else 'application did not enter screenshot bootstrap', flush=True)
                     print(log_path.read_text(errors='replace')[-16000:], flush=True)
-                    probe = subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '3m', '--style', 'compact', '--predicate', 'process == "Siskin" OR process == "SpringBoard" OR process == "runningboardd"'], capture_output=True, text=True, timeout=30)
+                    device_home = Path.home() / 'Library/Developer/CoreSimulator/Devices' / identifier / 'data'
+                    for crash_root in [Path.home() / 'Library/Logs/DiagnosticReports', device_home / 'Library/Logs/CrashReporter']:
+                        if crash_root.exists():
+                            for crash in list(crash_root.glob('Siskin*'))[-3:]:
+                                if crash.is_file():
+                                    print('Crash report:', crash.name, crash.read_text(errors='replace')[-24000:], flush=True)
+                    try:
+                        probe = subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '1m', '--style', 'compact', '--predicate', 'process == "Siskin" OR process == "SpringBoard" OR process == "runningboardd"'], capture_output=True, text=True, timeout=30)
+                    except subprocess.TimeoutExpired as error:
+                        probe = subprocess.CompletedProcess([], 1, (error.stdout or b'').decode(errors='replace') if isinstance(error.stdout, bytes) else (error.stdout or ''), 'Simulator log query timed out')
                     relevant = [line for line in probe.stdout.splitlines() if any(word in line.lower() for word in ['siskin', 'denied', 'codesign', 'signature', 'launch failed', 'failed to', 'invalid', 'error'])]
                     print('\n'.join(relevant[-100:]), probe.stderr[-2000:], flush=True)
                     if launched.poll() is None:
