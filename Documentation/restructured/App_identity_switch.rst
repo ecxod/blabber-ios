@@ -40,8 +40,9 @@ Die getrennten lokalen Signierungsdateien liegen unter
 Das neue ``IOS_SIGNING_BUNDLE.txt`` ist fertig, das GitHub-Actions-Secret aber
 noch nicht ersetzt: In dieser WSL-Umgebung ist kein angemeldeter GitHub-API-
 Zugang verfügbar. Der neue App-Store-Connect-Eintrag soll zunächst als
-„Blabber iOS“ mit Hauptsprache Deutsch und SKU ``blabber-ios-v2`` angelegt
-werden. Der endgültige Name bleibt „Blabber“; die Namensfreigabe des alten
+„Blabber iOS“ mit Hauptsprache Englisch (USA, ``en-US``) und SKU
+``blabber-ios-v2`` angelegt werden. Deutsch kann anschließend als zusätzliche
+Lokalisierung ergänzt werden. Der endgültige Name bleibt „Blabber“; die Namensfreigabe des alten
 Eintrags ist ein gesonderter Schritt vor Veröffentlichung.
 
 Die Bundle-ID der bisherigen veröffentlichten App ``6843147928`` bleibt
@@ -61,8 +62,9 @@ Noch vor dem nächsten Build
    nicht erforderlich.
 3. Einen neuen App-Store-Connect-App-Eintrag mit Bundle-ID ``de.xmpp.blabber``
    anlegen. Ein gemeinsamer neuer Eintrag bedient sowohl TestFlight als auch
-   den App Store. Plattform iOS, Hauptsprache Deutsch, SKU beispielsweise
-   ``blabber-ios-v2``; weiterhin kostenlos und möglichst weltweit.
+   den App Store. Plattform iOS, Hauptsprache Englisch (USA, ``en-US``), SKU
+   ``blabber-ios-v2``; weiterhin kostenlos und möglichst weltweit. Deutsch kann
+   danach als zusätzliche Lokalisierung hinzugefügt werden.
 4. Den Namen koordinieren: „Blabber“ wird bereits vom alten Eintrag belegt.
    Apple verlangt eine Namensänderung per Update oder das Entfernen des alten
    App-Store-Connect-Eintrags, bevor ein neuer Eintrag denselben Namen in
