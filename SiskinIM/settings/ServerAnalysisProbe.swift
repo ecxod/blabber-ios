@@ -228,11 +228,19 @@ final class ServerAnalysisProbe {
         let muc = children.contains { child in
             child.name == "identity" && child.getAttribute("category") == "conference" && child.getAttribute("type") == "text"
         }
-        let uploadForm = children.first { form in
-            guard form.name == "x", form.xmlns == "jabber:x:data" else { return false }
-            return form.mapChildren(transform: { $0 }).contains { field in
-                field.name == "field" && field.getAttribute("var") == "FORM_TYPE" && field.findChild(name: "value")?.value == "urn:xmpp:http:upload:0"
+        var uploadForm: Element?
+        for form in children where form.name == "x" && form.xmlns == "jabber:x:data" {
+            let fields = form.mapChildren(transform: { $0 })
+            for field in fields {
+                let isUploadForm = field.name == "field"
+                    && field.getAttribute("var") == "FORM_TYPE"
+                    && field.findChild(name: "value")?.value == "urn:xmpp:http:upload:0"
+                if isUploadForm {
+                    uploadForm = form
+                    break
+                }
             }
+            if uploadForm != nil { break }
         }
         let limit = uploadForm?.mapChildren(transform: { field -> Int64? in
             guard field.name == "field", field.getAttribute("var") == "max-file-size", let text = field.findChild(name: "value")?.value,
