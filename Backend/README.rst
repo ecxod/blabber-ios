@@ -5,8 +5,9 @@ The new ``de.xmpp.blabber`` identity has a separate, prepared configuration at
 ``deploy/config.blabber.example.json`` for ``push-blabber.xmpp.de``. The original
 deployment below continues to serve the old app during the transition. See
 ``Documentation/restructured/App_identity_switch.rst`` for the coordinated
-TestFlight/App Store switch and deployment prerequisites. The new instance has
-not been deployed by this source change.
+TestFlight/App Store switch and deployment prerequisites. The isolated new
+instance is now deployed separately on obsi; final delivery verification still
+requires a signed ``de.xmpp.blabber`` build and a real device token.
 
 The gateway implements Siskin's XEP-0050 device registration and XEP-0357 push
 component interface. It runs on obsi as ``push.xmpp.de`` and sends notifications
@@ -55,6 +56,18 @@ Runtime files:
 * Prosody external component: ``127.0.0.1:5347``.
 * Gateway HTTP listener: ``127.0.0.1:8765``.
 * Apache TLS proxy: ``https://push.xmpp.de`` using the existing wildcard certificate.
+
+The new Blabber deployment uses its own service account, database, configuration,
+APNs topic and Prosody component secret:
+
+* Code and isolated Python environment: ``/opt/blabber-push``.
+* Private config and APNs key: ``/etc/blabber-push`` (not in Git).
+* Device registrations and queued ciphertext: ``/var/lib/blabber-push/state.sqlite3``.
+* Service log: ``/var/log/blabber-push/gateway.log``.
+* SysV service: ``/etc/init.d/blabber-push`` (enabled for boot).
+* Gateway HTTP listener: ``127.0.0.1:8766``.
+* Apache TLS proxy: ``https://push-blabber.xmpp.de`` using the existing
+  ``*.xmpp.de`` certificate.
 
 The service runs as ``xmpp-push``. Its key and configuration are root-owned and
 readable only by root and the dedicated service group. The state database is

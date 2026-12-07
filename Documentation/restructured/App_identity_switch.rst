@@ -100,12 +100,14 @@ APNs-Topic versendet werden. Vorbereitete Dateien:
 * ``Backend/deploy/blabber-push.init``
 * ``Backend/deploy/push-blabber.xmpp.de.conf``
 
-Für die neue Instanz auf obsi sind ``/opt/blabber-push``, ``/etc/blabber-push``,
-``/var/lib/blabber-push``, ``/var/log/blabber-push`` und ein eigener Dienstnutzer
-``blabber-push`` vorgesehen. Die bestehende Installation unter ``xmpp-push``
-darf dafür nicht überschrieben werden. Der bisherige Installer installiert
-weiterhin ausschließlich den alten Dienst und ist kein Installer für die neue
-Instanz. Die Beispieldateien enthalten keine echten Geheimnisse.
+Die neue Instanz ist auf obsi unter ``/opt/blabber-push``, ``/etc/blabber-push``,
+``/var/lib/blabber-push`` und ``/var/log/blabber-push`` mit dem eigenen
+Dienstnutzer ``blabber-push`` installiert. Die bestehende Installation unter
+``xmpp-push`` bleibt unverändert. Der bisherige Installer installiert weiterhin
+ausschließlich den alten Dienst und ist kein Installer für die neue Instanz.
+Die neue Health-URL ``https://push-blabber.xmpp.de/healthz`` antwortet mit
+HTTP 200; die Zustellung mit einem signierten Blabber-Build und echtem Gerät
+steht noch aus.
 
 Prosody erhält eine zusätzliche lokale Komponente ``push-blabber.xmpp.de``
 mit eigenem Komponentengeheimnis auf dem bestehenden lokalen Port 5347.
@@ -113,12 +115,10 @@ mit eigenem Komponentengeheimnis auf dem bestehenden lokalen Port 5347.
 Registrierung und unterdrückt leere Pings. Der neue Code akzeptiert nur die
 fest zugeordneten Paare aus Komponenten-JID und APNs-Topic.
 
-Der neue HTTP-Host benötigt einen passenden DNS-Eintrag und ein Zertifikat,
-das ``push-blabber.xmpp.de`` abdeckt. Die Apache-Vorlage verwendet die
-bisherigen Zertifikatspfade; die tatsächliche Domain-Abdeckung ist vor der
-Aktivierung zu prüfen. Ein Team-APNs-Schlüssel kann nur wiederverwendet werden,
-wenn sein Geltungsbereich die neue App erlaubt. Ein an die alte App gebundener
-Schlüssel genügt nicht. Benachrichtigungsinhalte bleiben verschlüsselt.
+Der neue HTTP-Host hat einen passenden DNS-Eintrag und verwendet das vorhandene
+Wildcard-Zertifikat für ``*.xmpp.de``. Ein Team-APNs-Schlüssel wurde für die
+Instanz hinterlegt; die tatsächliche Zustellung wird erst mit dem neuen
+signierten Build geprüft. Benachrichtigungsinhalte bleiben verschlüsselt.
 
 Nutzer, TestFlight und Veröffentlichung
 -------------------------------------
