@@ -123,7 +123,16 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
                 try DispatchQueue.main.sync { try SketchChecks.run() }
                 try LegacyOpenPGPChecks.run()
                 try OpenPGPChecks.run();
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.exercisePlayer() };
+                DispatchQueue.main.async {
+                    ComposerInputChecks.run { result in
+                        switch result {
+                        case .success:
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.exercisePlayer() }
+                        case .failure(let error):
+                            Self.finish("FAIL: Composer check: " + error.localizedDescription)
+                        }
+                    }
+                };
             } catch { Self.finish("FAIL: Native OpenPGP check: " + error.localizedDescription) };
         };
         return true;

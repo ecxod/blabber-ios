@@ -20,14 +20,34 @@
 //
 
 import UIKit
+import Combine
+
+/// A compact vertical label works on iOS 13 as well as newer button APIs.
+final class ComposerEncryptionButton: BlabberIconButton {
+    override var intrinsicContentSize: CGSize { CGSize(width: 56, height: 56) }
+
+    override func imageRect(forContentRect rect: CGRect) -> CGRect {
+        let labelHeight = min(titleLabel?.font.lineHeight ?? 14, 16)
+        let top = rect.midY - (26 + 2 + labelHeight) / 2
+        return CGRect(x: rect.midX - 13, y: top, width: 26, height: 26)
+    }
+
+    override func titleRect(forContentRect rect: CGRect) -> CGRect {
+        let image = imageRect(forContentRect: rect)
+        let labelHeight = min(titleLabel?.font.lineHeight ?? 14, 16)
+        return CGRect(x: rect.minX + 4, y: image.maxY + 2, width: max(0, rect.width - 8), height: labelHeight)
+    }
+}
 
 class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     let encryptionButton: UIButton = {
-        let button = BlabberIconButton(frame: .zero);
+        let button = ComposerEncryptionButton(frame: .zero);
         button.translatesAutoresizingMaskIntoConstraints = false;
         button.backgroundColor = .secondarySystemBackground;
         button.layer.cornerRadius = 12;
+        button.layer.borderWidth = 1.5;
         button.titleLabel?.font = .systemFont(ofSize: 11, weight: .semibold);
+        button.titleLabel?.textAlignment = .center;
         button.titleLabel?.adjustsFontSizeToFitWidth = true;
         button.titleLabel?.minimumScaleFactor = 0.8;
         button.setTitleColor(.label, for: .normal);
@@ -35,7 +55,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         button.tintColor = UIColor(named: "tintColor");
         button.accessibilityIdentifier = "chatEncryptionSelector";
         button.accessibilityLabel = NSLocalizedString("Message encryption", comment: "");
-        BlabberIconStyle.configure(button, pointSize: 22);
+        BlabberIconStyle.configure(button, pointSize: 24);
         return button;
     }();
     
@@ -67,11 +87,8 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         view.isScrollEnabled = false;
         view.usesStandardTextScaling = false;
         view.font = Markdown.font(withTextStyle: .body, andTraits: []);
-        if Settings.sendMessageOnReturn {
-            view.returnKeyType = .send;
-        } else {
-            view.returnKeyType = .default;
-        }
+        view.returnKeyType = Settings.showSendButton ? .default : .send;
+        view.enablesReturnKeyAutomatically = !Settings.showSendButton;
         view.setContentHuggingPriority(.defaultHigh, for: .horizontal);
         view.setContentCompressionResistancePriority(.defaultHigh, for: .vertical);
         return view;
@@ -112,6 +129,9 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     }
     
     weak var delegate: ChatViewInputBarDelegate?;
+    private weak var installedSendButton: UIButton?
+    private var inputTrailing: NSLayoutConstraint?
+    private var sendButtonVisibility: AnyCancellable?
     
     convenience init() {
         self.init(frame: CGRect(origin: .zero, size: CGSize(width: 100, height: 30)));
@@ -137,6 +157,8 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         addSubview(blurView);
         addSubview(inputTextView);
         addSubview(encryptionButton);
+        let trailing = inputTextView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -62)
+        inputTrailing = trailing
         NSLayoutConstraint.activate([
             blurView.leadingAnchor.constraint(equalTo: self.leadingAnchor),
             blurView.trailingAnchor.constraint(equalTo: self.trailingAnchor),
@@ -144,11 +166,11 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
             blurView.bottomAnchor.constraint(equalTo: self.bottomAnchor),
             
             encryptionButton.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 6),
-            encryptionButton.widthAnchor.constraint(equalToConstant: 80),
-            encryptionButton.heightAnchor.constraint(equalToConstant: 56),
+            encryptionButton.widthAnchor.constraint(equalToConstant: 56),
+            encryptionButton.heightAnchor.constraint(equalTo: encryptionButton.widthAnchor),
             encryptionButton.bottomAnchor.constraint(equalTo: inputTextView.bottomAnchor),
             inputTextView.leadingAnchor.constraint(equalTo: encryptionButton.trailingAnchor, constant: 4),
-            inputTextView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -62),
+            trailing,
             inputTextView.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 4),
             inputTextView.heightAnchor.constraint(greaterThanOrEqualToConstant: 56),
             inputTextView.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -4)
@@ -161,6 +183,10 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
             placeholderLabel.bottomAnchor.constraint(lessThanOrEqualTo: inputTextView.bottomAnchor, constant: -16)
         ]);
         inputTextView.delegate = self;
+        updateSendButtonVisibility(Settings.showSendButton)
+        sendButtonVisibility = Settings.$showSendButton.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] visible in
+            self?.updateSendButtonVisibility(visible)
+        }
     }
     
     @objc func startRecordingVoiceMessage(_ sender: Any) {
@@ -177,7 +203,21 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     }
     
     private func updateInputBorder() {
-        inputTextView.layer.borderColor = BlabberHeaderStyle.inputBorder.resolvedColor(with: traitCollection).cgColor
+        let border = BlabberHeaderStyle.inputBorder.resolvedColor(with: traitCollection).cgColor
+        inputTextView.layer.borderColor = border
+        encryptionButton.layer.borderColor = border
+    }
+
+    private func updateSendButtonVisibility(_ visible: Bool) {
+        installedSendButton?.isHidden = !visible
+        inputTrailing?.constant = visible ? -62 : -6
+        let returnKey: UIReturnKeyType = visible ? .default : .send
+        let keyboardChanged = inputTextView.returnKeyType != returnKey
+        inputTextView.returnKeyType = returnKey
+        inputTextView.enablesReturnKeyAutomatically = !visible
+        if keyboardChanged && inputTextView.isFirstResponder { inputTextView.reloadInputViews() }
+        inputTextView.invalidateIntrinsicContentSize()
+        setNeedsLayout()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -200,11 +240,9 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     }
         
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-        if text == "\n" {
-            if inputTextView.returnKeyType == .send {
-                delegate?.sendMessage();
-                return false;
-            }
+        if text == "\n" && !Settings.showSendButton && textView.markedTextRange == nil {
+            delegate?.sendMessage();
+            return false;
         }
         if textView.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             delegate?.messageTextCleared();
@@ -217,6 +255,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     }
 
     func installSendButton(_ button: UIButton) {
+        installedSendButton = button
         button.translatesAutoresizingMaskIntoConstraints = false
         button.accessibilityIdentifier = "chat-send-message"
         button.accessibilityLabel = NSLocalizedString("Send", comment: "")
@@ -228,6 +267,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
             button.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -6),
             button.bottomAnchor.constraint(equalTo: inputTextView.bottomAnchor, constant: -4)
         ])
+        updateSendButtonVisibility(Settings.showSendButton)
     }
 
     func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorage.EditActions, range editedRange: NSRange, changeInLength delta: Int) {

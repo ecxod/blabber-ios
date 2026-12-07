@@ -106,7 +106,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         }
         chatViewInputBar.placeholder = String.localizedStringWithFormat(NSLocalizedString("from %@…", comment: "conversation view input field placeholder"), conversation.account.stringValue);
 
-        navigationItem.leftBarButtonItem = splitViewController?.displayModeButtonItem;
+        updateSidebarButton();
         navigationItem.leftItemsSupplementBackButton = true;
 
         self.view.addSubview(chatViewInputBar);
@@ -161,8 +161,8 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     func refreshEncryptionControl() {
         let button = chatViewInputBar.encryptionButton;
         let mode = selectedEncryption;
-        let title: String = mode == .openpgpLegacy ? "PGP 27" : (mode == .openpgp ? "PGP" : (mode == .omemo ? "OMEMO" : NSLocalizedString("Off", comment: "encryption disabled")));
-        button.setTitle(" " + title, for: .normal);
+        let title: String = mode == .openpgpLegacy ? "PGP" : (mode == .openpgp ? "OpenPGP" : (mode == .omemo ? "OMEMO" : NSLocalizedString("Off", comment: "encryption disabled")));
+        button.setTitle(title, for: .normal);
         button.setImage(BlabberIconStyle.image(systemName: mode == .none ? "lock.open.fill" : "lock.fill"), for: .normal);
         button.accessibilityValue = mode == .none ? NSLocalizedString("Without encryption", comment: "") : mode.description;
         button.isEnabled = conversation is Chat || conversation is Room;
@@ -315,6 +315,19 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     private func setColors() {
         BlabberHeaderStyle.apply(to: navigationController?.navigationBar);
         BlabberHeaderStyle.apply(toTitleView: navigationItem.titleView);
+    }
+
+    private func updateSidebarButton() {
+        // A collapsed conversation already has its native Back button. Adding
+        // the split-view control there consumes another title-sized slot.
+        let showSidebar = traitCollection.horizontalSizeClass == .regular && splitViewController?.isCollapsed == false
+        let item = showSidebar ? splitViewController?.displayModeButtonItem : nil
+        if navigationItem.leftBarButtonItem !== item { navigationItem.leftBarButtonItem = item }
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        updateSidebarButton()
     }
     
     override func viewDidAppear(_ animated: Bool) {

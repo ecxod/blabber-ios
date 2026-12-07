@@ -1,5 +1,24 @@
 import UIKit
 
+/// Let UIKit allocate the full space between Back/sidebar and the chat menu.
+/// The title itself never reserves an avatar column or caps its width at 60%.
+class BaseConversationTitleView: UIView {
+    @IBOutlet var nameView: UILabel!
+    @IBOutlet var statusView: UILabel!
+
+    override var intrinsicContentSize: CGSize { UIView.layoutFittingExpandedSize }
+
+    override func awakeFromNib() {
+        super.awakeFromNib()
+        accessibilityIdentifier = "conversation-heading"
+        nameView.accessibilityIdentifier = "conversation-peer-name"
+        nameView.textAlignment = .natural
+        statusView.textAlignment = .natural
+        setContentHuggingPriority(.defaultLow, for: .horizontal)
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    }
+}
+
 /// Shared styling for list, settings and conversation headers, including search.
 enum BlabberHeaderStyle {
     static let inputBorder = UIColor { traits in

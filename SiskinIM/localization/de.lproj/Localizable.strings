@@ -1651,3 +1651,16 @@
 "Check any XMPP server. For account features, optionally sign in with an existing account. The password is sent directly to that server over verified TLS and is not saved. This check does not create an account or enable an external account for regular use." = "Prüfe einen beliebigen XMPP-Server. Für Kontofunktionen kannst du dich einmalig mit einem vorhandenen Konto anmelden. Das Passwort wird über geprüftes TLS direkt an diesen Server gesendet und nicht gespeichert. Dieser Check erstellt kein Konto und schaltet fremde Konten nicht zur regulären Nutzung frei.";
 "Enter the full XMPP address for a test sign-in, or leave the password empty for the public check." = "Gib für die Testanmeldung die vollständige XMPP-Adresse ein oder lasse das Passwort für den öffentlichen Vorabcheck leer.";
 "A server advertisement is not a successful upload, call or push delivery. These practical tests, room permissions and the other client's capabilities need separate checks." = "Eine Serverankündigung bestätigt keinen erfolgreichen Upload, Anruf oder Push. Diese Praxistests, Raumberechtigungen und die Fähigkeiten des anderen Clients müssen gesondert geprüft werden.";
+
+/* Composer send button preference */
+"Show send button" = "Senden-Button anzeigen";
+"With the send button visible, Return inserts a new line. Hide the button to send messages with Return." = "Wenn der Senden-Button sichtbar ist, fügt Enter eine neue Zeile ein. Blende den Button aus, um Nachrichten mit Enter zu senden.";
+/* Kontakt-Profilbild */
+"View profile picture" = "Profilbild vergrößern";
+"Close profile picture" = "Profilbild schließen";
+
+/* Group profile and bookmarks */
+"Edit bookmark" = "Lesezeichen bearbeiten";
+"Bookmark name" = "Name des Lesezeichens";
+"Outgoing messages: %@" = "Ausgehende Nachrichten: %@";
+"Connect an account before editing bookmarks." = "Verbinde ein Konto, bevor du Lesezeichen bearbeitest.";

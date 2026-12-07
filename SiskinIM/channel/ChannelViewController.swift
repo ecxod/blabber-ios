@@ -131,10 +131,7 @@ class ChannelViewController: BaseChatViewControllerWithDataSourceAndContextMenuA
     
 }
 
-class ChannelTitleView: UIView {
-    
-    @IBOutlet var nameView: UILabel!;
-    @IBOutlet var statusView: UILabel!;
+class ChannelTitleView: BaseConversationTitleView {
     
     var name: String? {
         get {
@@ -145,17 +142,6 @@ class ChannelTitleView: UIView {
         }
     }
     
-    override var intrinsicContentSize: CGSize {
-        return UIView.layoutFittingExpandedSize
-    }
-    
-    override func didMoveToSuperview() {
-        super.didMoveToSuperview();
-        if let superview = self.superview {
-            NSLayoutConstraint.activate([ self.widthAnchor.constraint(lessThanOrEqualTo: superview.widthAnchor, multiplier: 0.6)]);
-        }
-    }
-        
     func refresh(connected: Bool, options: ChannelOptions) {
         if connected {
             let statusIcon = NSTextAttachment();

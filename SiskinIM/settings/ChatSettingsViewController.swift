@@ -27,7 +27,7 @@ class ChatSettingsViewController: UITableViewController {
     let tree: [[SettingsEnum]] = {
             return [
             [SettingsEnum.recentsMessageLinesNo],
-            [SettingsEnum.sendMessageOnReturn, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption],
+            [SettingsEnum.showSendButton, SettingsEnum.messageDeliveryReceipts, SettingsEnum.messageEncryption],
                 [SettingsEnum.media],
                 [.openpgpKeys, .omemoBlindTrust, .publicKeyservers],
                 [.microphonePermission, .cameraPermission],
@@ -76,6 +76,7 @@ class ChatSettingsViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        if section == 1 { return NSLocalizedString("With the send button visible, Return inserts a new line. Hide the button to send messages with Return.", comment: "composer send preference") }
         if section == 3 { return NSLocalizedString("Automatically accept discovered device keys. Turn off to confirm new keys manually.", comment: "OMEMO setting explanation") + "\n\n" + NSLocalizedString("Public keyservers receive the searched XMPP address and email addresses of the linked contact. Your address book stays on this iPhone. New search results need an explicit assignment to the contact.", comment: "keyserver search privacy") }
         return section == 4 ? NSLocalizedString("The switches show the actual iOS permissions. First access can be granted here. To change an existing permission, use the app's iOS settings.", comment: "permissions explanation") : nil
     }
@@ -157,11 +158,21 @@ class ChatSettingsViewController: UITableViewController {
                 cell.sink(to: \.linkPreviews, on: Settings);
             })
             return cell;
-        case .sendMessageOnReturn:
-            let cell = tableView.dequeueReusableCell(withIdentifier: "SendMessageOnReturnTableViewCell", for: indexPath) as! SwitchTableViewCell;
+        case .showSendButton:
+            let cell = SwitchTableViewCell(style: .default, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString("Show send button", comment: "composer send preference")
+            cell.textLabel?.adjustsFontSizeToFitWidth = true
+            cell.textLabel?.minimumScaleFactor = 0.8
+            cell.selectionStyle = .none
+            let toggle = UISwitch()
+            toggle.accessibilityIdentifier = "chat-show-send-button"
+            toggle.accessibilityLabel = cell.textLabel?.text
+            cell.switchView = toggle
+            cell.accessoryView = toggle
+            toggle.addTarget(cell, action: #selector(SwitchTableViewCell.valueChanged(_:)), for: .valueChanged)
             cell.bind({ cell in
-                cell.assign(from: Settings.$sendMessageOnReturn);
-                cell.sink(to: \.sendMessageOnReturn, on: Settings);
+                cell.assign(from: Settings.$showSendButton);
+                cell.sink(to: \.showSendButton, on: Settings);
             })
             return cell;
         case .messageEncryption:
@@ -250,7 +261,7 @@ class ChatSettingsViewController: UITableViewController {
         case recentsMessageLinesNo
         case messageDeliveryReceipts
         case linkPreviews
-        case sendMessageOnReturn
+        case showSendButton
         case messageEncryption
         case media
         case openpgpKeys

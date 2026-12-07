@@ -23,6 +23,59 @@ import UIKit
 import Martin
 import MartinOMEMO
 
+/// Shared full-screen viewer for contact and group profile pictures.
+final class ProfileAvatarViewController: UIViewController {
+    private let image: UIImage
+
+    init(image: UIImage) {
+        self.image = image
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .fullScreen
+    }
+
+    required init?(coder: NSCoder) { fatalError("Use init(image:)") }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .black
+        let picture = UIImageView(image: image)
+        picture.frame = view.bounds
+        picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        picture.contentMode = .scaleAspectFit
+        picture.isUserInteractionEnabled = true
+        picture.isAccessibilityElement = true
+        picture.accessibilityIdentifier = "contact-profile-picture-expanded"
+        picture.accessibilityLabel = NSLocalizedString("Close profile picture", comment: "contact avatar action")
+        picture.accessibilityTraits = [.image, .button]
+        picture.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(closePicture)))
+        view.addSubview(picture)
+
+        let close = UIButton(type: .system)
+        close.translatesAutoresizingMaskIntoConstraints = false
+        close.tintColor = .white
+        BlabberIconStyle.configure(close, pointSize: 24)
+        close.setImage(BlabberIconStyle.image(systemName: "xmark"), for: .normal)
+        close.accessibilityLabel = picture.accessibilityLabel
+        close.addTarget(self, action: #selector(closePicture), for: .touchUpInside)
+        view.addSubview(close)
+        NSLayoutConstraint.activate([
+            close.widthAnchor.constraint(equalToConstant: 44),
+            close.heightAnchor.constraint(equalToConstant: 44),
+            close.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            close.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -8)
+        ])
+    }
+
+    @objc private func closePicture() { dismiss(animated: true) }
+
+    override func accessibilityPerformEscape() -> Bool {
+        closePicture()
+        return true
+    }
+}
+
 /// A contact's identities only. Unlike account key management this screen must
 /// never remove device IDs from our own PEP device list.
 private final class ContactOMEMOPropertiesController: UITableViewController {
@@ -220,6 +273,13 @@ class ContactViewController: UITableViewController {
             cell.account = account;
             cell.jid = jid;
             cell.vcard = vcard;
+            let exists = DBRosterStore.instance.item(for: account, jid: JID(jid)) != nil
+            cell.nameView.accessibilityHint = NSLocalizedString(exists ? "Edit contact" : "Add contact", comment: "roster contact action")
+            cell.onAvatarTap = { [weak self] image in
+                guard let self = self, self.presentedViewController == nil else { return }
+                self.present(ProfileAvatarViewController(image: image), animated: true)
+            }
+            cell.onNameTap = { [weak self] in self?.editRosterContact() }
         
             return cell;
         case .settings:
@@ -315,6 +375,24 @@ class ContactViewController: UITableViewController {
 //            let cell = tableView.dequeueReusableCell(withIdentifier: "ContactFormCell", for: indexPath as IndexPath) as! ContactFormTableViewCell;
 //            return cell;
         }
+    }
+
+    private func editRosterContact() {
+        guard presentedViewController == nil else { return }
+        let navigation = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "RosterItemEditNavigationController") as! UINavigationController
+        let editor = navigation.visibleViewController as! RosterItemEditViewController
+        editor.account = account
+        editor.jid = JID(jid)
+        let exists = DBRosterStore.instance.item(for: account, jid: JID(jid)) != nil
+        editor.title = NSLocalizedString(exists ? "Edit contact" : "Add contact", comment: "roster contact action")
+        if !exists {
+            editor.loadViewIfNeeded()
+            let header = tableView.cellForRow(at: IndexPath(row: 0, section: 0)) as? ContactBasicTableViewCell
+            let name = header?.nameView.text
+            editor.nameTextField.text = name == jid.stringValue ? nil : name
+        }
+        navigation.modalPresentationStyle = .formSheet
+        present(navigation, animated: true)
     }
 
     override func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {

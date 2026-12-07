@@ -52,6 +52,75 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
     override func viewDidLoad() {
         super.viewDidLoad();
         setupIdentityFooter();
+        roomAvatarView.isUserInteractionEnabled = true
+        roomAvatarView.isAccessibilityElement = true
+        roomAvatarView.accessibilityIdentifier = "group-profile-picture"
+        roomAvatarView.accessibilityLabel = NSLocalizedString("View profile picture", comment: "profile avatar action")
+        roomAvatarView.accessibilityTraits.insert(.button)
+        roomAvatarView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(showGroupAvatar)))
+        roomNameField.isUserInteractionEnabled = true
+        roomNameField.accessibilityIdentifier = "group-bookmark-name"
+        roomNameField.accessibilityTraits.insert(.button)
+        roomNameField.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(editGroupBookmark)))
+    }
+
+    @objc private func showGroupAvatar() {
+        guard presentedViewController == nil, let image = roomAvatarView.image else { return }
+        present(ProfileAvatarViewController(image: image), animated: true)
+    }
+
+    private var selectedGroupEncryption: ChatEncryption {
+        room.options.encryption ?? (room.features.contains(.omemo) ? Settings.messageEncryption : .none)
+    }
+
+    private var groupEncryptionLabel: String {
+        let mode = selectedGroupEncryption
+        let label = mode == .none ? NSLocalizedString("Without encryption", comment: "") : mode.description
+        return String.localizedStringWithFormat(NSLocalizedString("Outgoing messages: %@", comment: "selected group encryption"), label)
+    }
+
+    @objc private func editGroupBookmark() {
+        guard presentedViewController == nil else { return }
+        guard room.context?.isConnected == true, let bookmarks = room.context?.module(.pepBookmarks) else {
+            showBookmarkError(NSLocalizedString("Connect an account before editing bookmarks.", comment: "bookmark requires connection"))
+            return
+        }
+        let existing = bookmarks.currentBookmarks.conference(for: JID(room.jid))
+        let alert = UIAlertController(title: NSLocalizedString(existing == nil ? "Create bookmark" : "Edit bookmark", comment: "group bookmark action"), message: room.jid.stringValue + "\n\n" + groupEncryptionLabel, preferredStyle: .alert)
+        alert.addTextField { field in
+            field.text = existing?.name ?? self.room.name ?? self.room.jid.localPart
+            field.accessibilityLabel = NSLocalizedString("Bookmark name", comment: "group bookmark name")
+            field.autocapitalizationType = .sentences
+        }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Save", comment: ""), style: .default) { [weak self, weak alert] _ in
+            guard let self = self else { return }
+            guard self.room.context?.isConnected == true else {
+                self.showBookmarkError(NSLocalizedString("Connect an account before editing bookmarks.", comment: "bookmark requires connection"))
+                return
+            }
+            // A bookmark stores room identity/join details, never a new room or
+            // an encryption override. Preserve both the current join details
+            // and the room's existing encryption choice when changing its name.
+            let latest = bookmarks.currentBookmarks.conference(for: JID(self.room.jid))
+            let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let bookmark = Bookmarks.Conference(name: name?.isEmpty == false ? name : self.room.name,
+                jid: JID(self.room.jid), autojoin: latest?.autojoin ?? false,
+                nick: latest == nil ? self.room.nickname : latest?.nick,
+                password: latest == nil ? self.room.password : latest?.password)
+            bookmarks.addOrUpdate(bookmark: bookmark, completionHandler: { [weak self] result in
+                DispatchQueue.main.async {
+                    if case .failure(let error) = result { self?.showBookmarkError(error.localizedDescription) }
+                }
+            })
+        })
+        present(alert, animated: true)
+    }
+
+    private func showBookmarkError(_ message: String) {
+        let alert = UIAlertController(title: NSLocalizedString("Bookmarks", comment: ""), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+        present(alert, animated: true)
     }
 
     private func setupIdentityFooter() {
@@ -180,7 +249,7 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         roomAvatarView.layer.cornerRadius = roomAvatarView.frame.width / 2;
         roomAvatarView.layer.masksToBounds = true;
 //        roomAvatarView.widthAnchor.constraint(equalTo: roomAvatarView.heightAnchor).isActive = true;
-        room.optionsPublisher.compactMap({ $0.name }).receive(on: DispatchQueue.main).assign(to: \.text, on: roomNameField).store(in: &cancellables);
+        room.optionsPublisher.map({ [weak self] in $0.name ?? self?.room.jid.stringValue }).receive(on: DispatchQueue.main).assign(to: \.text, on: roomNameField).store(in: &cancellables);
         room.avatarPublisher.map({ $0 ?? AvatarManager.instance.defaultGroupchatAvatar }).receive(on: DispatchQueue.main).assign(to: \.avatar, on: roomAvatarView).store(in: &cancellables);
         room.descriptionPublisher.receive(on: DispatchQueue.main).assign(to: \.text, on: roomSubjectField).store(in: &cancellables);
         self.navigationItem.rightBarButtonItem = UIBarButtonItem(image: BlabberIconStyle.image(systemName: "pencil.circle"), style: .plain, target: self, action: #selector(MucChatSettingsViewController.editClicked(_:)));
@@ -192,7 +261,13 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
 //        }).store(in: &cancellables);
         pushNotificationsSwitch.isEnabled = false;
         pushNotificationsSwitch.isOn = false;
-        room.optionsPublisher.map({ $0.encryption?.description ?? NSLocalizedString("Default", comment: "encryption setting value") }).receive(on: DispatchQueue.main).assign(to: \.text, on: encryptionField).store(in: &cancellables);
+        room.optionsPublisher.combineLatest(room.featuresPublisher, Settings.$messageEncryption).receive(on: DispatchQueue.main).sink { [weak self] _, _, _ in
+            guard let self = self else { return }
+            let mode = self.selectedGroupEncryption
+            self.encryptionField.text = mode == .none ? NSLocalizedString("Without encryption", comment: "") : mode.description
+            self.roomNameField.accessibilityValue = self.groupEncryptionLabel
+        }.store(in: &cancellables);
+        roomNameField.accessibilityHint = NSLocalizedString("Edit bookmark", comment: "group bookmark action")
         room.optionsPublisher.map({ MucChatSettingsViewController.labelFor(conversationNotification: $0.notifications) }).receive(on: DispatchQueue.main).assign(to: \.text, on: notificationsField).store(in: &cancellables);
         refresh();
         ownerJIDs = nil;
@@ -379,9 +454,6 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
     }
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         if indexPath.section == 2 && indexPath.row == super.tableView(tableView, numberOfRowsInSection: 2) { return 64 };
-        if indexPath.section == 2 && indexPath.row == 1 && !room.features.contains(.omemo) {
-            return 0;
-        }
         return super.tableView(tableView, heightForRowAt: indexPath);
     }
     
@@ -430,7 +502,14 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
                 self.navigationController?.pushViewController(controller, animated: true);
             }
             if indexPath.row == 1 {
-                let controller = TablePickerViewController<ConversationEncryption>(options: [.openpgp, .omemo, .none], value: room.options.encryption ?? .none);
+                var options: [ConversationEncryption] = []
+                if room.features.contains(.openpgp) { options.append(.openpgp) }
+                if room.features.contains(.omemo) { options.append(.omemo) }
+                options.append(.none)
+                // Keep "Without encryption" reachable if a room has changed
+                // its permissions since an encrypted mode was selected.
+                guard options.count > 1 || selectedGroupEncryption != .none else { return }
+                let controller = TablePickerViewController<ConversationEncryption>(options: options, value: selectedGroupEncryption);
                 controller.sink(receiveValue: { value in
                     self.room.updateOptions({ (options) in
                         options.encryption = value;

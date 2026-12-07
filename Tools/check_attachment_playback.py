@@ -40,6 +40,12 @@ for name in ['RosterProviderGrouped.swift', 'RosterProviderFlat.swift']:
     providers.append(re.sub(r'\bpublic\s+', '', source))
 template = (root / 'Tests/AttachmentPlaybackSmoke/RosterLifecycleChecks.swift').read_text()
 roster_fixture.write_text(template.replace('// INSERT_PRODUCTION_ROSTER_PROVIDERS', '\n'.join(providers)))
+composer_fixture = output / 'ProductionComposer.swift'
+composer_source = (root / 'SiskinIM/chat/ChatViewInputBar.swift').read_text()
+assert composer_source.count('\nimport AVFoundation\n') == 1
+# Exercise the exact production composer and delegate. The recorder UI is not
+# involved in these checks and is replaced by a no-audio-access fixture.
+composer_fixture.write_text(composer_source.split('\nimport AVFoundation\n', 1)[0])
 sources = [
     'Tests/AttachmentPlaybackSmoke/main.swift',
     'Tests/AttachmentPlaybackSmoke/OpenPGPChecks.swift',
@@ -47,6 +53,8 @@ sources = [
     'Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift',
     'Tests/AttachmentPlaybackSmoke/ICEPeerConnectionChecks.swift',
     'Tests/AttachmentPlaybackSmoke/CallAudioChecks.swift',
+    'Tests/AttachmentPlaybackSmoke/ComposerInputChecks.swift',
+    str(composer_fixture),
     str(roster_fixture),
     'SiskinIM/util/Array+IndexChanges.swift',
     'SiskinIM/util/AudioSession.swift',

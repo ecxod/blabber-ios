@@ -240,16 +240,6 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         
 }
 
-class BaseConversationTitleView: UIView {
-    
-    @IBOutlet var nameView: UILabel!;
-    @IBOutlet var statusView: UILabel!;
-    
-    override var intrinsicContentSize: CGSize {
-        return UIView.layoutFittingExpandedSize
-    }
-}
-
 class ChatTitleView: BaseConversationTitleView {
 
     var encryption: ChatEncryption? = nil;
@@ -288,13 +278,6 @@ class ChatTitleView: BaseConversationTitleView {
         self.encryption = encryption;
         self.isBlocked = isBlocked;
         refresh();
-    }
-    
-    override func didMoveToSuperview() {
-        super.didMoveToSuperview();
-        if let superview = self.superview {
-            NSLayoutConstraint.activate([ self.widthAnchor.constraint(lessThanOrEqualTo: superview.widthAnchor, multiplier: 0.6)]);
-        }
     }
     
 //    func reload(for account: BareJID, with jid: BareJID) {

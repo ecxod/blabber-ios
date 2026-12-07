@@ -29,6 +29,9 @@ class ContactBasicTableViewCell: UITableViewCell {
     @IBOutlet var companyView: UILabel!
     @IBOutlet var jidView: UILabel!;
     @IBOutlet var accountView: UILabel!;
+
+    var onAvatarTap: ((UIImage) -> Void)?
+    var onNameTap: (() -> Void)?
     
     var account: BareJID!;
     var jid: BareJID!;
@@ -63,7 +66,31 @@ class ContactBasicTableViewCell: UITableViewCell {
         // Initialization code
         avatarView.layer.masksToBounds = true;
         avatarView.layer.cornerRadius = avatarView.frame.width / 2;
+        selectionStyle = .none
+        avatarView.isUserInteractionEnabled = true
+        avatarView.isAccessibilityElement = true
+        avatarView.accessibilityIdentifier = "contact-profile-picture"
+        avatarView.accessibilityLabel = NSLocalizedString("View profile picture", comment: "contact avatar action")
+        avatarView.accessibilityTraits.insert(.button)
+        avatarView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(avatarTapped)))
+        nameView.isUserInteractionEnabled = true
+        nameView.accessibilityIdentifier = "contact-roster-name"
+        nameView.accessibilityTraits.insert(.button)
+        nameView.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        nameView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(nameTapped)))
     }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        onAvatarTap = nil
+        onNameTap = nil
+    }
+
+    @objc private func avatarTapped() {
+        if let image = avatarView.image { onAvatarTap?(image) }
+    }
+
+    @objc private func nameTapped() { onNameTap?() }
 
     override func setSelected(_ selected: Bool, animated: Bool) {
         super.setSelected(selected, animated: animated)

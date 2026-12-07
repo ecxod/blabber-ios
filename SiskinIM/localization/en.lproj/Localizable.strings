@@ -1651,3 +1651,16 @@
 "Check any XMPP server. For account features, optionally sign in with an existing account. The password is sent directly to that server over verified TLS and is not saved. This check does not create an account or enable an external account for regular use." = "Check any XMPP server. For account features, optionally sign in with an existing account. The password is sent directly to that server over verified TLS and is not saved. This check does not create an account or enable an external account for regular use.";
 "Enter the full XMPP address for a test sign-in, or leave the password empty for the public check." = "Enter the full XMPP address for a test sign-in, or leave the password empty for the public check.";
 "A server advertisement is not a successful upload, call or push delivery. These practical tests, room permissions and the other client's capabilities need separate checks." = "A server advertisement is not a successful upload, call or push delivery. These practical tests, room permissions and the other client's capabilities need separate checks.";
+
+/* Composer send button preference */
+"Show send button" = "Show send button";
+"With the send button visible, Return inserts a new line. Hide the button to send messages with Return." = "With the send button visible, Return inserts a new line. Hide the button to send messages with Return.";
+/* Contact profile picture actions */
+"View profile picture" = "View profile picture";
+"Close profile picture" = "Close profile picture";
+
+/* Group profile and bookmarks */
+"Edit bookmark" = "Edit bookmark";
+"Bookmark name" = "Bookmark name";
+"Outgoing messages: %@" = "Outgoing messages: %@";
+"Connect an account before editing bookmarks." = "Connect an account before editing bookmarks.";

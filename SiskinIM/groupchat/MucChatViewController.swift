@@ -203,10 +203,7 @@ class MucChatViewController: BaseChatViewControllerWithDataSourceAndContextMenuA
 
 }
 
-class MucTitleView: UIView {
-    
-    @IBOutlet var nameView: UILabel!;
-    @IBOutlet var statusView: UILabel!;
+class MucTitleView: BaseConversationTitleView {
     
     var name: String? {
         get {
@@ -214,17 +211,6 @@ class MucTitleView: UIView {
         }
         set {
             nameView.text = newValue;
-        }
-    }
-    
-    override var intrinsicContentSize: CGSize {
-        return UIView.layoutFittingExpandedSize
-    }
-    
-    override func didMoveToSuperview() {
-        super.didMoveToSuperview();
-        if let superview = self.superview {
-            NSLayoutConstraint.activate([ self.widthAnchor.constraint(lessThanOrEqualTo: superview.widthAnchor, multiplier: 0.6)]);
         }
     }
     

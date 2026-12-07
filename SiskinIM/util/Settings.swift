@@ -172,8 +172,9 @@ class SettingsStore {
     var fileDownloadSizeLimit: Int;
     @UserDefaultsSetting(key: "confirmMessages", defaultValue: true)
     var confirmMessages: Bool;
-    @UserDefaultsSetting(key: "SendMessageOnReturn", defaultValue: true)
-    var sendMessageOnReturn: Bool;
+    // One source of truth: visible button inserts newlines; hidden button sends on Return.
+    @UserDefaultsSetting(key: "ShowSendButton", defaultValue: true)
+    var showSendButton: Bool;
     @UserDefaultsSetting(key: "CopyMessagesWithTimestamps", defaultValue: false)
     var copyMessagesWithTimestamps: Bool;
     @UserDefaultsSetting(key: "XmppPipelining", defaultValue: false)
