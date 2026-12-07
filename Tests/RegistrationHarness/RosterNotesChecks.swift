@@ -134,7 +134,7 @@ enum RosterNotesChecks {
         var writeFailed = false
         let deniedWrite = RosterNotesService(send: { iq, complete in
             if iq.type == .get { complete(.success(response(empty))) }
-            else { complete(.failure(.forbidden)) }
+            else { complete(.failure(XMPPError.forbidden())) }
         })
         deniedWrite.save("Draft", for: alice, original: "") { result in
             if case .failure = result { writeFailed = true }

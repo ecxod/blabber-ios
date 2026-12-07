@@ -163,11 +163,15 @@ final class ServerAnalysisProbe {
             }
         }
         if let account = target.account {
-            query(to: account, child: Element(name: "query", xmlns: "http://jabber.org/protocol/disco#info"), run: run) { [weak self] response in
-                guard let self = self, let info = Self.info(response, jid: account),
-                      let query = response?.findChild(name: "query", xmlns: "http://jabber.org/protocol/disco#info") else { return }
+            let accountQuery = Element(name: "query", xmlns: "http://jabber.org/protocol/disco#info")
+            query(to: account, child: accountQuery, run: run) { [weak self] response in
+                guard let self = self, let info = Self.info(response, jid: account) else { return }
+                guard let query = response?.findChild(name: "query", xmlns: "http://jabber.org/protocol/disco#info") else { return }
                 self.report?.accountFeatures = info.features
-                self.report?.accountPEP = query.mapChildren(transform: { $0 }).contains { $0.name == "identity" && $0.getAttribute("category") == "pubsub" && $0.getAttribute("type") == "pep" }
+                let accountChildren = query.mapChildren(transform: { $0 })
+                self.report?.accountPEP = accountChildren.contains { child in
+                    child.name == "identity" && child.getAttribute("category") == "pubsub" && child.getAttribute("type") == "pep"
+                }
             }
         }
         query(to: target.domain, child: Element(name: "query", xmlns: "http://jabber.org/protocol/disco#items"), run: run) { [weak self] response in
@@ -217,10 +221,16 @@ final class ServerAnalysisProbe {
 
     static func info(_ iq: Iq?, jid: String) -> ServerAnalysisReport.Service? {
         guard let query = iq?.findChild(name: "query", xmlns: "http://jabber.org/protocol/disco#info") else { return nil }
-        let features = Set(query.mapChildren(transform: { $0.name == "feature" ? $0.getAttribute("var") : nil }).compactMap { $0 })
-        let muc = query.mapChildren(transform: { $0 }).contains { $0.name == "identity" && $0.getAttribute("category") == "conference" && $0.getAttribute("type") == "text" }
-        let uploadForm = query.mapChildren(transform: { $0 }).first { form in
-            form.name == "x" && form.xmlns == "jabber:x:data" && form.mapChildren(transform: { $0 }).contains { field in
+        let children = query.mapChildren(transform: { $0 })
+        let features = Set(children.compactMap { child in
+            child.name == "feature" ? child.getAttribute("var") : nil
+        })
+        let muc = children.contains { child in
+            child.name == "identity" && child.getAttribute("category") == "conference" && child.getAttribute("type") == "text"
+        }
+        let uploadForm = children.first { form in
+            guard form.name == "x", form.xmlns == "jabber:x:data" else { return false }
+            return form.mapChildren(transform: { $0 }).contains { field in
                 field.name == "field" && field.getAttribute("var") == "FORM_TYPE" && field.findChild(name: "value")?.value == "urn:xmpp:http:upload:0"
             }
         }
