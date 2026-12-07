@@ -60,7 +60,7 @@ def create_project(output, sources, audio, library, headers, info, entitlements,
     embed_phase = add('embed-frameworks', isa='PBXCopyFilesBuildPhase', buildActionMask=2147483647,
                       dstPath='', dstSubfolderSpec=10, files=embedded_builds, name='Embed Frameworks', runOnlyForDeploymentPostprocessing=0) if embedded_builds else None
     settings = {
-        'PRODUCT_NAME': 'AttachmentPlaybackSmoke', 'PRODUCT_BUNDLE_IDENTIFIER': 'de.xmpp.siskin.attachment-smoke',
+        'PRODUCT_NAME': 'AttachmentPlaybackSmoke', 'PRODUCT_BUNDLE_IDENTIFIER': 'de.xmpp.blabber.attachment-smoke',
         'SWIFT_VERSION': '5.0', 'SWIFT_OPTIMIZATION_LEVEL': '-Onone', 'SDKROOT': 'iphoneos',
         'SUPPORTED_PLATFORMS': 'iphonesimulator', 'IPHONEOS_DEPLOYMENT_TARGET': '13.0',
         'TARGETED_DEVICE_FAMILY': '1', 'CLANG_ENABLE_MODULES': 'YES', 'CLANG_ENABLE_OBJC_ARC': 'YES',

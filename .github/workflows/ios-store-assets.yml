@@ -4,6 +4,11 @@ on:
   push:
     tags: ['store-assets-*']
   workflow_dispatch:
+    inputs:
+      validated_build_ref:
+        description: 'Green ios-build-* tag for the new de.xmpp.blabber app'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -20,18 +25,28 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       SCREENSHOT_REUSE_APP: "0"
+      VALIDATED_BUILD_REF: ${{ inputs.validated_build_ref || vars.STORE_VALIDATED_BUILD_REF }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - name: Require UI sources matching the validated 7.5 build 74
+      - name: Require UI sources matching the selected validated Blabber build
         run: |
           python3 - <<'PY'
+          import os
+          import re
           import subprocess
-          changed = set(subprocess.check_output(['git', 'diff', '--name-only', 'ios-build-20261206-20^{}', 'HEAD'], text=True).splitlines())
+          ref = os.environ.get('VALIDATED_BUILD_REF', '')
+          if not re.fullmatch(r'ios-build-[0-9]{8}-[0-9]+', ref):
+              raise SystemExit('Select a green ios-build-* tag for de.xmpp.blabber. Tag-triggered runs require STORE_VALIDATED_BUILD_REF.')
+          subprocess.run(['git', 'rev-parse', '--verify', ref + '^{commit}'], check=True)
+          identity = subprocess.check_output(['git', 'show', ref + ':Tools/apple_build_validation.py'], text=True)
+          if "BUNDLE = 'de.xmpp.blabber'" not in identity:
+              raise SystemExit('The selected build belongs to the old app identity.')
+          changed = set(subprocess.check_output(['git', 'diff', '--name-only', ref + '^{}', 'HEAD'], text=True).splitlines())
           allowed = {'Tools/capture_app_store_screenshots.py', 'Tools/AppStoreScreenshotFixture.swift', '.github/workflows/ios-store-assets.yml'}
           if changed - allowed:
-              raise SystemExit('UI differs from released build 74: ' + ', '.join(sorted(changed - allowed)))
+              raise SystemExit('UI differs from selected validated build: ' + ', '.join(sorted(changed - allowed)))
           print('Application sources match the validated IPA; changes affect only screenshot capture.')
           PY
       - name: Install existing signing identity for simulator Keychain and App Groups
@@ -57,14 +72,6 @@ jobs:
           python3 Tools/install_sdk_privacy.py
           xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages"
-      - name: Reuse the compiled simulator package from screenshot run 6
-        if: env.SCREENSHOT_REUSE_APP == '1'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download 47688212349 --repo "$GITHUB_REPOSITORY" --name store-simulator-app --dir "$RUNNER_TEMP/reused-simulator"
-          mkdir -p "$RUNNER_TEMP/store-simulator/Build/Products/Debug-iphonesimulator"
-          tar -xzf "$RUNNER_TEMP/reused-simulator/store-simulator-app.tgz" -C "$RUNNER_TEMP/store-simulator/Build/Products/Debug-iphonesimulator"
       - name: Capture actual iPhone and iPad app views
         run: |
           set -o pipefail
@@ -113,8 +120,8 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/app-store-screenshots/"*.png \
             --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
-            --title 'Blabber 7.5 — App Store screenshots' \
-            --notes 'Actual Blabber UIKit screens for validated version 7.5.0 (74), captured on iPhone and iPad simulators with offline fictional accounts. The screenshot bootstrap is separate from the signed release app.'
+            --title 'Blabber — App Store screenshots' \
+            --notes "Actual Blabber UIKit screens matching ${VALIDATED_BUILD_REF}, captured on iPhone and iPad simulators with offline fictional accounts. The screenshot bootstrap is separate from the signed release app."
       - name: Remove private signing material
         if: always()
         run: |

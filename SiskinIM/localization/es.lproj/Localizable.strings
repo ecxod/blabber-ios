@@ -417,7 +417,7 @@
 
 /* alert body
    push notifications option description */
-"Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push.xmpp.de and Apple Push Notification service." = "Recibe notificaciones de nuevos mensajes o llamadas mientras Blabber está en segundo plano. Las notificaciones se reenvían a través de push.xmpp.de y el servicio de notificaciones push de Apple.";
+"Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push-blabber.xmpp.de and Apple Push Notification service." = "Recibe notificaciones de nuevos mensajes o llamadas mientras Blabber está en segundo plano. Las notificaciones se reenvían a través de push-blabber.xmpp.de y el servicio de notificaciones push de Apple.";
 
 /* section footer */
 "If you don't know any XMPP server domain names, then select one of our trusted servers." = "Si no conoces ningún nombre de servidor de dominio XMPP, selecciona uno de los servidores de confianza.";

@@ -82,13 +82,13 @@ sources = [
     'SiskinIM/ui/BlabberIconStyle.swift',
     'SiskinIM/contacts/OMEMOIdentityTableViewCell.swift',
 ]
-bundle = 'de.xmpp.siskin.attachment-smoke'
+bundle = 'de.xmpp.blabber.attachment-smoke'
 info = output / 'SmokeInfo.plist'
 info.write_bytes(plistlib.dumps({
     'CFBundleIdentifier': bundle, 'CFBundleExecutable': 'AttachmentPlaybackSmoke',
     'CFBundleName': 'AttachmentPlaybackSmoke', 'CFBundleVersion': '1',
     'CFBundleShortVersionString': '1.0', 'CFBundlePackageType': 'APPL',
-    'OpenPGPKeychainAccessGroup': 'B7N29972VM.de.xmpp.siskin.openpgp',
+    'OpenPGPKeychainAccessGroup': 'B7N29972VM.de.xmpp.blabber.openpgp',
     'MinimumOSVersion': '13.0', 'LSRequiresIPhoneOS': True, 'UIDeviceFamily': [1],
 }))
 entitlements = output / 'smoke.entitlements'
@@ -96,7 +96,7 @@ entitlements.write_bytes(plistlib.dumps({
     'application-identifier': 'B7N29972VM.' + bundle,
     'get-task-allow': True,
     'com.apple.developer.team-identifier': 'B7N29972VM',
-    'keychain-access-groups': ['B7N29972VM.de.xmpp.siskin.openpgp'],
+    'keychain-access-groups': ['B7N29972VM.de.xmpp.blabber.openpgp'],
 }))
 identity = os.environ.get('SIGNING_IDENTITY')
 if not identity:
@@ -163,7 +163,7 @@ try:
             try:
                 subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '4m',
                             '--style', 'compact', '--predicate',
-                            'process == "AttachmentPlaybackSmoke" OR eventMessage CONTAINS[c] "de.xmpp.siskin.attachment-smoke"'], timeout=20)
+                            'process == "AttachmentPlaybackSmoke" OR eventMessage CONTAINS[c] "de.xmpp.blabber.attachment-smoke"'], timeout=20)
             except subprocess.TimeoutExpired:
                 print('System log diagnostic timed out', flush=True)
             if result.exists():

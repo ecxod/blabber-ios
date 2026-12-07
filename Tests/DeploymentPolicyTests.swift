@@ -12,12 +12,12 @@ struct DeploymentPolicyTests {
         precondition(!DeploymentPolicy.allowsAccount(localPart: nil, domain: "xmpp.de"))
         precondition(!DeploymentPolicy.allowsAccount(localPart: "", domain: "xmpp.de"))
 
-        precondition(DeploymentPolicy.allowsPushService("push.xmpp.de"))
-        for jid in ["push.tigase.im", "xmpp.de", "other.xmpp.de", "push.xmpp.de/resource", "user@push.xmpp.de"] {
+        precondition(DeploymentPolicy.allowsPushService("push-blabber.xmpp.de"))
+        for jid in ["push.tigase.im", "push.xmpp.de", "xmpp.de", "other.xmpp.de", "push-blabber.xmpp.de/resource", "user@push-blabber.xmpp.de"] {
             precondition(!DeploymentPolicy.allowsPushService(jid), jid)
         }
 
-        for address in ["https://xmpp.de/", "https://upload.xmpp.de/file", "https://push.xmpp.de/unregister-device/push.xmpp.de"] {
+        for address in ["https://xmpp.de/", "https://upload.xmpp.de/file", "https://push-blabber.xmpp.de/unregister-device/push-blabber.xmpp.de"] {
             precondition(DeploymentPolicy.allowsHTTP(URL(string: address)!), address)
         }
         for address in ["http://upload.xmpp.de/file", "https://push.tigase.im/", "https://xmpp.de.evil.test/",

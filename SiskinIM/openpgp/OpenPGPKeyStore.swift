@@ -71,7 +71,7 @@ final class OpenPGPKeyStore {
     }
     private func query(account: String, fingerprint: String) throws -> [String: Any] {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "OpenPGPKeychainAccessGroup") as? String,
-              !group.isEmpty, !group.contains("$("), group.hasSuffix(".de.xmpp.siskin.openpgp") else {
+              !group.isEmpty, !group.contains("$("), group.hasSuffix(".de.xmpp.blabber.openpgp") else {
             throw OpenPGPCrypto.Failure("OpenPGP Keychain access is not configured for this build");
         };
         return [kSecAttrAccessGroup as String: group, kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "de.xmpp.blabber.openpgp", kSecAttrAccount as String: account + "/" + fingerprint];

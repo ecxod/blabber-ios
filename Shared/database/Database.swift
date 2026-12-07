@@ -26,7 +26,7 @@ import Martin
 extension Database {
     
     public static func mainDatabaseUrl() -> URL {
-        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.de.xmpp.siskin.shared")!.appendingPathComponent("siskinim_main.db");
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.de.xmpp.blabber.shared")!.appendingPathComponent("siskinim_main.db");
     }
     
 }

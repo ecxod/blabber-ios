@@ -1,6 +1,13 @@
 Private XMPP.de push gateway
 ===========================
 
+The new ``de.xmpp.blabber`` identity has a separate, prepared configuration at
+``deploy/config.blabber.example.json`` for ``push-blabber.xmpp.de``. The original
+deployment below continues to serve the old app during the transition. See
+``Documentation/restructured/App_identity_switch.rst`` for the coordinated
+TestFlight/App Store switch and deployment prerequisites. The new instance has
+not been deployed by this source change.
+
 The gateway implements Siskin's XEP-0050 device registration and XEP-0357 push
 component interface. It runs on obsi as ``push.xmpp.de`` and sends notifications
 directly to Apple's production HTTP/2 APNs API for ``de.xmpp.siskin``. No Tigase

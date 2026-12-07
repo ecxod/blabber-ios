@@ -135,7 +135,7 @@ def main():
     api = AppleAPI(args.key.read_bytes(), args.key_id, args.issuer)
     app = api.request('GET', '/v1/apps/' + args.app_id)
     if app['attributes']['bundleId'] != BUNDLE:
-        raise SystemExit('Apple app record does not match de.xmpp.siskin')
+        raise SystemExit('Apple app record does not match de.xmpp.blabber')
     print(f'App {args.app_id}: {BUNDLE}, version {version}, build {build}', flush=True)
     if args.status:
         if not state.get('upload_id'):

@@ -14,11 +14,11 @@ import secrets
 import subprocess
 
 TEAM = 'B7N29972VM'
-GROUP = 'group.de.xmpp.siskin.shared'
+GROUP = 'group.de.xmpp.blabber.shared'
 TARGETS = {
-    'de.xmpp.siskin': 'FE94E54D1CCBA74F00FAE755',
-    'de.xmpp.siskin.Share': 'FE4DDF601F39E0B600A4CE5A',
-    'de.xmpp.siskin.NotificationService': 'FE759FAA2370ACA4001E78D9',
+    'de.xmpp.blabber': 'FE94E54D1CCBA74F00FAE755',
+    'de.xmpp.blabber.Share': 'FE4DDF601F39E0B600A4CE5A',
+    'de.xmpp.blabber.NotificationService': 'FE759FAA2370ACA4001E78D9',
 }
 
 
@@ -75,13 +75,13 @@ def main():
             raise SystemExit('Profile identity mismatch: ' + identifier)
         if GROUP not in ent.get('com.apple.security.application-groups', []):
             raise SystemExit('Shared App Group missing: ' + identifier)
-        if identifier == 'de.xmpp.siskin' and not any(fnmatch.fnmatchcase(TEAM + '.de.xmpp.siskin.openpgp', pattern)
+        if identifier == 'de.xmpp.blabber' and not any(fnmatch.fnmatchcase(TEAM + '.de.xmpp.blabber.openpgp', pattern)
                 for pattern in ent.get('keychain-access-groups', [])):
             raise SystemExit('Main profile missing isolated OpenPGP Keychain group')
         if (info['ExpirationDate'] <= dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
                 or info.get('ProvisionedDevices') or ent.get('get-task-allow')):
             raise SystemExit('Expired profile or unexpected distribution type: ' + identifier)
-        if identifier == 'de.xmpp.siskin' and (ent.get('aps-environment') != 'production'
+        if identifier == 'de.xmpp.blabber' and (ent.get('aps-environment') != 'production'
                 or not ent.get('com.apple.developer.usernotifications.communication')):
             raise SystemExit('Main profile missing production push or Communication Notifications')
         (profile_dir / (info['UUID'] + '.mobileprovision')).write_bytes(temp.read_bytes())
@@ -95,7 +95,7 @@ def main():
         pattern = r'(' + config_id + r' /\* Release \*/ = \{\n\s*isa = XCBuildConfiguration;\n\s*buildSettings = \{)(.*?)(\n\s*\};\n\s*name = Release;\n\s*\};)'
         def patch(match):
             settings = re.sub(r'^\s*PROVISIONING_PROFILE(?:_SPECIFIER)? = .*?;\n', '\n', match[2], flags=re.M)
-            if identifier == 'de.xmpp.siskin':
+            if identifier == 'de.xmpp.blabber':
                 entitlements = plistlib.loads(Path('SiskinIM.entitlements').read_bytes())
                 entitlements['aps-environment'] = 'production'
                 path = work / 'distribution.entitlements'

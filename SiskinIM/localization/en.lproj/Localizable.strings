@@ -417,7 +417,7 @@
 
 /* alert body
    push notifications option description */
-"Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push.xmpp.de and Apple Push Notification service." = "Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push.xmpp.de and Apple Push Notification service.";
+"Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push-blabber.xmpp.de and Apple Push Notification service." = "Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push-blabber.xmpp.de and Apple Push Notification service.";
 
 /* section footer */
 "If you don't know any XMPP server domain names, then select one of our trusted servers." = "If you don't know any XMPP server domain names, then select one of our trusted servers.";
@@ -1628,7 +1628,7 @@
 "Stream management is advertised. Resuming a lost connection has not been tested." = "Stream management is advertised. Resuming a lost connection has not been tested.";
 "Stream management has not been observed on an authenticated stream." = "Stream management has not been observed on an authenticated stream.";
 "Push is not advertised for this account. Background delivery cannot be confirmed." = "Push is not advertised for this account. Background delivery cannot be confirmed.";
-"Push is advertised, but push.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent." = "Push is advertised, but push.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent.";
+"Push is advertised, but push-blabber.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent." = "Push is advertised, but push-blabber.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent.";
 "Standard push is advertised, but extensions used by Blabber are missing. Background messages and calls have not been verified." = "Standard push is advertised, but extensions used by Blabber are missing. Background messages and calls have not been verified.";
 "Push and Blabber's encryption and priority extensions are advertised. This check does not send notifications or prove delivery to a locked iPhone." = "Push and Blabber's encryption and priority extensions are advertised. This check does not send notifications or prove delivery to a locked iPhone.";
 "Upload service found; advertised file limit: %@. No file was uploaded." = "Upload service found; advertised file limit: %@. No file was uploaded.";

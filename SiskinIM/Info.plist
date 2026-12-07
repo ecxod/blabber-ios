@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
 	<key>OpenPGPKeychainAccessGroup</key>
-	<string>$(AppIdentifierPrefix)de.xmpp.siskin.openpgp</string>
+	<string>$(AppIdentifierPrefix)de.xmpp.blabber.openpgp</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>de.xmpp.siskin.refresh</string>
+		<string>de.xmpp.blabber.refresh</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
@@ -32,7 +32,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>de.xmpp.siskin</string>
+			<string>de.xmpp.blabber</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>xmpp</string>

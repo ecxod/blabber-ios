@@ -14,7 +14,7 @@ import httpx
 import jwt
 
 from gateway import (APNs, COMPONENT, COMMANDS, DISCO, ENCRYPT, FORMS, PRIORITY, PROVIDER,
-                     PUBSUB, PUSH, PUSH_JID, TOPIC, Protocol, Store, http_app)
+                     PUBSUB, PUSH, PUSH_JID, TOPIC, BLABBER_PUSH_JID, BLABBER_TOPIC, Protocol, Store, deployment, http_app)
 
 
 def command(action="register-device", account="alice@xmpp.de/phone", token="ab" * 32, **extras):
@@ -61,6 +61,31 @@ class ProtocolTests(unittest.TestCase):
         self.assertIsNotNone(self.store.get(node))
         self.protocol.handle(command("unregister-device"))
         self.assertIsNone(self.store.get(node))
+
+    def test_new_app_uses_an_isolated_component_and_store(self):
+        new_store = Store(":memory:")
+        self.addCleanup(new_store.db.close)
+        protocol = Protocol(new_store, jid=BLABBER_PUSH_JID)
+        request = command()
+        self.assertEqual(protocol.handle(request).get("type"), "error")
+        request.set("to", BLABBER_PUSH_JID)
+        result = protocol.handle(request)
+        self.assertEqual(result.get("type"), "result")
+        self.assertEqual(result.get("from"), BLABBER_PUSH_JID)
+        node = result.find(f".//{{{FORMS}}}field[@var='node']/{{{FORMS}}}value").text
+        self.assertIsNone(self.store.get(node))
+        notification = push(node)
+        notification.set("to", BLABBER_PUSH_JID)
+        self.assertEqual(protocol.handle(notification).get("type"), "result")
+        self.assertIsNotNone(new_store.next_job(time.time() + 1))
+        self.assertIsNone(self.store.next_job(time.time() + 1))
+
+    def test_component_and_topic_must_belong_to_same_app(self):
+        self.assertEqual(deployment({"topic": TOPIC}), (PUSH_JID, TOPIC))
+        self.assertEqual(deployment({"component_jid": BLABBER_PUSH_JID, "topic": BLABBER_TOPIC}), (BLABBER_PUSH_JID, BLABBER_TOPIC))
+        for config in ({"topic": BLABBER_TOPIC}, {"component_jid": BLABBER_PUSH_JID, "topic": TOPIC}, {"component_jid": "evil.test", "topic": TOPIC}):
+            with self.assertRaises(ValueError):
+                deployment(config)
 
     def test_reject_foreign_accounts_bad_provider_and_malformed_tokens(self):
         for request in [command(account="alice@evil.test"), command(account="xmpp.de"),
@@ -179,7 +204,7 @@ class NetworkBoundaryTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_http_unregister_validates_account_and_token(self):
         node = register(Protocol(self.store))
-        component = type("State", (), {"ready": True})()
+        component = type("State", (), {"ready": True, "protocol": Protocol(self.store)})()
         async with TestClient(TestServer(http_app(self.store, component))) as client:
             url = "/unregister-device/" + PUSH_JID
             data = {"account": "alice@xmpp.de", "provider": PROVIDER, "device-token": "ab" * 32}
@@ -189,6 +214,40 @@ class NetworkBoundaryTests(unittest.IsolatedAsyncioTestCase):
             result = await client.post(url, json=data)
             self.assertEqual(await result.json(), {"result": "success"})
             self.assertIsNone(self.store.get(node))
+
+    async def test_new_app_uses_new_apns_topics_and_unregister_endpoint(self):
+        new_store = Store(":memory:")
+        self.addCleanup(new_store.db.close)
+        protocol = Protocol(new_store, jid=BLABBER_PUSH_JID)
+        registration = command(**{"device-second-token": "cd" * 32})
+        registration.set("to", BLABBER_PUSH_JID)
+        result = protocol.handle(registration)
+        node = result.find(f".//{{{FORMS}}}field[@var='node']/{{{FORMS}}}value").text
+        with tempfile.TemporaryDirectory() as directory:
+            key = ec.generate_private_key(ec.SECP256R1())
+            path = Path(directory, "key.p8")
+            path.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+            requests = []
+            def receive(request):
+                requests.append(request)
+                return httpx.Response(200)
+            async with httpx.AsyncClient(transport=httpx.MockTransport(receive), follow_redirects=False) as client:
+                apns = APNs({"key_file": str(path), "key_id": "ABCDEFGHIJ", "team_id": "1234567890", "component_jid": BLABBER_PUSH_JID, "topic": BLABBER_TOPIC, "environment": "production"}, client=client)
+                for kind, suffix in [(None, ""), ("voip", ".voip")]:
+                    message = push(node, kind=kind)
+                    message.set("to", BLABBER_PUSH_JID)
+                    self.assertEqual(protocol.handle(message).get("type"), "result")
+                    job = new_store.next_job(time.time() + 1)
+                    await apns.send(job)
+                    self.assertEqual(requests[-1].headers["apns-topic"], BLABBER_TOPIC + suffix)
+                    new_store.delivered(job)
+        component = type("State", (), {"ready": True, "protocol": protocol})()
+        async with TestClient(TestServer(http_app(new_store, component))) as client:
+            data = {"account": "alice@xmpp.de", "provider": PROVIDER, "device-token": "ab" * 32}
+            self.assertEqual((await client.post("/unregister-device/" + PUSH_JID, json=data)).status, 404)
+            self.assertIsNotNone(new_store.get(node))
+            self.assertEqual((await client.post("/unregister-device/" + BLABBER_PUSH_JID, json=data)).status, 200)
+            self.assertIsNone(new_store.get(node))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,33 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          blabber-push
+# Required-Start:    $network $remote_fs prosody
+# Required-Stop:     $network $remote_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Private Blabber APNs gateway
+### END INIT INFO
+set -eu
+PIDFILE=/run/blabber-push/gateway.pid
+DAEMON=/opt/blabber-push/venv/bin/python
+case "${1:-}" in
+  start)
+    install -d -o blabber-push -g blabber-push -m 750 /run/blabber-push
+    start-stop-daemon --start --quiet --oknodo --background --make-pidfile \
+      --pidfile "$PIDFILE" --chuid blabber-push:blabber-push --chdir /opt/blabber-push \
+      --startas /bin/sh -- -c 'umask 077; exec /opt/blabber-push/venv/bin/python /opt/blabber-push/gateway.py --config /etc/blabber-push/config.json >>/var/log/blabber-push/gateway.log 2>&1'
+    ;;
+  stop)
+    start-stop-daemon --stop --quiet --oknodo --retry TERM/20/KILL/5 \
+      --pidfile "$PIDFILE" --user blabber-push
+    rm -f "$PIDFILE"
+    ;;
+  restart|force-reload)
+    "$0" stop
+    "$0" start
+    ;;
+  status)
+    start-stop-daemon --status --pidfile "$PIDFILE" --user blabber-push
+    ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 2 ;;
+esac

@@ -5,7 +5,7 @@ public enum DeploymentPolicy {
     public static let accountDomain = "xmpp.de"
     public static let xmppHost = "xmpp.de"
     public static let xmppPort = 5223
-    public static let pushService = "push.xmpp.de"
+    public static let pushService = "push-blabber.xmpp.de"
 
     public static func allowsAccount(localPart: String?, domain: String) -> Bool {
         return !(localPart?.isEmpty ?? true) && domain.lowercased() == accountDomain

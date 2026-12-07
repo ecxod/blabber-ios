@@ -8,12 +8,12 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.de.xmpp.siskin.shared</string>
+		<string>group.de.xmpp.blabber.shared</string>
 	</array>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)de.xmpp.siskin</string>
-		<string>$(AppIdentifierPrefix)de.xmpp.siskin.openpgp</string>
+		<string>$(AppIdentifierPrefix)de.xmpp.blabber</string>
+		<string>$(AppIdentifierPrefix)de.xmpp.blabber.openpgp</string>
 	</array>
 </dict>
 </plist>

@@ -24,7 +24,7 @@ import Martin
 
 public class NotificationEncryptionKeys {
     
-    private static let storage = UserDefaults(suiteName: "group.de.xmpp.siskin.shared")!;
+    private static let storage = UserDefaults(suiteName: "group.de.xmpp.blabber.shared")!;
     
     public static func key(for account: BareJID) -> Data? {
         storage.data(forKey: account.stringValue)

@@ -45,7 +45,7 @@ class SigningConfigurationTests(unittest.TestCase):
             identifier = Path(args[-1]).read_text()
             ent = {'application-identifier': signing.TEAM + '.' + identifier,
                    'com.apple.security.application-groups': [] if self.bad_group else [signing.GROUP],
-                   'keychain-access-groups': [signing.TEAM + ('.de.xmpp.siskin' if self.bad_openpgp_group else '.*')],
+                   'keychain-access-groups': [signing.TEAM + ('.de.xmpp.blabber' if self.bad_openpgp_group else '.*')],
                    'aps-environment': 'production',
                    'com.apple.developer.usernotifications.communication': True}
             if self.bad_identity:
@@ -101,7 +101,7 @@ class SigningConfigurationTests(unittest.TestCase):
 
     def test_extensions_do_not_share_openpgp_private_keys(self):
         main = plistlib.loads((ROOT / 'SiskinIM.entitlements').read_bytes())
-        group = '$(AppIdentifierPrefix)de.xmpp.siskin.openpgp'
+        group = '$(AppIdentifierPrefix)de.xmpp.blabber.openpgp'
         self.assertIn(group, main['keychain-access-groups'])
         info = plistlib.loads((ROOT / 'SiskinIM/Info.plist').read_bytes())
         self.assertEqual(info['OpenPGPKeychainAccessGroup'], group)

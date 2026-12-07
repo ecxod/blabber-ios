@@ -32,7 +32,7 @@ import Intents
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
     
-    fileprivate let backgroundRefreshTaskIdentifier = "de.xmpp.siskin.refresh";
+    fileprivate let backgroundRefreshTaskIdentifier = "de.xmpp.blabber.refresh";
     
     var window: UIWindow?
     

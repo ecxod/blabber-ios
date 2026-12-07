@@ -25,8 +25,8 @@ from cryptography.hazmat.primitives.serialization import pkcs12
 from cryptography.x509.oid import NameOID
 
 TEAM = 'B7N29972VM'
-GROUP = 'group.de.xmpp.siskin.shared'
-BUNDLES = ('de.xmpp.siskin', 'de.xmpp.siskin.Share', 'de.xmpp.siskin.NotificationService')
+GROUP = 'group.de.xmpp.blabber.shared'
+BUNDLES = ('de.xmpp.blabber', 'de.xmpp.blabber.Share', 'de.xmpp.blabber.NotificationService')
 
 
 def save(path, data):
@@ -120,7 +120,7 @@ def main():
             if bundle == BUNDLES[0]:
                 capabilities = request('GET', f'/v1/bundleIds/{bundle_id}/bundleIdCapabilities')
                 if 'USERNOTIFICATIONS_COMMUNICATION' not in {x['attributes']['capabilityType'] for x in capabilities}:
-                    raise SystemExit('Enable Communication Notifications on de.xmpp.siskin in the Apple Developer portal first')
+                    raise SystemExit('Enable Communication Notifications on de.xmpp.blabber in the Apple Developer portal first')
             profile_id = state.setdefault('profile_ids', {}).get(bundle)
             if profile_id:
                 profile = request('GET', '/v1/profiles/' + profile_id)

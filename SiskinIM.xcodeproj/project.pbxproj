@@ -2238,7 +2238,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 7.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.siskin.Share";
+				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.blabber.Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -2271,7 +2271,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 7.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.siskin.Share";
+				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.blabber.Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -2308,7 +2308,7 @@
 				MARKETING_VERSION = 7.5.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.NotificationService;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -2346,7 +2346,7 @@
 				);
 				MARKETING_VERSION = 7.5.0;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.NotificationService;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -2389,7 +2389,7 @@
 				);
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.Shared;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber.Shared;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SKIP_INSTALL = YES;
 				SUPPORTS_MACCATALYST = NO;
@@ -2437,7 +2437,7 @@
 					"@loader_path/Frameworks",
 				);
 				MTL_FAST_MATH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin.Shared;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber.Shared;
 				PRODUCT_NAME = "$(TARGET_NAME:c99extidentifier)";
 				SKIP_INSTALL = YES;
 				SUPPORTS_MACCATALYST = NO;
@@ -2599,7 +2599,7 @@
 				);
 				MARKETING_VERSION = 7.5.0;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber;
 				PRODUCT_NAME = Siskin;
 				PROVISIONING_PROFILE = "";
 				STRIP_INSTALLED_PRODUCT = NO;
@@ -2639,7 +2639,7 @@
 				);
 				MARKETING_VERSION = 7.5.0;
 				ONLY_ACTIVE_ARCH = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.siskin;
+				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber;
 				PRODUCT_NAME = Siskin;
 				PROVISIONING_PROFILE = "";
 				STRIP_INSTALLED_PRODUCT = NO;

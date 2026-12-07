@@ -8,7 +8,7 @@ import re
 import zipfile
 
 TEAM = 'B7N29972VM'
-BUNDLE = 'de.xmpp.siskin'
+BUNDLE = 'de.xmpp.blabber'
 IDENTIFIERS = {BUNDLE, BUNDLE + '.Share', BUNDLE + '.NotificationService'}
 
 
@@ -93,7 +93,7 @@ def ipa_metadata(path, require_upload_ready=True):
                 raise ValueError('Duplicate application identifier')
             apps[identifier] = (str(info['CFBundleShortVersionString']), str(info['CFBundleVersion']))
         if set(apps) != IDENTIFIERS:
-            raise ValueError('IPA must contain de.xmpp.siskin and its two registered extensions')
+            raise ValueError('IPA must contain de.xmpp.blabber and its two registered extensions')
         if len(set(apps.values())) != 1:
             raise ValueError('Main application and extension versions differ')
         main = plistlib.loads(archive.read(mains[0]))

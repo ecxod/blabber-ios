@@ -62,7 +62,7 @@ class NotificationSettingsViewController: UITableViewController {
         switch section {
         case 0:
             if UIApplication.shared.isRegisteredForRemoteNotifications {
-                return NSLocalizedString("Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push.xmpp.de and Apple Push Notification service.", comment: "push notifications option description");
+                return NSLocalizedString("Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push-blabber.xmpp.de and Apple Push Notification service.", comment: "push notifications option description");
             } else {
                 return NSLocalizedString("You need to allow application to show notifications and for background refresh.", comment: "push notifications not allowed warning")
             }

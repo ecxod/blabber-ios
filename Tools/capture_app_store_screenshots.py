@@ -54,7 +54,7 @@ if os.environ.get('SCREENSHOT_REUSE_APP') != '1':
     finally:
         source.write_text(original)
 app = temp / 'store-simulator/Build/Products/Debug-iphonesimulator/Siskin.app'
-bundle = 'de.xmpp.siskin'
+bundle = 'de.xmpp.blabber'
 info = plistlib.loads((app / 'Info.plist').read_bytes())
 # Xcode 16+ can put Debug code in a sidecar dylib and leave a tiny launcher.
 executables = [app / info['CFBundleExecutable']] + list(app.glob('*.debug.dylib'))

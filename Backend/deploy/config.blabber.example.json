@@ -1,0 +1,12 @@
+{
+  "component_jid": "push-blabber.xmpp.de",
+  "component_secret": "REPLACE_WITH_A_SEPARATE_RANDOM_COMPONENT_SECRET",
+  "component_port": 5347,
+  "http_port": 8766,
+  "database": "/var/lib/blabber-push/state.sqlite3",
+  "key_file": "/etc/blabber-push/keys/AuthKey.p8",
+  "key_id": "REPLACE_WITH_APPLE_KEY_ID",
+  "team_id": "B7N29972VM",
+  "topic": "de.xmpp.blabber",
+  "environment": "production"
+}

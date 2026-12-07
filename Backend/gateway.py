@@ -35,7 +35,17 @@ PROVIDER = "tigase:messenger:apns:1"
 PUSH_JID = "push.xmpp.de"
 ACCOUNT_DOMAIN = "xmpp.de"
 TOPIC = "de.xmpp.siskin"
+BLABBER_PUSH_JID = "push-blabber.xmpp.de"
+BLABBER_TOPIC = "de.xmpp.blabber"
+DEPLOYMENTS = {PUSH_JID: TOPIC, BLABBER_PUSH_JID: BLABBER_TOPIC}
 FEATURES = [PUSH, COMMANDS, DISCO, ITEMS, ENCRYPT, "tigase:push:encrypt:aes-128-gcm"]
+
+
+def deployment(config):
+    jid = config.get("component_jid", PUSH_JID)
+    if DEPLOYMENTS.get(jid) != config.get("topic"):
+        raise ValueError("Push component and app topic must match a supported deployment")
+    return jid, config["topic"]
 
 
 class Rejected(Exception):
@@ -170,17 +180,20 @@ def notification_payload(notification, device):
 
 
 class Protocol:
-    def __init__(self, store):
+    def __init__(self, store, jid=PUSH_JID):
+        if jid not in DEPLOYMENTS:
+            raise ValueError("Unknown push component")
         self.store = store
+        self.jid = jid
 
     def handle(self, request):
         if request.get("type") not in ("get", "set"):
             return None
         response = ET.Element(f"{{{COMPONENT}}}iq", {"type": "result", "id": request.get("id", ""),
-            "from": PUSH_JID, "to": request.get("from", "")})
+            "from": self.jid, "to": request.get("from", "")})
         try:
             sender = JID(request.get("from", ""))
-            if sender.domain != ACCOUNT_DOMAIN or request.get("to", "").split("/")[0] != PUSH_JID:
+            if sender.domain != ACCOUNT_DOMAIN or request.get("to", "").split("/")[0] != self.jid:
                 raise Rejected("forbidden", "auth")
             if len(ET.tostring(request)) > 16000:
                 raise Rejected("resource-constraint", "wait")
@@ -243,11 +256,12 @@ class Protocol:
 
 class APNs:
     def __init__(self, config, client=None):
+        _, self.topic = deployment(config)
         self.key = Path(config["key_file"]).read_text()
         self.key_id, self.team_id = config["key_id"], config["team_id"]
         if not all(re.fullmatch(r"[A-Z0-9]{10}", value) for value in (self.key_id, self.team_id)):
             raise ValueError("Invalid Apple key/team identifiers")
-        if config.get("topic") != TOPIC or config.get("environment") not in ("production", "sandbox"):
+        if config.get("environment") not in ("production", "sandbox"):
             raise ValueError("Invalid app topic or APNs environment")
         host = "api.push.apple.com" if config["environment"] == "production" else "api.sandbox.push.apple.com"
         self.url = "https://" + host + "/3/device/"
@@ -268,7 +282,7 @@ class APNs:
         token = job["voip_token"] if voip else job["token"]
         push_type = "voip" if voip else ("alert" if job["priority"] else "background")
         return await self.client.post(self.url + device_token(token), content=job["payload"].encode(), headers={
-            "authorization": self.authorization(), "apns-topic": TOPIC + (".voip" if voip else ""),
+            "authorization": self.authorization(), "apns-topic": self.topic + (".voip" if voip else ""),
             "apns-push-type": push_type, "apns-priority": "10" if job["priority"] else "5",
             "apns-expiration": str(int(job["expires"])), "content-type": "application/json"})
 
@@ -301,7 +315,10 @@ async def deliver(store, apns, stopping):
 
 class Component(ComponentXMPP):
     def __init__(self, config, protocol):
-        super().__init__(PUSH_JID, config["component_secret"], "127.0.0.1", config.get("component_port", 5347))
+        jid, _ = deployment(config)
+        if protocol.jid != jid:
+            raise ValueError("Protocol and component identity differ")
+        super().__init__(jid, config["component_secret"], "127.0.0.1", config.get("component_port", 5347))
         self.protocol, self.ready, self.stopping = protocol, False, False
         self.register_handler(CoroutineCallback("private-push-iq", MatchXPath(f"{{{COMPONENT}}}iq"), self.handle_iq))
         self.add_event_handler("session_start", self.started)
@@ -352,15 +369,16 @@ def http_app(store, component):
 
     app.router.add_get("/healthz", health)
     for prefix in ("", "/rest/push"):
-        app.router.add_post(prefix + "/unregister-device/" + PUSH_JID, unregister)
+        app.router.add_post(prefix + "/unregister-device/" + component.protocol.jid, unregister)
     return app
 
 
 async def run(config):
     os.umask(0o077)
+    jid, _ = deployment(config)
     store = Store(config["database"])
     apns = APNs(config)
-    component = Component(config, Protocol(store))
+    component = Component(config, Protocol(store, jid=jid))
     stopping = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):

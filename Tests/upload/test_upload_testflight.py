@@ -23,11 +23,11 @@ class UploadTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / 'Siskin.ipa'
 
-    def ipa(self, main='de.xmpp.siskin', extension_build='1'):
+    def ipa(self, main='de.xmpp.blabber', extension_build='1'):
         with zipfile.ZipFile(self.path, 'w') as archive:
             entries = [('Payload/Siskin.app/Info.plist', main, '1'),
-                       ('Payload/Siskin.app/PlugIns/Share.appex/Info.plist', 'de.xmpp.siskin.Share', extension_build),
-                       ('Payload/Siskin.app/PlugIns/NotificationService.appex/Info.plist', 'de.xmpp.siskin.NotificationService', '1')]
+                       ('Payload/Siskin.app/PlugIns/Share.appex/Info.plist', 'de.xmpp.blabber.Share', extension_build),
+                       ('Payload/Siskin.app/PlugIns/NotificationService.appex/Info.plist', 'de.xmpp.blabber.NotificationService', '1')]
             for path, identifier, build in entries:
                 archive.writestr(path, plistlib.dumps({'CFBundleIdentifier': identifier,
                     'CFBundleVersion': build, 'CFBundleShortVersionString': '7.4.0', 'DTSDKName':'iphoneos26.2'}))
@@ -53,6 +53,11 @@ class UploadTests(unittest.TestCase):
     def test_reads_matching_main_app_and_extensions(self):
         self.ipa()
         self.assertEqual(upload.ipa_metadata(self.path), ('7.4.0', '1'))
+
+    def test_new_app_does_not_accept_the_old_app_binary(self):
+        self.ipa(main='de.xmpp.siskin')
+        with self.assertRaisesRegex(ValueError, 'de.xmpp.blabber'):
+            upload.ipa_metadata(self.path)
 
     def test_rejects_sdk_18_before_upload(self):
         self.ipa()

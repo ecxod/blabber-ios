@@ -417,7 +417,7 @@
 
 /* alert body
    push notifications option description */
-"Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push.xmpp.de and Apple Push Notification service." = "Erhalte Benachrichtigungen über neue Nachrichten oder Anrufe, während Blabber im Hintergrund läuft. Die Benachrichtigungen werden über push.xmpp.de und den Apple Push Notification Service weitergeleitet.";
+"Receive notifications of new messages or calls while Blabber is in the background. Notifications are forwarded via push-blabber.xmpp.de and Apple Push Notification service." = "Erhalte Benachrichtigungen über neue Nachrichten oder Anrufe, während Blabber im Hintergrund läuft. Die Benachrichtigungen werden über push-blabber.xmpp.de und den Apple Push Notification Service weitergeleitet.";
 
 /* section footer */
 "If you don't know any XMPP server domain names, then select one of our trusted servers." = "Wenn du keine XMPP-Server-Domainnamen kennst, dann wähle einen unserer vertrauenswürdigen Server.";
@@ -1628,7 +1628,7 @@
 "Stream management is advertised. Resuming a lost connection has not been tested." = "Stream Management wird angekündigt. Die Wiederaufnahme einer unterbrochenen Verbindung wurde noch nicht getestet.";
 "Stream management has not been observed on an authenticated stream." = "Stream Management wurde bisher nicht in einer angemeldeten Verbindung beobachtet.";
 "Push is not advertised for this account. Background delivery cannot be confirmed." = "Push wird für dieses Konto nicht angekündigt. Die Zustellung im Hintergrund kann nicht bestätigt werden.";
-"Push is advertised, but push.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent." = "Push wird angekündigt. push.xmpp.de akzeptiert derzeit jedoch nur XMPP.de-Konten. Es wurde keine Testbenachrichtigung versendet.";
+"Push is advertised, but push-blabber.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent." = "Push wird angekündigt. push-blabber.xmpp.de akzeptiert derzeit jedoch nur XMPP.de-Konten. Es wurde keine Testbenachrichtigung versendet.";
 "Standard push is advertised, but extensions used by Blabber are missing. Background messages and calls have not been verified." = "Standard-Push wird angekündigt, aber von Blabber verwendete Erweiterungen fehlen. Nachrichten und Anrufe im Hintergrund sind nicht bestätigt.";
 "Push and Blabber's encryption and priority extensions are advertised. This check does not send notifications or prove delivery to a locked iPhone." = "Push sowie die von Blabber verwendeten Verschlüsselungs- und Prioritätserweiterungen werden angekündigt. Dieser Check versendet keine Benachrichtigungen und bestätigt keine Zustellung an ein gesperrtes iPhone.";
 "Upload service found; advertised file limit: %@. No file was uploaded." = "Upload-Dienst gefunden; angekündigtes Dateilimit: %@. Es wurde keine Datei hochgeladen.";
