@@ -28,6 +28,22 @@ Die drei Bundle-IDs wurden über die Apple-API registriert:
 * Share-Erweiterung: ``M9XSZ93J2Z``; App Groups aktiviert.
 * Benachrichtigungserweiterung: ``6HWH99TN33``; App Groups aktiviert.
 
+Nach Christians Portal-Zuordnung am 7. Dezember wurden alle drei neuen
+Verteilungsprofile erzeugt und ihre Entitlements geprüft: Die neue App-Gruppe
+ist in allen drei Profilen enthalten; die Haupt-App hat Produktions-Push und
+Communication Notifications. Das vorhandene Verteilungszertifikat wurde
+wiederverwendet; Zertifikat und Profile sind bis 4. Dezember 2027 gültig.
+Die getrennten lokalen Signierungsdateien liegen unter
+``~/.config/siskin-im/signing-blabber/``. Die bisherigen Dateien unter
+``signing/`` bleiben erhalten.
+
+Das neue ``IOS_SIGNING_BUNDLE.txt`` ist fertig, das GitHub-Actions-Secret aber
+noch nicht ersetzt: In dieser WSL-Umgebung ist kein angemeldeter GitHub-API-
+Zugang verfügbar. Der neue App-Store-Connect-Eintrag soll zunächst als
+„Blabber iOS“ mit Hauptsprache Deutsch und SKU ``blabber-ios-v2`` angelegt
+werden. Der endgültige Name bleibt „Blabber“; die Namensfreigabe des alten
+Eintrags ist ein gesonderter Schritt vor Veröffentlichung.
+
 Die Bundle-ID der bisherigen veröffentlichten App ``6843147928`` bleibt
 ``de.xmpp.siskin``. Apple erlaubt ihre Änderung nach dem ersten Build nicht.
 Der bisherige TestFlight-Link gehört weiterhin zu dieser alten App und darf
@@ -36,10 +52,10 @@ nicht als Link für den neuen Eintrag ausgegeben werden.
 Noch vor dem nächsten Build
 --------------------------
 
-1. Im Developer-Portal die App-Gruppe ``group.de.xmpp.blabber.shared`` anlegen
+1. Erledigt: Im Developer-Portal die App-Gruppe ``group.de.xmpp.blabber.shared`` anlegen
    und allen drei neuen Kennungen zuordnen. Das bloße Aktivieren von App Groups
    über die API erstellt diese Zuordnung nicht.
-2. Für ``de.xmpp.blabber`` „Communication Notifications“ aktivieren. Der Versuch
+2. Erledigt: Für ``de.xmpp.blabber`` „Communication Notifications“ aktivieren. Der Versuch
    über die API wurde mit HTTP 409 abgewiesen; diese Berechtigung muss im Portal
    gespeichert werden. Broadcast und Time Sensitive Notifications sind hierfür
    nicht erforderlich.
@@ -55,9 +71,10 @@ Noch vor dem nächsten Build
    vorläufiger abweichender Eintragsname verwendet werden; vor der öffentlichen
    Freigabe ist die endgültige Namensübernahme zu klären. Der Anzeigename auf
    dem iPhone bleibt „Blabber“. Den alten Eintrag nicht vorschnell entfernen.
-5. Neue App-Store-Verteilungsprofile für alle drei neuen IDs erzeugen, die
-   neue App-Gruppe und erforderlichen Entitlements prüfen und erst dann das
-   Actions-Secret ``IOS_SIGNING_BUNDLE`` ersetzen. Das vorhandene gültige
+5. Profile und Entitlement-Prüfung erledigt: Neue App-Store-Verteilungsprofile
+   für alle drei neuen IDs erzeugen, die neue App-Gruppe und erforderlichen
+   Entitlements prüfen. Noch offen: das Actions-Secret ``IOS_SIGNING_BUNDLE``
+   ersetzen. Das vorhandene gültige
    Team-Verteilungszertifikat kann wiederverwendet werden. Alte Zertifikate,
    Profile und lokale Schlüssel nicht widerrufen oder überschreiben.
 6. Die neue Push-Instanz wie unten beschrieben in Betrieb nehmen. Tatsächliche
