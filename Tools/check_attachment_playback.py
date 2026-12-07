@@ -131,10 +131,15 @@ booted = [pair for pair in pool if pair[1]['state'] == 'Booted']
 runtime, device = max(booted or pool, key=lambda pair: (version(pair), 'SE' in pair[1]['name'], 'Pro' not in pair[1]['name']))
 print('Selected simulator:', runtime, device['name'], flush=True)
 identifier = device['udid']
-started_here = device['state'] != 'Booted'
+started_here = True
 try:
-    if started_here:
-        run(['xcrun', 'simctl', 'boot', identifier])
+    # Hosted macOS runners may leave an iOS 18 simulator in Data Migration or
+    # Waiting on System App. Erase the disposable runner device before booting
+    # so the native smoke test never inherits a stale CoreSimulator state.
+    if device['state'] == 'Booted':
+        run(['xcrun', 'simctl', 'shutdown', identifier], timeout=90)
+    run(['xcrun', 'simctl', 'erase', identifier], timeout=180)
+    run(['xcrun', 'simctl', 'boot', identifier])
     run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'], timeout=300)
     install_test_app(identifier, app, bundle)
     data = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
