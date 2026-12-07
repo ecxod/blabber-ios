@@ -1664,3 +1664,21 @@
 "Bookmark name" = "Bookmark name";
 "Outgoing messages: %@" = "Outgoing messages: %@";
 "Connect an account before editing bookmarks." = "Connect an account before editing bookmarks.";
+
+/* Private contact notes and details */
+"Loading…" = "Loading…";
+"Personal contact details" = "Personal contact details";
+"These are your private notes and contact details, saved on your own XMPP account. They are not sent to this contact and do not change their public profile." = "These are your private notes and contact details, saved on your own XMPP account. They are not sent to this contact and do not change their public profile.";
+"Phone number" = "Phone number";
+"Email address" = "Email address";
+"Postal address" = "Postal address";
+"Personal notes" = "Personal notes";
+"Reload" = "Reload";
+"Discard your edits and reload the saved contact details?" = "Discard your edits and reload the saved contact details?";
+"Saving…" = "Saving…";
+"Saved" = "Saved";
+"The contact details could not be fully loaded or saved. Your edits remain here." = "The contact details could not be fully loaded or saved. Your edits remain here.";
+"Connect your account before editing personal contact details." = "Connect your account before editing personal contact details.";
+"The server returned an invalid response for personal contact details." = "The server returned an invalid response for personal contact details.";
+"These personal contact details were changed on another device. Reload them before saving your changes." = "These personal contact details were changed on another device. Reload them before saving your changes.";
+"Discard your unsaved contact details?" = "Discard your unsaved contact details?";

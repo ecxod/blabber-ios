@@ -33,6 +33,7 @@ class RosterItemEditViewController: UITableViewController, UIPickerViewDataSourc
     var account:BareJID?;
     var jid:JID?;
     var preauth: String?;
+    private let privateDetailsFooter = UIView()
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -64,6 +65,55 @@ class RosterItemEditViewController: UITableViewController, UIPickerViewDataSourc
             }
             self.nameTextField.text = nil;
         }
+        setupPrivateDetailsButton()
+    }
+
+    private func setupPrivateDetailsButton() {
+        let button = UIButton(type: .system)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.setTitle(NSLocalizedString("Personal contact details", comment: "private contact editor"), for: .normal)
+        button.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        button.titleLabel?.numberOfLines = 0
+        button.titleLabel?.textAlignment = .center
+        button.accessibilityIdentifier = "edit-private-contact-details"
+        button.addTarget(self, action: #selector(editPrivateDetails), for: .touchUpInside)
+        privateDetailsFooter.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.leadingAnchor.constraint(equalTo: privateDetailsFooter.leadingAnchor, constant: 20),
+            button.trailingAnchor.constraint(equalTo: privateDetailsFooter.trailingAnchor, constant: -20),
+            button.topAnchor.constraint(equalTo: privateDetailsFooter.topAnchor, constant: 12),
+            button.bottomAnchor.constraint(equalTo: privateDetailsFooter.bottomAnchor, constant: -12),
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 52)
+        ])
+        privateDetailsFooter.frame = CGRect(x: 0, y: 0, width: tableView.bounds.width, height: 76)
+        tableView.tableFooterView = privateDetailsFooter
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let size = privateDetailsFooter.systemLayoutSizeFitting(CGSize(width: tableView.bounds.width, height: 0), withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+        if privateDetailsFooter.frame.width != tableView.bounds.width || privateDetailsFooter.frame.height != ceil(size.height) {
+            privateDetailsFooter.frame.size = CGSize(width: tableView.bounds.width, height: ceil(size.height))
+            tableView.tableFooterView = privateDetailsFooter
+        }
+    }
+
+    @objc private func editPrivateDetails() {
+        guard let account = BareJID(accountTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines)), !account.stringValue.isEmpty else {
+            blinkError(accountTextField)
+            return
+        }
+        guard let jid = JID(jidTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines)), !jid.stringValue.isEmpty else {
+            blinkError(jidTextField)
+            return
+        }
+        guard let client = XmppService.instance.getClient(for: account), client.isConnected else {
+            let alert = UIAlertController(title: NSLocalizedString("Personal contact details", comment: ""), message: NSLocalizedString("Connect your account before editing personal contact details.", comment: "private contact requires connection"), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+            present(alert, animated: true)
+            return
+        }
+        navigationController?.pushViewController(PrivateContactDetailsViewController(client: client, jid: jid.bareJid), animated: true)
     }
 
     override func didReceiveMemoryWarning() {

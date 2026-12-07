@@ -1664,3 +1664,21 @@
 "Bookmark name" = "Name des Lesezeichens";
 "Outgoing messages: %@" = "Ausgehende Nachrichten: %@";
 "Connect an account before editing bookmarks." = "Verbinde ein Konto, bevor du Lesezeichen bearbeitest.";
+
+/* Private contact notes and details */
+"Loading…" = "Wird geladen…";
+"Personal contact details" = "Persönliche Kontaktangaben";
+"These are your private notes and contact details, saved on your own XMPP account. They are not sent to this contact and do not change their public profile." = "Dies sind deine privaten Anmerkungen und Kontaktangaben, gespeichert in deinem eigenen XMPP-Konto. Sie werden diesem Kontakt nicht gesendet und ändern sein öffentliches Profil nicht.";
+"Phone number" = "Telefonnummer";
+"Email address" = "E-Mail-Adresse";
+"Postal address" = "Anschrift";
+"Personal notes" = "Persönliche Anmerkungen";
+"Reload" = "Neu laden";
+"Discard your edits and reload the saved contact details?" = "Deine Änderungen verwerfen und die gespeicherten Kontaktangaben neu laden?";
+"Saving…" = "Wird gespeichert…";
+"Saved" = "Gespeichert";
+"The contact details could not be fully loaded or saved. Your edits remain here." = "Die Kontaktangaben konnten nicht vollständig geladen oder gespeichert werden. Deine Änderungen bleiben hier erhalten.";
+"Connect your account before editing personal contact details." = "Verbinde dein Konto, bevor du persönliche Kontaktangaben bearbeitest.";
+"The server returned an invalid response for personal contact details." = "Der Server hat eine ungültige Antwort für die persönlichen Kontaktangaben geliefert.";
+"These personal contact details were changed on another device. Reload them before saving your changes." = "Diese persönlichen Kontaktangaben wurden auf einem anderen Gerät geändert. Lade sie vor dem Speichern deiner Änderungen neu.";
+"Discard your unsaved contact details?" = "Deine ungespeicherten Kontaktangaben verwerfen?";

@@ -131,6 +131,8 @@
 		FE392E03289AF47D006AA914 /* MartinOMEMO in Frameworks */ = {isa = PBXBuildFile; productRef = FE392E02289AF47D006AA914 /* MartinOMEMO */; };
 		BA12C0DE2026120500000004 /* VoiceRecordingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120500000003 /* VoiceRecordingState.swift */; };
 		FE3A427526DA70B700D914CE /* ChatViewInputBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE3A427426DA70B700D914CE /* ChatViewInputBar.swift */; };
+		BA12C0DE2026120700000081 /* RosterNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120700000080 /* RosterNotes.swift */; };
+		BA12C0DE2026120700000083 /* PrivateContactDetailsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120700000082 /* PrivateContactDetailsViewController.swift */; };
 		FE3A45CF1CE49D3300C36264 /* RosterItemEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE3A45CE1CE49D3300C36264 /* RosterItemEditViewController.swift */; };
 		FE3DCCEE1FE18334008B6C8B /* CertificateErrorAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE3DCCED1FE18334008B6C8B /* CertificateErrorAlert.swift */; };
 		FE3E387A242765E800D3A8E8 /* MixEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE3E3879242765E700D3A8E8 /* MixEventHandler.swift */; };
@@ -531,6 +533,8 @@
 		FE36B3C721FA52E000D1F037 /* EmptyViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyViewController.swift; sourceTree = "<group>"; };
 		BA12C0DE2026120500000003 /* VoiceRecordingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceRecordingState.swift; sourceTree = "<group>"; };
 		FE3A427426DA70B700D914CE /* ChatViewInputBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewInputBar.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120700000080 /* RosterNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RosterNotes.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120700000082 /* PrivateContactDetailsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivateContactDetailsViewController.swift; sourceTree = "<group>"; };
 		FE3A45CE1CE49D3300C36264 /* RosterItemEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RosterItemEditViewController.swift; sourceTree = "<group>"; };
 		FE3BA0BF24B61583000C80D4 /* db-schema-12.sql */ = {isa = PBXFileReference; lastKnownFileType = text; path = "db-schema-12.sql"; sourceTree = "<group>"; };
 		FE3DCCED1FE18334008B6C8B /* CertificateErrorAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CertificateErrorAlert.swift; sourceTree = "<group>"; };
@@ -1031,6 +1035,8 @@
 				FE507A081CDB7B3B001A015C /* RosterItemTableViewCell.swift */,
 				FE507A091CDB7B3B001A015C /* RosterViewController.swift */,
 				FE3A45CE1CE49D3300C36264 /* RosterItemEditViewController.swift */,
+				BA12C0DE2026120700000082 /* PrivateContactDetailsViewController.swift */,
+				BA12C0DE2026120700000080 /* RosterNotes.swift */,
 				FE96259F1D9AE7CB00D07118 /* RosterProvider.swift */,
 				FEDCBF661D9C3EE700AE9129 /* RosterProviderFlat.swift */,
 				FEDCBF681D9C53BA00AE9129 /* RosterProviderGrouped.swift */,
@@ -1852,6 +1858,8 @@
 				FE137A4C21F75660006B7F7C /* ChatBottomView.swift in Sources */,
 				FE3E38802427B8A900D3A8E8 /* ChannelsHelper.swift in Sources */,
 				FE3A45CF1CE49D3300C36264 /* RosterItemEditViewController.swift in Sources */,
+				BA12C0DE2026120700000083 /* PrivateContactDetailsViewController.swift in Sources */,
+				BA12C0DE2026120700000081 /* RosterNotes.swift in Sources */,
 				FEE49DD7242688E100900BBB /* ChannelViewController.swift in Sources */,
 				FE507A211CDB7B3B001A015C /* SettingsViewController.swift in Sources */,
 				FE11D35526623D6800CC883F /* ConversationEntryRecipient.swift in Sources */,

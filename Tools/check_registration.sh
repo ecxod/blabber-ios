@@ -26,6 +26,7 @@ cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationC
   Tests/RegistrationHarness/MucPrivateMessageChecks.swift SiskinIM/groupchat/MucPrivateMessageRouting.swift \
   Tests/RegistrationHarness/MessageReactionChecks.swift Tests/RegistrationHarness/ReactionStoreEnvironment.swift \
   Tests/RegistrationHarness/AccountPresenceChecks.swift SiskinIM/settings/AccountPresencePreferences.swift \
+  Tests/RegistrationHarness/RosterNotesChecks.swift SiskinIM/roster/RosterNotes.swift \
   Tests/RegistrationHarness/OMEMOTrustChecks.swift SiskinIM/omemo/OMEMOTrustPolicy.swift \
   SiskinIM/reactions/MessageReaction.swift SiskinIM/reactions/MessageReactionStore.swift \
   SiskinIM/channel/GroupCreationConfiguration.swift \
