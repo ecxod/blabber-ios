@@ -118,6 +118,9 @@
 		FE233CDD21EA062E00099281 /* AboutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE233CDC21EA062E00099281 /* AboutController.swift */; };
 		FE258EAA1F3B8BC90042CED9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FE258EA91F3B8BC90042CED9 /* Assets.xcassets */; };
 		FE2809812167CE18002F5BD0 /* server_features_list.xml in Resources */ = {isa = PBXBuildFile; fileRef = FE2809802167CE18002F5BD0 /* server_features_list.xml */; };
+		BA12C0DE2026120700000065 /* ServerAnalysisReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120700000064 /* ServerAnalysisReport.swift */; };
+		BA12C0DE2026120700000067 /* ServerAnalysisProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120700000066 /* ServerAnalysisProbe.swift */; };
+		BA12C0DE2026120700000069 /* ServerAnalysisViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA12C0DE2026120700000068 /* ServerAnalysisViewController.swift */; };
 		FE2809832167CF1B002F5BD0 /* ServerFeaturesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE2809822167CF1B002F5BD0 /* ServerFeaturesViewController.swift */; };
 		FE2A00BB27F89BF500AF0152 /* Publisher+ThrottleFixed.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE2A00BA27F89BF500AF0152 /* Publisher+ThrottleFixed.swift */; };
 		FE2D481A24505F1600C13CE5 /* CallManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE2D481924505F1600C13CE5 /* CallManager.swift */; };
@@ -514,6 +517,9 @@
 		FE233CDC21EA062E00099281 /* AboutController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutController.swift; sourceTree = "<group>"; };
 		FE258EA91F3B8BC90042CED9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FE2809802167CE18002F5BD0 /* server_features_list.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = server_features_list.xml; sourceTree = "<group>"; };
+		BA12C0DE2026120700000064 /* ServerAnalysisReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerAnalysisReport.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120700000066 /* ServerAnalysisProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerAnalysisProbe.swift; sourceTree = "<group>"; };
+		BA12C0DE2026120700000068 /* ServerAnalysisViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerAnalysisViewController.swift; sourceTree = "<group>"; };
 		FE2809822167CF1B002F5BD0 /* ServerFeaturesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerFeaturesViewController.swift; sourceTree = "<group>"; };
 		FE2A00BA27F89BF500AF0152 /* Publisher+ThrottleFixed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Publisher+ThrottleFixed.swift"; sourceTree = "<group>"; };
 		FE2A00BD28048D6C00AF0152 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = localization/en.lproj/MainInterface.strings; sourceTree = "<group>"; };
@@ -1054,6 +1060,9 @@
 				FE9E13701F2606E9005C0EE5 /* ContactsSettingsViewController.swift */,
 				FE00157E2019090300490340 /* ExperimentalSettingsViewController.swift */,
 				FE2809802167CE18002F5BD0 /* server_features_list.xml */,
+				BA12C0DE2026120700000064 /* ServerAnalysisReport.swift */,
+				BA12C0DE2026120700000066 /* ServerAnalysisProbe.swift */,
+				BA12C0DE2026120700000068 /* ServerAnalysisViewController.swift */,
 				FE2809822167CF1B002F5BD0 /* ServerFeaturesViewController.swift */,
 				FE719E7D2274D20D007CEEC9 /* OMEMOFingerprintsController.swift */,
 				FEDC678F238B05E4005C0FAB /* BlockedContactsController.swift */,
@@ -2011,6 +2020,9 @@
 				FEA6DCB627148D420079DBEC /* AvatarStore.swift in Sources */,
 				FE507A1D1CDB7B3B001A015C /* RosterItemTableViewCell.swift in Sources */,
 				FE11D38226623D7700CC883F /* DBChatStore+ChatStore.swift in Sources */,
+				BA12C0DE2026120700000065 /* ServerAnalysisReport.swift in Sources */,
+				BA12C0DE2026120700000067 /* ServerAnalysisProbe.swift in Sources */,
+				BA12C0DE2026120700000069 /* ServerAnalysisViewController.swift in Sources */,
 				FE2809832167CF1B002F5BD0 /* ServerFeaturesViewController.swift in Sources */,
 				FEC514281CEB82E9003AF765 /* MucChatViewController.swift in Sources */,
 				FE644462281334ED002D6E8E /* BookmarkItem.swift in Sources */,

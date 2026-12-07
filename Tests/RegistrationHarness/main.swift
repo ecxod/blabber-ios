@@ -73,6 +73,7 @@ func trust(_ certificates: [SecCertificate], date: String = "2026-12-05T00:00:00
     return value;
 }
 precondition(validate(trust(chain)), "Real registration validator must accept the valid xmpp.de certificate");
+ServerAnalysisChecks.run(trust: trust(chain));
 precondition(!validate(trust([wrongRoot])), "Wrong host/untrusted certificate must fail");
 precondition(!validate(trust(chain, anchor: wrongRoot)), "Untrusted chain must fail");
 precondition(!validate(trust(chain, date: "2027-02-01T00:00:00Z")), "Expired certificate must fail");

@@ -30,6 +30,15 @@ class ServerFeaturesViewController: UITableViewController {
     private var features: [Feature] = [];
 
     private var cancellables: Set<AnyCancellable> = [];
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: NSLocalizedString("Check server", comment: "server check button"), style: .plain, target: self, action: #selector(analyseServer))
+    }
+
+    @objc private func analyseServer() {
+        navigationController?.pushViewController(ServerAnalysisViewController(target: client?.userBareJid.stringValue ?? ""), animated: true)
+    }
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);

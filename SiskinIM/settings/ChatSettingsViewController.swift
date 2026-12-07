@@ -32,7 +32,7 @@ class ChatSettingsViewController: UITableViewController {
                 [.openpgpKeys, .omemoBlindTrust, .publicKeyservers],
                 [.microphonePermission, .cameraPermission],
                 [.appearance],
-                [.pepProfile]
+                [.pepProfile, .serverAnalysis]
                 ];
         }();
 
@@ -83,6 +83,12 @@ class ChatSettingsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .serverAnalysis:
+            let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
+            cell.textLabel?.text = NSLocalizedString("Server compatibility", comment: "server check title")
+            cell.accessibilityIdentifier = "settings-server-analysis"
+            cell.accessoryType = .disclosureIndicator
+            return cell
         case .publicKeyservers:
             let cell = UITableViewCell(style: .default, reuseIdentifier: nil)
             cell.textLabel?.text = NSLocalizedString("Public keyserver search", comment: "PGP setting")
@@ -206,6 +212,8 @@ class ChatSettingsViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true);
         let setting = tree[indexPath.section][indexPath.row];
         switch setting {
+        case .serverAnalysis:
+            navigationController?.pushViewController(ServerAnalysisViewController(), animated: true)
         case .pepProfile:
             let accounts = AccountManager.getAccounts()
             if accounts.count == 1, let account = accounts.first {
@@ -252,6 +260,7 @@ class ChatSettingsViewController: UITableViewController {
         case pepProfile
         case omemoBlindTrust
         case publicKeyservers
+        case serverAnalysis
     }
     
 }

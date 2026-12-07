@@ -83,6 +83,10 @@ jobs:
           swiftc -frontend -parse -swift-version 5 SiskinIM/openpgp/OpenPGPKeysViewController.swift SiskinIM/openpgp/OpenPGPChatKey.swift SiskinIM/openpgp/OpenPGPCrypto.swift SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/roster/AbstractRosterViewController.swift SiskinIM/roster/RosterProvider.swift SiskinIM/roster/RosterProviderGrouped.swift SiskinIM/roster/RosterProviderFlat.swift Tests/AttachmentPlaybackSmoke/RosterLifecycleChecks.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/voip/JingleManager.swift SiskinIM/voip/VideoCallController.swift SiskinIM/util/AudioSession.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift SiskinIM/service/XmppService.swift SiskinIM/service/PushEventHandler.swift
       - name: Test Xcode source path validation
         run: python -m unittest discover -s Tests/project -v
+      - name: Verify server compatibility report classifications
+        run: |
+          swiftc -swift-version 5 SiskinIM/settings/ServerAnalysisReport.swift Tests/ServerAnalysisReportTests.swift -o "$RUNNER_TEMP/server-analysis-report-tests"
+          "$RUNNER_TEMP/server-analysis-report-tests"
       - name: Test OpenPGP recovery against colliding unrelated history
         run: python -m unittest discover -s Tests/openpgp -v
       - name: Test complete directory snapshots and preservation on upstream errors
