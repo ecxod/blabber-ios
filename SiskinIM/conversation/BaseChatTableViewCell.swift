@@ -339,13 +339,19 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         }
         
         var timestampPrefix: String? = nil;
-        switch item.options.encryption {
-        case .decrypted, .notForThisDevice, .decryptionFailed:
-            timestampPrefix = "\u{1F512} ";
-            if item.options.encryption.fingerprint == "pgp27:unsigned" {
-                timestampPrefix = "\u{1F512} " + NSLocalizedString("PGP · unsigned", comment: "legacy encryption status") + " "
-            }
-        default:
+        // Use the message's recorded encryption, not the current chat setting.
+        switch item.options.encryption.value {
+        case .decrypted:
+            timestampPrefix = "OMEMO \u{1F512}";
+        case .openpgp:
+            timestampPrefix = "OpenPGP \u{1F512}";
+        case .openpgpLegacy:
+            let label = item.options.encryption.fingerprint == "pgp27:unsigned"
+                ? NSLocalizedString("PGP · unsigned", comment: "legacy encryption status") : "PGP";
+            timestampPrefix = label + " \u{1F512}";
+        case .notForThisDevice, .decryptionFailed:
+            timestampPrefix = "\u{1F512}";
+        case .none:
             break;
         }
         
