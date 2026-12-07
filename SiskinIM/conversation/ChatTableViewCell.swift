@@ -31,6 +31,8 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
     private var keyBlocks: [OpenPGPChatKey.Block] = []
     private var keyAccount: BareJID?
     private var keyOwner: BareJID?
+    private var messageTopInset: NSLayoutConstraint?
+    private var messageBottomInset: NSLayoutConstraint?
 
     override func prepareForReuse() {
         super.prepareForReuse()
@@ -47,12 +49,25 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
         stack.spacing = 4;
         stack.translatesAutoresizingMaskIntoConstraints = false;
         bubble.addSubview(stack);
+        let topInset = stack.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 8)
+        let bottomInset = stack.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -6)
+        messageTopInset = topInset
+        messageBottomInset = bottomInset
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: bubble.topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -6),
+            topInset,
+            bottomInset,
             stack.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: 12),
             stack.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -12)
         ]);
+    }
+
+    @discardableResult
+    override func configureBubbleGroup(older: Bool, newer: Bool) -> Bool {
+        let changed = super.configureBubbleGroup(older: older, newer: newer)
+        // A joined boundary has 3 + 4 pt instead of 6 + 8 pt of padding.
+        messageTopInset?.constant = older ? 4 : 8
+        messageBottomInset?.constant = newer ? -3 : -6
+        return changed
     }
 
     override func preferredBubbleWidth(availableWidth: CGFloat) -> CGFloat {
