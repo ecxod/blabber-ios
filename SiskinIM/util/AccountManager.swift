@@ -197,7 +197,7 @@ open class AccountManager {
             }
             
             self.accounts.removeValue(forKey: account.name);
-            CallHistoryStore.shared.clear(accounts: [account.name.stringValue], includingOngoing: true)
+            CallHistoryStore.shared.forgetLocal(accounts: [account.name.stringValue])
             NotificationEncryptionKeys.set(key: nil, for: account.name);
             DispatchQueue.main.async {
                 self.accountEventsPublisher.send(.removed(account));
