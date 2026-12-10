@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B89E2BD97FF842A37D5565AE /* CallHistorySync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB6125781352FB8A8C8DB7C; };
 		EBB301E78EFAAE80B1A40CAF /* ICEServerURI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B9BA4DEC2DB9FD2A84362F; };
 		942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBD340974B8392FDEC13CFA7; };
 		CE85E0611479065C7FDED268 /* CallsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA31E1C6978DC3A4BE39088; };
@@ -404,6 +405,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		3DB6125781352FB8A8C8DB7C /* CallHistorySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallHistorySync.swift; sourceTree = "<group>"; };
 		69B9BA4DEC2DB9FD2A84362F /* ICEServerURI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICEServerURI.swift; sourceTree = "<group>"; };
 		BBD340974B8392FDEC13CFA7 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
 		CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallsViewController.swift; sourceTree = "<group>"; };
@@ -972,6 +974,7 @@
 				69B9BA4DEC2DB9FD2A84362F /* ICEServerURI.swift */,
 				CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */,
 				223E790005C834504A0F135E /* CallHistoryStore.swift */,
+				3DB6125781352FB8A8C8DB7C /* CallHistorySync.swift */,
 				FE4071E321E2605900F09B58 /* VideoCallController.swift */,
 				FEA7BF5A21E50C5800D9E36C /* JingleManager.swift */,
 				FEA7BF5C21E50CAB00D9E36C /* JingleManager_Session.swift */,
@@ -1829,6 +1832,7 @@
 				942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */,
 				CE85E0611479065C7FDED268 /* CallsViewController.swift in Sources */,
 				F3200E43052CD632CDA2A302 /* CallHistoryStore.swift in Sources */,
+				B89E2BD97FF842A37D5565AE /* CallHistorySync.swift in Sources */,
 				9B6809B7000A47773301CB8F /* TransientSendFailure.swift in Sources */,
 				0CFD4C9C4B4FFB95347B8D4B /* OpenPGPKeyConflictPresenter.swift in Sources */,
 				BDDB6DDD34337E49E4BBB0CC /* CallDiagnosticPolicy.swift in Sources */,

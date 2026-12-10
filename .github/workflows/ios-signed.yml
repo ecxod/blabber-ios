@@ -76,7 +76,7 @@ jobs:
                   for line in file.read_text(errors='replace').splitlines()[-24:]:
                       print('::error::' + line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
           PYLOG
-      - name: Test local call history without starting a Mac
+      - name: Test call history synchronization, offline deletion and account isolation
         run: |
           swiftc -swift-version 5 SiskinIM/voip/CallHistoryStore.swift Tests/CallHistoryTests.swift -o "$RUNNER_TEMP/call-history-tests"
           "$RUNNER_TEMP/call-history-tests"
@@ -98,7 +98,7 @@ jobs:
           "$RUNNER_TEMP/ice-server-tests"
       - name: Parse navigation and call integration sources
         run: |
-          swiftc -frontend -parse -swift-version 5 SiskinIM/openpgp/OpenPGPKeysViewController.swift SiskinIM/openpgp/OpenPGPChatKey.swift SiskinIM/openpgp/OpenPGPCrypto.swift SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/roster/AbstractRosterViewController.swift SiskinIM/roster/RosterProvider.swift SiskinIM/roster/RosterProviderGrouped.swift SiskinIM/roster/RosterProviderFlat.swift Tests/AttachmentPlaybackSmoke/RosterLifecycleChecks.swift SiskinIM/settings/AccountSettingsViewController.swift SiskinIM/settings/AccountServerRemoval.swift SiskinIM/otr/OTRCrypto.swift SiskinIM/otr/OTRKeyStore.swift SiskinIM/otr/OTRService.swift SiskinIM/otr/OTRSessionViewController.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/voip/JingleManager.swift SiskinIM/voip/VideoCallController.swift SiskinIM/util/AudioSession.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift SiskinIM/service/XmppService.swift SiskinIM/service/PushEventHandler.swift
+          swiftc -frontend -parse -swift-version 5 SiskinIM/openpgp/OpenPGPKeysViewController.swift SiskinIM/openpgp/OpenPGPChatKey.swift SiskinIM/openpgp/OpenPGPCrypto.swift SiskinIM/voip/CallsViewController.swift SiskinIM/voip/CallHistorySync.swift SiskinIM/settings/AccountProfileViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/roster/AbstractRosterViewController.swift SiskinIM/roster/RosterProvider.swift SiskinIM/roster/RosterProviderGrouped.swift SiskinIM/roster/RosterProviderFlat.swift Tests/AttachmentPlaybackSmoke/RosterLifecycleChecks.swift SiskinIM/settings/AccountSettingsViewController.swift SiskinIM/settings/AccountServerRemoval.swift SiskinIM/otr/OTRCrypto.swift SiskinIM/otr/OTRKeyStore.swift SiskinIM/otr/OTRService.swift SiskinIM/otr/OTRSessionViewController.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/voip/JingleManager.swift SiskinIM/voip/VideoCallController.swift SiskinIM/util/AudioSession.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift SiskinIM/service/XmppService.swift SiskinIM/service/PushEventHandler.swift
       - name: Test Xcode source path validation
         run: python -m unittest discover -s Tests/project -v
       - name: Test cached SDK archive recovery and checksum enforcement

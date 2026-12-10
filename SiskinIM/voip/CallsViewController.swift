@@ -36,7 +36,16 @@ final class CallsViewController: UITableViewController {
         NotificationCenter.default.publisher(for: CallHistoryStore.changed).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.reloadHistory() }.store(in: &subscriptions)
         AccountManager.accountEventsPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.reloadHistory() }.store(in: &subscriptions)
         DBRosterStore.instance.$items.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.reloadHistory() }.store(in: &subscriptions)
+        NotificationCenter.default.publisher(for: CallHistorySync.changed).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.reloadHistory() }.store(in: &subscriptions)
+        refreshControl = UIRefreshControl()
+        refreshControl?.addTarget(self, action: #selector(refreshServerHistory), for: .valueChanged)
         reloadHistory()
+    }
+    @objc private func refreshServerHistory() {
+        for account in AccountManager.getAccounts() {
+            if let client = XmppService.instance.getClient(for: account) { CallHistorySync.shared.refresh(client: client) }
+        }
+        refreshControl?.endRefreshing()
     }
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -45,6 +54,7 @@ final class CallsViewController: UITableViewController {
         scope.setTitleTextAttributes([.foregroundColor: BlabberHeaderStyle.foreground], for: .normal)
         scope.setTitleTextAttributes([.foregroundColor: BlabberHeaderStyle.foreground], for: .selected)
         reloadHistory()
+        refreshServerHistory()
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
@@ -103,7 +113,7 @@ final class CallsViewController: UITableViewController {
         return cell
     }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
-        CallHistoryStore.shared.storageUnavailable ? NSLocalizedString("Call history could not be saved on this iPhone.", comment: "call storage failure") : nil
+        ([CallHistoryStore.shared.storageUnavailable ? NSLocalizedString("Call history could not be saved on this iPhone.", comment: "call storage failure") : nil] + AccountManager.getAccounts().sorted { $0.stringValue < $1.stringValue }.map { $0.stringValue + ": " + CallHistorySync.shared.status(account: $0) }).compactMap { $0 }.joined(separator: "\n")
     }
     private func label(for status: CallHistoryStore.Status) -> String {
         switch status {
@@ -166,7 +176,7 @@ final class CallsViewController: UITableViewController {
         return UISwipeActionsConfiguration(actions: [delete])
     }
     @objc private func clearHistory() {
-        let alert = UIAlertController(title: NSLocalizedString("Clear call history", comment: ""), message: NSLocalizedString("Delete completed call entries from this iPhone?", comment: "local call history deletion"), preferredStyle: .alert)
+        let alert = UIAlertController(title: NSLocalizedString("Clear call history", comment: ""), message: NSLocalizedString("Delete completed call entries on all devices for these accounts?", comment: "synchronized call history deletion"), preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
         alert.addAction(UIAlertAction(title: NSLocalizedString("Delete", comment: ""), style: .destructive) { [weak self] _ in
             guard let self = self else { return }

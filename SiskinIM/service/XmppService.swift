@@ -78,7 +78,7 @@ open class XmppService {
     fileprivate var fetchClientsWaitingForReconnection: [BareJID] = [];
     fileprivate var fetchStart = NSDate();
         
-    let extensions: [XmppServiceExtension] = [MessageEventHandler.instance, BlockedEventHandler.instance, PresenceRosterEventHandler.instance, AvatarEventHandler.instance, MixEventHandler.instance, MucEventHandler.instance, NewFeaturesDetector.instance, PushEventHandler.instance];
+    let extensions: [XmppServiceExtension] = [MessageEventHandler.instance, BlockedEventHandler.instance, PresenceRosterEventHandler.instance, AvatarEventHandler.instance, MixEventHandler.instance, MucEventHandler.instance, NewFeaturesDetector.instance, PushEventHandler.instance, CallHistorySync.shared];
 
     @Published
     open private(set) var applicationState: ApplicationState = .suspended;
@@ -477,6 +477,7 @@ open class XmppService {
         
         _ = client.modulesManager.register(PubSubModule());
         _ = client.modulesManager.register(OpenPGPModule());
+        _ = client.modulesManager.register(CallHistoryModule());
         _ = client.modulesManager.register(OpenPGPLegacyPresenceModule());
         _ = client.modulesManager.register(PEPUserAvatarModule());
         _ = client.modulesManager.register(PEPBookmarksModule());

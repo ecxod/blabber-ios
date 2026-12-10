@@ -1817,3 +1817,10 @@
 "OTR fingerprint" = "OTR-Fingerabdruck";
 
 "Availability, status message and server checks apply only to this account." = "Verfügbarkeit, Statusnachricht und Serverprüfung gelten nur für dieses Konto.";
+
+/* Private call history synchronization */
+"Call history: waiting for a connection." = "Anrufliste: Warten auf eine Verbindung.";
+"Synchronizing call history…" = "Anrufliste wird synchronisiert …";
+"Call history is synchronized privately with your server. Deletions apply to all your devices." = "Die Anrufliste wird privat mit deinem Server synchronisiert. Löschungen gelten für alle deine Geräte.";
+"Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage." = "Die Anrufliste konnte nicht synchronisiert werden. Die lokale Liste und ausstehende Änderungen bleiben erhalten. Der Server muss dauerhaften, ausschließlich für dich zugänglichen Speicher unterstützen.";
+"Delete completed call entries on all devices for these accounts?" = "Abgeschlossene Anrufe dieser Konten auf allen Geräten löschen?";

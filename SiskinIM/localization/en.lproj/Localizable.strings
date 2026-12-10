@@ -1817,3 +1817,10 @@
 "OTR fingerprint" = "OTR fingerprint";
 
 "Availability, status message and server checks apply only to this account." = "Availability, status message and server checks apply only to this account.";
+
+/* Private call history synchronization */
+"Call history: waiting for a connection." = "Call history: waiting for a connection.";
+"Synchronizing call history…" = "Synchronizing call history…";
+"Call history is synchronized privately with your server. Deletions apply to all your devices." = "Call history is synchronized privately with your server. Deletions apply to all your devices.";
+"Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage." = "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage.";
+"Delete completed call entries on all devices for these accounts?" = "Delete completed call entries on all devices for these accounts?";
