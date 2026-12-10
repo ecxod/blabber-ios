@@ -1,6 +1,7 @@
 import Foundation
 import Martin
 import Security
+import Combine
 
 enum ServerAnalysisChecks {
     static func run(trust: SecTrust) {
@@ -45,6 +46,36 @@ enum ServerAnalysisChecks {
         precondition(password == "synthetic-not-a-real-password")
         probe.reset()
         precondition(probe.report == nil)
+
+        let live = BorrowedAnalysisClient(eventBus: nil)
+        live.connectionConfiguration.userJid = account
+        live.connectionConfiguration.credentials = .password(password: "borrowed-secret", authenticationName: nil, cache: nil)
+        live.modulesManager.register(StreamFeaturesModule())
+        probe.start(account: account, client: live)
+        precondition(probe.isRunning && probe.report?.authenticated == true)
+        probe.cancel()
+        precondition(!probe.isRunning && probe.report?.cancelled == true)
+        probe.start(account: account, client: live)
+        precondition(probe.isRunning)
+        probe.reset()
+        precondition(probe.report == nil && !probe.isRunning)
+        precondition(live.logins == 0 && live.disconnects == 0, "Starting, cancelling and resetting discovery must leave the live connection alone")
+        guard case .password(let retained, _, _) = live.connectionConfiguration.credentials else {
+            fatalError("Cancelling discovery must never clear the active account's credentials")
+        }
+        precondition(retained == "borrowed-secret")
         print("Server analysis native checks passed: domain-bound TLS, no plaintext SASL, isolated client and discovery parsing.")
+    }
+}
+
+/// Simulates an already connected account without creating a connector or socket.
+private final class BorrowedAnalysisClient: XMPPClient {
+    var logins = 0
+    var disconnects = 0
+    override var isConnected: Bool { true }
+    override func login(lastSeeOtherHost: ConnectorEndpoint? = nil) { logins += 1 }
+    override func disconnect(_ force: Bool = false) -> AnyPublisher<Void, XMPPError> {
+        disconnects += 1
+        return Just(()).setFailureType(to: XMPPError.self).eraseToAnyPublisher()
     }
 }
