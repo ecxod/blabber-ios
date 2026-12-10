@@ -274,8 +274,8 @@ final class CallHistoryStore {
             case .missed: return 30
             }
         }
-        let aKey = "\(a.endedAt?.timeIntervalSince1970 ?? 0):\(a.connectedAt?.timeIntervalSince1970 ?? 0):\(a.originDevice ?? ""):isVideo=\(a.video)"
-        let bKey = "\(b.endedAt?.timeIntervalSince1970 ?? 0):\(b.connectedAt?.timeIntervalSince1970 ?? 0):\(b.originDevice ?? ""):isVideo=\(b.video)"
+        let aKey = "\(a.endedAt?.timeIntervalSince1970 ?? 0):\(a.connectedAt?.timeIntervalSince1970 ?? 0):\(a.originDevice ?? ""):isVideo=\(a.video):started=\(a.startedAt.timeIntervalSince1970):id=\(a.id.uuidString)"
+        let bKey = "\(b.endedAt?.timeIntervalSince1970 ?? 0):\(b.connectedAt?.timeIntervalSince1970 ?? 0):\(b.originDevice ?? ""):isVideo=\(b.video):started=\(b.startedAt.timeIntervalSince1970):id=\(b.id.uuidString)"
         var result = rank(a) == rank(b) ? (aKey >= bKey ? a : b) : (rank(a) > rank(b) ? a : b)
         // A call has one account/peer/session identity, independent of CallKit UUIDs.
         result.unread = result.status == .missed && (a.unread || b.unread)
