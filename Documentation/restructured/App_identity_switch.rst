@@ -177,6 +177,35 @@ Der Screenshot-Workflow verlangt künftig den ausdrücklich ausgewählten grüne
 kommt er aus ``STORE_VALIDATED_BUILD_REF``. Er verweigert Tags der alten
 App-Identität und verwendet nicht das alte Simulatorpaket von Build 74.
 
+TestFlight 7.6.0 (119)
+---------------------
+
+Am 10. Dezember 2026 wurde Version 7.6.0, Build 119, aus Commit
+``9621dbe9f4e298000f65f47c9d6272b3cd94d702`` signiert gebaut und zu Apple
+hochgeladen. Der vollständig erfolgreiche Actions-Lauf ist
+https://github.com/ecxod/blabber-ios/actions/runs/48624565900; IPA und
+SHA-256-Prüfsumme liegen im Release
+https://github.com/ecxod/blabber-ios/releases/tag/ios-build-20261210-4.
+Der Upload wurde gegen die GitHub-Artefakt-Prüfsumme und die veröffentlichte
+IPA-Prüfsumme geprüft. Apple bestätigt ``VALID`` für ``de.xmpp.blabber``.
+
+Die Version enthält die Kontomenüs mit Status und Serverfunktionen,
+PGP-Verknüpfung, bestätigtes Löschen des Serverkontos, OTRv2/v3 für direkte
+Live-Chats, private Anruflistensynchronisierung und beide Einrichtungswege für
+fremde Server mit DNS/SRV-Vorschlägen und bearbeitbaren Verbindungsdaten.
+Die nativen TLS-Registrierungs-, Schlüsselbund- und Medienprüfungen sowie die
+unabhängigen libotr-Tests waren erfolgreich. Push-Benachrichtigungen und
+eingehende Anrufe im Hintergrund erfordern weiterhin ein XMPP.de-Konto.
+
+Build 119 ist beiden bestehenden Testergruppen zugeordnet. Deutsche und
+englische Testhinweise sind gespeichert. Der bestätigte interne Status lautet
+``IN_BETA_TESTING``. Die externe Beta wurde zur Prüfung eingereicht und steht
+auf ``WAITING_FOR_BETA_REVIEW``. Der öffentliche Link bleibt
+https://testflight.apple.com/join/ZX2MUDMG; die externe Installation dieser
+Version setzt Apples Freigabe voraus. Ein App-Store-Release wurde nicht
+eingereicht. Die bereits dokumentierten künftigen SDK- und Deployment-Vorgaben
+für April 2027 erscheinen weiterhin als nicht blockierende Upload-Warnungen.
+
 Referenzen
 ----------
 
