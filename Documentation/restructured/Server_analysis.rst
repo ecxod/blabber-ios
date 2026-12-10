@@ -34,7 +34,11 @@ Automatische oder manuelle Endpunkte werden in der Diagnose, Registrierung,
 Haupt-App und Share-Erweiterung berücksichtigt. Die Zertifikatsidentität bleibt
 die Kontodomain, unabhängig vom Verbindungshost. Der Test verwendet eine eigene
 Ressource, damit er keine bereits angemeldete Ressource verdrängt. Registrierungspasswörter werden
-auch bei Wiederholungen nur mit aktivem TLS übermittelt. HTTPS-Medien dürfen
+auch bei Wiederholungen nur mit aktivem TLS übermittelt. Ein eigener Ablauf
+wartet auf die von Martins Sitzungslogik bestätigte Verbindung, bevor er
+Registrierungsformular, Vorab-Token oder Passwort sendet. Skriptgesteuerte Tests
+prüfen STARTTLS, klassische Formulare, Datenformulare und fehlendes TLS ohne
+Netzwerkzugriff. HTTPS-Medien dürfen
 andere Hosts verwenden; Weiterleitungen mit APNs-Gerätedaten bleiben auf unseren
 festen Pushdienst beschränkt.
 

@@ -2,6 +2,7 @@ import Foundation
 import Security
 import Martin
 
+SecureRegistrationFlowChecks.run();
 try CallHistorySyncChecks.run();
 GroupCreationChecks.run();
 MucPrivateMessageChecks.run();
@@ -105,6 +106,20 @@ externalTask.onUnsafeSubmission = { blocked = true }
 externalTask.submit(form: JabberDataElement(type: .submit))
 precondition(blocked, "Registration without active TLS must not send a password")
 withExtendedLifetime(externalTask) {}
+
+// The app's flow must not query a registration form (or send preauth/password)
+// before TLS. Captured login opens no socket and has no connector features.
+let flowClient = CaptureRegistrationClient(tlsProvider: NoNetworkTLSProvider())
+flowClient.registrationDomain = "jabber.de"
+var flowRejectedPlaintext = false
+let flow = SecureAccountRegistrationFlow(client: flowClient, domainName: "jabber.de", preauth: "synthetic-token", onForm: { _, _, _ in fatalError("No TLS, hence no registration form") }, completionHandler: { result in
+    if case .failure = result { flowRejectedPlaintext = true }
+})
+precondition(flowClient.starts == 1 && flowClient.captured?.connectionDetails == nil)
+flow.connectionReady()
+precondition(flowRejectedPlaintext, "Registration must reject an unprotected session before requesting its form")
+flow.submit(form: JabberDataElement(type: .submit))
+withExtendedLifetime(flow) {}
 
 // Probe the real public server through the library's legacy registration flow
 // as well: its explicit validator must retrieve the form without a trust override.

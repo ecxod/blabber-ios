@@ -30,6 +30,7 @@ cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationC
   Tests/RegistrationHarness/OMEMOTrustChecks.swift SiskinIM/omemo/OMEMOTrustPolicy.swift \
   SiskinIM/reactions/MessageReaction.swift SiskinIM/reactions/MessageReactionStore.swift \
   SiskinIM/channel/GroupCreationConfiguration.swift \
+  Tests/RegistrationHarness/SecureRegistrationFlowChecks.swift \
   Tests/RegistrationHarness/CallHistorySyncChecks.swift SiskinIM/voip/CallHistoryStore.swift SiskinIM/voip/CallHistorySync.swift \
   Tests/RegistrationHarness/ServerAnalysisChecks.swift SiskinIM/settings/ServerAnalysisReport.swift \
   SiskinIM/settings/ServerAnalysisProbe.swift \

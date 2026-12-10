@@ -35,7 +35,7 @@ class RegisterAccountController: DataFormController {
 
     let trustedServers = [DeploymentPolicy.accountDomain];
     
-    var task: InBandRegistrationModule.AccountRegistrationTask?;
+    var task: SecureAccountRegistrationFlow?;
     
     var activityIndicator: UIActivityIndicatorView!;
     
@@ -217,7 +217,7 @@ class RegisterAccountController: DataFormController {
 
     func retrieveRegistrationForm(domain: String) {
         guard DeploymentPolicy.allowsServiceHost(domain), connectivitySettings.valid else { return }
-        let onForm = {(form: JabberDataElement, bob: [BobData], task: InBandRegistrationModule.AccountRegistrationTask)->Void in
+        let onForm = {(form: JabberDataElement, bob: [BobData], task: SecureAccountRegistrationFlow)->Void in
             DispatchQueue.main.async {
                 self.nextButton.isEnabled = true;
                 self.hideIndicator();
@@ -239,7 +239,7 @@ class RegisterAccountController: DataFormController {
         if let host = connectivitySettings.host, let port = connectivitySettings.port {
             client.endpoint = .init(proto: connectivitySettings.useDirectTLS ? .XMPPS : .XMPP, host: host, port: port)
         }
-        self.task = SecureAccountRegistrationTask(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, sslCertificateValidator: { trust in TLSServerTrust.evaluate(trust, hostname: domain) }, onCertificateValidationError: self.onCertificateError, completionHandler: { result in
+        self.task = SecureAccountRegistrationFlow(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, completionHandler: { result in
             switch result {
             case .success:
                 let certData: SslCertificateInfo? = self.task?.getAcceptedCertificate();
@@ -250,9 +250,7 @@ class RegisterAccountController: DataFormController {
                 self.onRegistrationError(error);
             }
         });
-        (self.task as? SecureAccountRegistrationTask)?.onUnsafeSubmission = { [weak self] in
-            self?.onRegistrationError(.not_allowed(NSLocalizedString("The server did not establish TLS. No password was sent.", comment: "server check transport")))
-        }
+
     }
     
     func onRegistrationError(_ error: XMPPError) {
