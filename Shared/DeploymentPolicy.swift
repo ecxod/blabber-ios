@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Network destinations owned by this deployment. Protocol namespaces are not destinations.
 public enum DeploymentPolicy {

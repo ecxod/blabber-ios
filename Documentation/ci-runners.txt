@@ -1,0 +1,39 @@
+Blabber iOS CI runners — 10 December 2026
+
+Trusted Linux jobs use the obsi-blabber-ios runner with labels
+self-hosted, linux, x64, obsi, blabber-ios. It has a dedicated non-root
+account, no sudo privileges and its own tool and dependency caches.
+The host provides Python 3.13, Swift 6.4.3, GnuPG, Lua 5.4 and GitHub CLI;
+setup-go selects the pinned Go version. Python dependencies use a fresh venv.
+
+Obsi runs the backend and portable Swift tests, syntax checks, entitlement
+validation, third-party SDK downloads and SHA-256 verification, reviewed SDK
+privacy manifests, exported IPA metadata/signature-receipt checks and release
+publication. SDK archives are cached on obsi and their prepared frameworks
+are transferred to the Mac as a tar archive, preserving framework symlinks.
+IPA verification receives the public signing-certificate fingerprint from
+the Mac and still checks that both SDK receipts match that identity.
+Apple signing keys and provisioning profiles stay in the Mac job.
+
+GitHub macOS runners remain necessary for Xcode, Apple package resolution,
+Go cgo builds against the Apple SDK, UIKit/AVFoundation/Security/Combine/
+CryptoKit tests, native framework signing, archive/export and iOS screenshots.
+All portable checks finish before a Mac job starts. IPA and dSYM artifacts
+are separate so Linux publication downloads only the IPA and signer metadata.
+
+Ordinary master pushes run Linux checks without starting a Mac. For a manual
+Linux and SDK-preparation check, select checks_only=true in the build workflow.
+An ios-build-* tag or a manual run with checks_only=false builds the iOS app.
+The main workflow, screenshot workflow and release-note workflow all use obsi
+for their Linux work. Branch checks have a separate concurrency group from
+tagged releases so a documentation/CI push does not cancel an Apple archive.
+
+Fork pull requests use disposable GitHub Ubuntu 24.04 runners for Linux jobs.
+The repository requires maintainer approval for every external contributor's
+workflow. Review workflow changes before approving; never route fork code to
+obsi. Xcode checks for pull requests continue to use GitHub macOS.
+Do not grant the obsi runner sudo access or copy operator credentials to it.
+
+Private runner installation and service recovery are documented separately
+in the private infrastructure repository. Old tags retain their original
+workflow definitions; use a new ref to select this runner arrangement.

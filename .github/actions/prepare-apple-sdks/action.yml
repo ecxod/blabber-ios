@@ -1,0 +1,29 @@
+name: Prepare checksum-pinned Apple SDKs on Linux
+description: Download and verify third-party frameworks before allocating a Mac
+runs:
+  using: composite
+  steps:
+    - name: Download pinned frameworks and install reviewed privacy declarations
+      shell: bash
+      run: |
+        set -euo pipefail
+        cache_dir="$HOME/.cache/blabber-ios/apple-sdk-archives"
+        mkdir -p "$cache_dir" Frameworks
+        for name in OpenSSL WebRTC; do
+          if [[ -f "$cache_dir/$name.xcframework.zip" ]]; then
+            cp "$cache_dir/$name.xcframework.zip" Frameworks/
+          fi
+        done
+        bash update-frameworks.sh
+        python3 Tools/install_sdk_privacy.py
+        for name in OpenSSL WebRTC; do
+          cp "Frameworks/$name.xcframework.zip" "$cache_dir/"
+        done
+        tar -czf "$RUNNER_TEMP/apple-sdks.tgz" -C Frameworks OpenSSL.xcframework WebRTC.xcframework
+    - uses: actions/upload-artifact@v7.0.2
+      with:
+        name: prepared-apple-sdks
+        path: ${{ runner.temp }}/apple-sdks.tgz
+        compression-level: 0
+        retention-days: 1
+        if-no-files-found: error

@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   notes:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, obsi, blabber-ios]
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7.0.1
         with:

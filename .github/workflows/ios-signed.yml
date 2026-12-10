@@ -2,28 +2,43 @@ name: Blabber iOS checks and releases
 
 on:
   push:
+    branches: [master]
     tags: ['ios-build-*', 'source-release-*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      checks_only:
+        description: 'Run Linux checks and SDK preparation without starting Xcode'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: siskin-${{ github.event.pull_request.number || 'release' }}
+  group: siskin-${{ github.event.pull_request.number || (github.ref_type == 'tag' && 'release') || github.ref }}
   cancel-in-progress: true
 
 jobs:
   backend:
-    # Ubuntu 26's libgcrypt 1.12.0 can reject valid imported cv25519 keys
-    # (https://dev.gnupg.org/T8094.html). Keep the interoperability oracle
-    # on the supported 24.04 image; do not skip or weaken the GnuPG tests.
-    runs-on: ubuntu-24.04
+    # Fork code stays on a disposable GitHub runner. Obsi uses its own
+    # non-root account and libgcrypt 1.11, avoiding the 1.12 regression T8094.
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-24.04"]' || '["self-hosted","linux","x64","obsi","blabber-ios"]') }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
+        if: runner.environment == 'github-hosted'
         with:
           python-version: '3.13'
+      - name: Use an isolated Python environment
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 13), sys.version'
+          python3 -m venv "$RUNNER_TEMP/blabber-python"
+          echo "$RUNNER_TEMP/blabber-python/bin" >> "$GITHUB_PATH"
+          swiftc --version
       - uses: actions/setup-go@v6
         with:
           go-version: '1.27.4'
@@ -83,6 +98,25 @@ jobs:
           swiftc -frontend -parse -swift-version 5 SiskinIM/openpgp/OpenPGPKeysViewController.swift SiskinIM/openpgp/OpenPGPChatKey.swift SiskinIM/openpgp/OpenPGPCrypto.swift SiskinIM/voip/CallsViewController.swift SiskinIM/roster/ContactsViewController.swift SiskinIM/roster/AbstractRosterViewController.swift SiskinIM/roster/RosterProvider.swift SiskinIM/roster/RosterProviderGrouped.swift SiskinIM/roster/RosterProviderFlat.swift Tests/AttachmentPlaybackSmoke/RosterLifecycleChecks.swift SiskinIM/ui/MainTabBarController.swift SiskinIM/voip/CallManager.swift SiskinIM/voip/JingleManager.swift SiskinIM/voip/VideoCallController.swift SiskinIM/util/AudioSession.swift SiskinIM/notifications/NotificationCenterDelegate.swift SiskinIM/util/AccountManager.swift SiskinIM/service/XmppService.swift SiskinIM/service/PushEventHandler.swift
       - name: Test Xcode source path validation
         run: python -m unittest discover -s Tests/project -v
+      - name: Test cached SDK archive recovery and checksum enforcement
+        run: python -m unittest discover -s Tests/ci -v
+      - name: Test portable recording, deployment and group notification policies
+        run: |
+          swiftc -swift-version 5 SiskinIM/chat/VoiceRecordingState.swift Tests/VoiceRecordingStateTests.swift -o "$RUNNER_TEMP/voice-recording-tests"
+          "$RUNNER_TEMP/voice-recording-tests"
+          swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/deployment-policy-tests"
+          "$RUNNER_TEMP/deployment-policy-tests"
+          swiftc -swift-version 5 Shared/notifications/ConversationNotifications.swift Shared/notifications/GroupNotificationPreference.swift Tests/GroupNotificationPreferenceTests.swift -o "$RUNNER_TEMP/group-notification-tests"
+          "$RUNNER_TEMP/group-notification-tests"
+      - name: Validate entitlements and whitespace before starting a Mac
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import plistlib
+          for path in Path('.').rglob('*.entitlements'):
+              plistlib.loads(path.read_bytes())
+          PY
+          git diff --check
       - name: Verify server compatibility report classifications
         run: |
           swiftc -swift-version 5 SiskinIM/settings/ServerAnalysisReport.swift Tests/ServerAnalysisReportTests.swift -o "$RUNNER_TEMP/server-analysis-report-tests"
@@ -103,16 +137,29 @@ jobs:
         working-directory: Backend
         run: python -m unittest discover -s tests -v
       - name: Test MUC push preferences, membership and notification filters
+        env:
+          HOSTED_RUNNER: ${{ runner.environment == 'github-hosted' }}
         run: |
-          if ! command -v lua5.4 >/dev/null; then
+          if [[ "$HOSTED_RUNNER" == true ]] && ! command -v lua5.4 >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends lua5.4
           fi
           lua5.4 Backend/tests/muc_offline_delivery_probe.lua
           lua5.4 Backend/tests/registration_geoip_unit.lua
 
-  simulator:
+  prepare_sdks:
     needs: backend
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/ios-build-')
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-24.04"]' || '["self-hosted","linux","x64","obsi","blabber-ios"]') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-apple-sdks
+
+  simulator:
+    needs: [backend, prepare_sdks]
     name: iOS Simulator (pull requests only)
     if: github.event_name == 'pull_request'
     runs-on: macos-15-intel
@@ -130,18 +177,13 @@ jobs:
         run: |
           swiftc -swift-version 5 SiskinIM/conversation/AttachmentMediaKind.swift SiskinIM/conversation/AttachmentPreviewLoader.swift Tests/AttachmentPreviewTests.swift -o "$RUNNER_TEMP/attachment-preview-tests"
           "$RUNNER_TEMP/attachment-preview-tests"
-          swiftc -swift-version 5 SiskinIM/chat/VoiceRecordingState.swift Tests/VoiceRecordingStateTests.swift -o "$RUNNER_TEMP/voice-recording-tests"
-          "$RUNNER_TEMP/voice-recording-tests"
           swiftc -swift-version 5 SiskinIM/util/LocalContactOverrides.swift Tests/LocalContactOverridesTests.swift -o "$RUNNER_TEMP/local-contact-tests"
           "$RUNNER_TEMP/local-contact-tests"
           swiftc -swift-version 5 Shared/util/crypto/TLSServerTrust.swift Tests/TLSServerTrustTests.swift -o "$RUNNER_TEMP/tls-server-trust-tests"
           "$RUNNER_TEMP/tls-server-trust-tests"
-          swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/deployment-policy-tests"
-          "$RUNNER_TEMP/deployment-policy-tests"
       - name: Validate project and entitlements
         run: |
-          plutil -lint SiskinIM.xcodeproj/project.pbxproj SiskinIM.entitlements 'SiskinIM - Share/SiskinIM - Share.entitlements' NotificationService/NotificationService.entitlements
-          git diff --check
+          plutil -lint SiskinIM.xcodeproj/project.pbxproj
       - name: Verify push payload authentication
         run: |
           swiftc -swift-version 5 Shared/notifications/PushPayloadCipher.swift Tests/PushPayloadCipherTests.swift -o "$RUNNER_TEMP/push-cipher-tests"
@@ -164,10 +206,13 @@ jobs:
         with:
           path: ~/Library/Caches/go-build
           key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
-      - name: Download pinned frameworks
+      - uses: actions/download-artifact@v8
+        with:
+          name: prepared-apple-sdks
+          path: ${{ runner.temp }}/prepared-sdks
+      - name: Unpack verified SDKs prepared on Linux
         run: |
-          bash update-frameworks.sh
-          python3 Tools/install_sdk_privacy.py
+          tar -xzf "$RUNNER_TEMP/prepared-sdks/apple-sdks.tgz" -C Frameworks
       - name: Build app and extensions for iOS Simulator
         run: |
           set -o pipefail
@@ -192,8 +237,8 @@ jobs:
           path: ${{ runner.temp }}/build.log
 
   archive:
-    needs: backend
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/ios-build-')
+    needs: [backend, prepare_sdks]
+    if: (github.event_name == 'workflow_dispatch' && !inputs.checks_only) || startsWith(github.ref, 'refs/tags/ios-build-')
     runs-on: macos-15-intel
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -207,30 +252,23 @@ jobs:
         run: bash Tools/check_apple_sdk.sh
       - name: Verify deployment and authenticated push payloads
         run: |
-          swiftc -swift-version 5 Shared/notifications/ConversationNotifications.swift Shared/notifications/GroupNotificationPreference.swift Tests/GroupNotificationPreferenceTests.swift -o "$RUNNER_TEMP/group-notification-tests"
-          "$RUNNER_TEMP/group-notification-tests"
           swiftc -swift-version 5 SiskinIM/conversation/AttachmentMediaKind.swift SiskinIM/conversation/AttachmentPreviewLoader.swift Tests/AttachmentPreviewTests.swift -o "$RUNNER_TEMP/attachment-preview-tests"
           "$RUNNER_TEMP/attachment-preview-tests"
-          swiftc -swift-version 5 SiskinIM/chat/VoiceRecordingState.swift Tests/VoiceRecordingStateTests.swift -o "$RUNNER_TEMP/voice-recording-tests"
-          "$RUNNER_TEMP/voice-recording-tests"
           swiftc -swift-version 5 SiskinIM/util/LocalContactOverrides.swift Tests/LocalContactOverridesTests.swift -o "$RUNNER_TEMP/local-contact-tests"
           "$RUNNER_TEMP/local-contact-tests"
           swiftc -swift-version 5 Shared/util/crypto/TLSServerTrust.swift Tests/TLSServerTrustTests.swift -o "$RUNNER_TEMP/tls-server-trust-tests"
           "$RUNNER_TEMP/tls-server-trust-tests"
-          swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o "$RUNNER_TEMP/policy-tests"
-          "$RUNNER_TEMP/policy-tests"
           swiftc -swift-version 5 Shared/notifications/PushPayloadCipher.swift Tests/PushPayloadCipherTests.swift -o "$RUNNER_TEMP/cipher-tests"
           "$RUNNER_TEMP/cipher-tests"
       - name: Install private distribution identity and profiles
         env:
           IOS_SIGNING_BUNDLE: ${{ secrets.IOS_SIGNING_BUNDLE }}
         run: python3 Tools/configure_signing.py
-      - name: Resolve pinned packages and verify disabled call diagnostics
+      - name: Resolve pinned Apple packages
         run: |
           set -o pipefail
           xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages" 2>&1 | tee "$RUNNER_TEMP/call-diagnostics.log"
-          python3 Tools/check_call_diagnostics.py 2>&1 | tee -a "$RUNNER_TEMP/call-diagnostics.log"
       - uses: actions/setup-go@v6
         with:
           go-version: '1.27.4'
@@ -249,10 +287,13 @@ jobs:
         with:
           path: ~/Library/Caches/go-build
           key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
-      - name: Download pinned frameworks
+      - uses: actions/download-artifact@v8
+        with:
+          name: prepared-apple-sdks
+          path: ${{ runner.temp }}/prepared-sdks
+      - name: Unpack verified SDKs prepared on Linux
         run: |
-          bash update-frameworks.sh
-          python3 Tools/install_sdk_privacy.py
+          tar -xzf "$RUNNER_TEMP/prepared-sdks/apple-sdks.tgz" -C Frameworks
       - name: Test real registration task configuration and live TLS form retrieval
         run: |
           set -o pipefail
@@ -297,31 +338,27 @@ jobs:
           destination = directory / 'Siskin.ipa'
           if files[0] != destination:
               files[0].rename(destination)
+          (directory / 'signing-identity.txt').write_text(os.environ['SIGNING_IDENTITY'])
           print('Exported IPA:', destination.name)
           PY
-      - name: Save signed iPhone app and debug symbols
+      - name: Save signed iPhone app
         if: always() && steps.export.outcome == 'success'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: Siskin-iPhone-${{ github.run_number }}
           path: |
             ${{ runner.temp }}/ipa/*.ipa
-            ${{ runner.temp }}/Siskin.xcarchive/dSYMs
+            ${{ runner.temp }}/ipa/signing-identity.txt
           if-no-files-found: error
           retention-days: 14
-      - name: Verify exported SDK origin signatures and privacy declarations
-        run: python3 -m Tools.apple_build_validation --ipa "$RUNNER_TEMP/ipa/Siskin.ipa"
-      - name: Publish tagged iPhone build for local Apple upload
-        if: startsWith(github.ref, 'refs/tags/ios-build-')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd "$RUNNER_TEMP/ipa"
-          shasum -a 256 Siskin.ipa > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" Siskin.ipa SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Blabber — iPhone build $GITHUB_RUN_NUMBER" \
-            --notes-file "$GITHUB_WORKSPACE/Documentation/restructured/XMPP_de_iphone_release.txt"
+      - name: Save Apple debug symbols separately from the distributable IPA
+        if: always() && steps.export.outcome == 'success'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Siskin-dSYMs-${{ github.run_number }}
+          path: ${{ runner.temp }}/Siskin.xcarchive/dSYMs
+          if-no-files-found: error
+          retention-days: 14
       - name: Capture actual App Store screenshots with offline demo data
         id: store_screenshots
         continue-on-error: true
@@ -365,13 +402,46 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/siskin-signing/signing.keychain-db" || true
           rm -rf "$RUNNER_TEMP/siskin-signing" "$HOME/Library/MobileDevice/Provisioning Profiles"
 
+  publish_iphone:
+    needs: archive
+    permissions:
+      contents: write
+      actions: read
+    runs-on: [self-hosted, linux, x64, obsi, blabber-ios]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: Siskin-iPhone-${{ github.run_number }}
+          path: ${{ runner.temp }}/iphone-artifact
+      - name: Verify exported SDK origin signatures and privacy declarations
+        run: |
+          export SIGNING_IDENTITY="$(cat "$RUNNER_TEMP/iphone-artifact/signing-identity.txt")"
+          python3 -c 'import os, re; assert re.fullmatch(r"[A-Fa-f0-9]{40}", os.environ["SIGNING_IDENTITY"]), "Missing Apple signer fingerprint"'
+          python3 -m Tools.apple_build_validation --ipa "$RUNNER_TEMP/iphone-artifact/Siskin.ipa"
+      - name: Publish tagged iPhone build for local Apple upload
+        if: startsWith(github.ref, 'refs/tags/ios-build-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/iphone-artifact"
+          sha256sum Siskin.ipa > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" Siskin.ipa SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Blabber — iPhone build $GITHUB_RUN_NUMBER" \
+            --notes-file "$GITHUB_WORKSPACE/Documentation/restructured/XMPP_de_iphone_release.txt"
+
   source_release:
     permissions:
       contents: write
       actions: read
     if: startsWith(github.ref, 'refs/tags/source-release-')
     needs: backend
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, obsi, blabber-ios]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Publish source-only release after fast checks

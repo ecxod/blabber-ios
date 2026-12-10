@@ -19,17 +19,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  screenshots:
-    runs-on: macos-15-intel
-    timeout-minutes: 35
+  preflight:
+    runs-on: [self-hosted, linux, x64, obsi, blabber-ios]
+    timeout-minutes: 15
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      SCREENSHOT_REUSE_APP: "0"
       VALIDATED_BUILD_REF: ${{ inputs.validated_build_ref || vars.STORE_VALIDATED_BUILD_REF }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Require UI sources matching the selected validated Blabber build
         run: |
           python3 - <<'PY'
@@ -49,6 +48,20 @@ jobs:
               raise SystemExit('UI differs from selected validated build: ' + ', '.join(sorted(changed - allowed)))
           print('Application sources match the validated IPA; changes affect only screenshot capture.')
           PY
+      - uses: ./.github/actions/prepare-apple-sdks
+
+  screenshots:
+    needs: preflight
+    runs-on: macos-15-intel
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      SCREENSHOT_REUSE_APP: "0"
+      VALIDATED_BUILD_REF: ${{ inputs.validated_build_ref || vars.STORE_VALIDATED_BUILD_REF }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
       - name: Install existing signing identity for simulator Keychain and App Groups
         if: env.SCREENSHOT_REUSE_APP != '1'
         env:
@@ -64,12 +77,15 @@ jobs:
         with:
           path: ~/Library/Caches/go-build
           key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
-      - name: Prepare the same pinned native libraries and packages
+      - uses: actions/download-artifact@v8
+        with:
+          name: prepared-apple-sdks
+          path: ${{ runner.temp }}/prepared-sdks
+      - name: Prepare Apple-native libraries and packages
         if: env.SCREENSHOT_REUSE_APP != '1'
         run: |
           bash Tools/build_openpgp.sh
-          bash update-frameworks.sh
-          python3 Tools/install_sdk_privacy.py
+          tar -xzf "$RUNNER_TEMP/prepared-sdks/apple-sdks.tgz" -C Frameworks
           xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages"
       - name: Capture actual iPhone and iPad app views
@@ -113,6 +129,24 @@ jobs:
           name: store-screenshot-log
           path: ${{ runner.temp }}/store-screenshots.log
           if-no-files-found: ignore
+      - name: Remove private signing material
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/siskin-signing/signing.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/siskin-signing" "$HOME/Library/MobileDevice/Provisioning Profiles"
+
+  publish:
+    needs: screenshots
+    if: startsWith(github.ref, 'refs/tags/store-assets-')
+    runs-on: [self-hosted, linux, x64, obsi, blabber-ios]
+    timeout-minutes: 5
+    env:
+      VALIDATED_BUILD_REF: ${{ inputs.validated_build_ref || vars.STORE_VALIDATED_BUILD_REF }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-store-screenshots
+          path: ${{ runner.temp }}/app-store-screenshots
       - name: Publish Store assets without another IPA
         if: startsWith(github.ref, 'refs/tags/store-assets-')
         env:
@@ -122,8 +156,3 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
             --title 'Blabber — App Store screenshots' \
             --notes "Actual Blabber UIKit screens matching ${VALIDATED_BUILD_REF}, captured on iPhone and iPad simulators with offline fictional accounts. The screenshot bootstrap is separate from the signed release app."
-      - name: Remove private signing material
-        if: always()
-        run: |
-          security delete-keychain "$RUNNER_TEMP/siskin-signing/signing.keychain-db" || true
-          rm -rf "$RUNNER_TEMP/siskin-signing" "$HOME/Library/MobileDevice/Provisioning Profiles"

@@ -46,6 +46,10 @@ downloadIfNeeded () {
 			echo "Could not download file $1"
 			exit $result
 		fi
+	elif [ ! -d "$1" ]; then
+		# A persistent Linux runner can restore a verified archive without
+		# retaining the extracted framework in its fresh checkout.
+		unzip -q "$1.zip" || return $?
 	fi
 }
 
