@@ -18,7 +18,9 @@ in der Anrufliste. Es gibt keinen Rückfall auf öffentliche PEP-Knoten.
 Jede Änderung hat eine unveränderliche ID. Offline-Änderungen bleiben bis zur
 bestätigten Veröffentlichung in einer lokalen Warteschlange. Beim Verbinden,
 Öffnen bzw. Herunterziehen der Liste und bei PEP-Benachrichtigungen werden die
-Servereinträge zusammengeführt. Ein tatsächlich verbundenes Gespräch hat
+Servereinträge zusammengeführt. Fehlen zuvor bestätigte Änderungen in einer
+vollständigen Serverabfrage, werden sie erneut vorgemerkt; auch ein neu angelegter
+Knoten wird dadurch aus dem lokalen Cache wiederhergestellt. Ein tatsächlich verbundenes Gespräch hat
 Vorrang vor einer verspäteten Meldung „verpasst“ oder „anderswo angenommen“.
 Nur auf diesem Gerät begonnene laufende Gespräche werden beim Neustart als
 unterbrochen/verpasst wiederhergestellt.

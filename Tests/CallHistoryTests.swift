@@ -130,6 +130,13 @@ struct CallHistoryTests {
         precondition(retry.pendingRecords(account: a).contains(pendingRecord))
         retry.acknowledge(pendingRecord.id, account: a)
         precondition(retry.pendingRecords(account: a).isEmpty)
+        retry.reconcile(serverIDs: [], account: b)
+        precondition(retry.pendingRecords(account: a).isEmpty, "Another account's empty server changed this account's queue")
+        retry.reconcile(serverIDs: [], account: a)
+        precondition(retry.pendingRecords(account: a).contains(pendingRecord), "An emptied or recreated server node did not restore cached history")
+        retry.acknowledge(pendingRecord.id, account: a)
+        retry.reconcile(serverIDs: [pendingRecord.id], account: a)
+        precondition(retry.pendingRecords(account: a).isEmpty, "A complete server snapshot unnecessarily repeated uploads")
         print("Call history PASS: persistence, concurrent calls, duplicate pushes, duration, outcomes, account isolation, badges, restart recovery and corrupt-file preservation")
     }
 }

@@ -205,6 +205,15 @@ final class CallHistoryStore {
         guard !saveFailed else { return [] }
         return records.filter { $0.account == account && pending.contains($0.id) }
     }
+    /// Reconcile against a complete server snapshot, including after server storage loss.
+    func reconcile(serverIDs: Set<UUID>, account: String) {
+        mutate {
+            let missing = Set(self.records.filter { $0.account == account && !serverIDs.contains($0.id) }.map { $0.id })
+            let old = self.pending
+            self.pending.formUnion(missing)
+            return old != self.pending
+        }
+    }
     func acknowledge(_ id: UUID, account: String) {
         mutate {
             guard self.records.contains(where: { $0.id == id && $0.account == account }) else { return false }
