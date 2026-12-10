@@ -22,6 +22,8 @@ final class CallHistorySync: XmppServiceExtension {
     private static let rsm = "http://jabber.org/protocol/rsm"
     private let queue = DispatchQueue(label: "blabber.call-history.sync")
     private var connections = [BareJID: UUID]()
+    private var capacities = [BareJID: Int]()
+    private var knownItems = [BareJID: Set<UUID>]()
     private var running = Set<BareJID>()
     private var again = Set<BareJID>()
     private var messages = [BareJID: String]()
@@ -87,7 +89,13 @@ final class CallHistorySync: XmppServiceExtension {
                         case .failure: self.finish(client: client, epoch: epoch, success: false)
                         case .success(let records):
                             guard self.store.merge(records, account: account.stringValue) else { self.finish(client: client, epoch: epoch, success: false); return }
-                            self.store.reconcile(serverIDs: Set(records.map { $0.id }), account: account.stringValue)
+                            let serverIDs = Set(records.map { $0.id })
+                            self.knownItems[account] = serverIDs
+                            self.store.reconcile(serverIDs: serverIDs, account: account.stringValue)
+                            if let capacity = self.capacities[account], serverIDs.union(self.store.pendingRecords(account: account.stringValue).map { $0.id }).count >= capacity {
+                                self.finish(client: client, epoch: epoch, success: false, capacityReached: true)
+                                return
+                            }
                             self.upload(client: client, epoch: epoch)
                         }
                     }
@@ -98,11 +106,11 @@ final class CallHistorySync: XmppServiceExtension {
     private func live(_ client: XMPPClient, _ epoch: UUID) -> Bool {
         client.isConnected && AccountManager.getAccount(for: client.userBareJid) != nil && connections[client.userBareJid] == epoch && XmppService.instance.getClient(for: client.userBareJid) === client
     }
-    private func finish(client: XMPPClient, epoch: UUID, success: Bool) {
+    private func finish(client: XMPPClient, epoch: UUID, success: Bool, capacityReached: Bool = false) {
         guard live(client, epoch) else { return }
         let account = client.userBareJid
         running.remove(account)
-        status(NSLocalizedString(success ? "Call history is synchronized privately with your server. Deletions apply to all your devices." : "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage.", comment: "call sync"), account: account)
+        status(NSLocalizedString(capacityReached ? "Your server's call history storage limit has been reached. Pending changes are kept on this device. Increase the server limit to synchronize the complete list." : (success ? "Call history is synchronized privately with your server. Deletions apply to all your devices." : "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage."), comment: "call sync"), account: account)
         let repeatNow = success && again.remove(account) != nil
         // Retry on a bounded timer as well as reconnect, foreground and PEP notifications.
         guard repeatNow || !success else { return }
@@ -149,6 +157,12 @@ final class CallHistorySync: XmppServiceExtension {
                     guard let config = stanza.findChild(name: "pubsub", xmlns: Self.owner)?.findChild(name: "configure"), config.getAttribute("node") == CallHistoryModule.ID,
                           let x = config.findChild(name: "x", xmlns: "jabber:x:data") else { throw XMPPError.not_acceptable() }
                     var values = [String: String]()
+                    self.capacities.removeValue(forKey: client.userBareJid)
+                    for field in x.getChildren(name: "field") where field.getAttribute("var") == "pubsub#max_items" {
+                        if let maximum = field.findChild(name: "validate", xmlns: "http://jabber.org/protocol/xdata-validate")?.findChild(name: "range")?.getAttribute("max").flatMap(Int.init), maximum > 0 {
+                            self.capacities[client.userBareJid] = maximum
+                        }
+                    }
                     for field in x.getChildren(name: "field") { if let name = field.getAttribute("var"), let value = field.findChild(name: "value")?.value { values[name] = value } }
                     guard values["pubsub#access_model"] == "whitelist", values["pubsub#publish_model"] == "publishers",
                           ["true", "1"].contains(values["pubsub#persist_items"] ?? ""), values["pubsub#max_items"] == "max",
@@ -205,6 +219,9 @@ final class CallHistorySync: XmppServiceExtension {
         let account = client.userBareJid.stringValue
         guard !store.storageUnavailable else { finish(client: client, epoch: epoch, success: false); return }
         guard let record = store.pendingRecords(account: account).first else { finish(client: client, epoch: epoch, success: true); return }
+        if let capacity = capacities[client.userBareJid], !knownItems[client.userBareJid, default: []].contains(record.id), knownItems[client.userBareJid, default: []].count + 1 >= capacity {
+            finish(client: client, epoch: epoch, success: false, capacityReached: true); return
+        }
         do {
             let bytes = try JSONEncoder().encode(record)
             guard bytes.count <= 12 * 1024 else { throw XMPPError.resource_constraint() }
@@ -213,7 +230,9 @@ final class CallHistorySync: XmppServiceExtension {
             let options = self.xml(name: "publish-options", children: [form(["pubsub#access_model": "whitelist", "pubsub#publish_model": "publishers", "pubsub#persist_items": "true", "pubsub#max_items": "max"], type: Self.pubsub + "#publish-options")])
             request(client: client, epoch: epoch, type: .set, children: [publish, options]) { result in
                 switch result {
-                case .success: self.store.acknowledge(record.id, account: account); self.upload(client: client, epoch: epoch)
+                case .success:
+                    self.knownItems[client.userBareJid, default: []].insert(record.id)
+                    self.store.acknowledge(record.id, account: account); self.upload(client: client, epoch: epoch)
                 case .failure: self.finish(client: client, epoch: epoch, success: false)
                 }
             }

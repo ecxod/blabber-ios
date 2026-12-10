@@ -1824,3 +1824,5 @@
 "Call history is synchronized privately with your server. Deletions apply to all your devices." = "Die Anrufliste wird privat mit deinem Server synchronisiert. Löschungen gelten für alle deine Geräte.";
 "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage." = "Die Anrufliste konnte nicht synchronisiert werden. Die lokale Liste und ausstehende Änderungen bleiben erhalten. Der Server muss dauerhaften, ausschließlich für dich zugänglichen Speicher unterstützen.";
 "Delete completed call entries on all devices for these accounts?" = "Abgeschlossene Anrufe dieser Konten auf allen Geräten löschen?";
+
+"Your server's call history storage limit has been reached. Pending changes are kept on this device. Increase the server limit to synchronize the complete list." = "Die Speichergrenze deines Servers für die Anrufliste ist erreicht. Ausstehende Änderungen bleiben auf diesem Gerät erhalten. Für die vollständige Synchronisierung muss die Servergrenze erhöht werden.";

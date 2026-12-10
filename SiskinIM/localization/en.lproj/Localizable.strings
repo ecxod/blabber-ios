@@ -1824,3 +1824,5 @@
 "Call history is synchronized privately with your server. Deletions apply to all your devices." = "Call history is synchronized privately with your server. Deletions apply to all your devices.";
 "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage." = "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage.";
 "Delete completed call entries on all devices for these accounts?" = "Delete completed call entries on all devices for these accounts?";
+
+"Your server's call history storage limit has been reached. Pending changes are kept on this device. Increase the server limit to synchronize the complete list." = "Your server's call history storage limit has been reached. Pending changes are kept on this device. Increase the server limit to synchronize the complete list.";
