@@ -1,44 +1,42 @@
-Blabber 7.5.0 — first TestFlight build of de.xmpp.blabber.
+Blabber 7.6.0 — account controls, server compatibility and synchronized calls.
 
-This build uses the new Blabber app identity and its separate push service.
-It installs alongside the previous de.xmpp.siskin app. Existing local history,
-accounts and private keys are not automatically transferred; keep the old app
-and back up private OpenPGP keys before importing them into the new installation.
+Status, availability, status message and Server features now belong to each
+account's properties. The compatibility report explains missing or limited
+features in everyday language. A PGP fingerprint below OMEMO opens OpenPGP keys
+and backups. Deleting an account from its server requires an explicit danger-zone
+confirmation and the complete account JID; a failed server request keeps the
+local account.
 
-Adds private contact notes, phone numbers, email and postal addresses synchronized
-through the account's private XMPP storage. Refines chat controls, encryption
-labels, compact message bubbles and contact/group actions. Adds the xmpp.de
-server compatibility report. Please test login, messages, attachments, key
-import, notifications and calls on the new installation.
+Adds OTRv2/v3 for direct live chats, with fingerprints and verification. OTR does
+not support group chats, attachments or replaying a session from the server
+archive. Independent libotr interoperability tests cover both protocol versions.
+Individual third-party clients still need device testing.
 
-Fixes a stack overflow when UIKit first lays out the encryption selector: its
-geometry now uses the configured caption font without recursively asking UIKit
-to create the title label. A native regression exercises this initial layout.
+Call history, read status and removal from the visible lists synchronize between
+Blabber devices through private account storage. Pending offline changes are
+kept. Deletion markers and the private change journal prevent old devices from
+restoring removed entries. The journal remains stored; server storage limits
+still apply and are shown when synchronization cannot complete.
 
-Native regression checks now run on Apple Silicon, defer exhaustive work until
-UIKit finishes launching and record each test stage. App Store screenshot
-capture is optional and separate from the TestFlight IPA.
+Both Create new account and Add existing account offer XMPP.de or another
+server. Other servers use DNS/SRV suggestions with editable host, port, TLS and
+resource settings. A compatibility report appears before local account saving.
+Registration waits for TLS before requesting forms, preauthorization or sending
+passwords. The main app and share extension also require TLS on reconnects.
+A newly created server account remains on the server if adding it is cancelled.
+Blabber's push service currently supports only XMPP.de accounts; background
+notifications and incoming calls on other servers are marked unavailable.
 
-Includes the existing free-release changes:
+Please test both account setup paths, status per account, PGP/OMEMO/OTR screens,
+call history on two devices, offline changes, messages, attachments, notifications
+and voice/video calls. Test the destructive server-account deletion only with a
+separate test account whose stored server data may be permanently lost.
 
-Remove the Sentry Swift Package and its linked framework from the application.
-Disable automatic call diagnostics in every build configuration, including
-TestFlight. Existing local preferences and the former remote policy cannot turn
-reporting back on. Remove diagnostic controls, remote policy polling, installation
-identifiers, verbose call event collection and periodic WebRTC statistics reads.
-Call failures use a short message without claiming that diagnostics were sent.
-Normal CallKit handling, call history and remote rejection behavior are preserved.
-Update the main app and both extensions to version 7.5.0. Privacy manifests no
-longer declare call diagnostic/performance collection. Explicitly declare
-optional profile addresses and location sharing. Add a privacy-policy link
-in the app’s About screen. Tests exercise attempts to
-re-enable reporting and reject reintroduced Sentry resources in the final IPA.
+This updates the new de.xmpp.blabber application. It installs separately from the
+old de.xmpp.siskin app; existing data and private keys from that old installation
+are not automatically transferred. Keep that installation and back up private
+OpenPGP keys before migration. Existing users of de.xmpp.blabber receive the
+normal app update. Automatic call diagnostics and Sentry remain disabled.
 
-Includes the preceding fixes for switching Contacts to Bookmarks, CallKit audio
-preparation before answering from the lock screen, compact call history and
-OpenPGP public-key collection import/export with explicit contact assignment.
-
-The app is free. App Store availability remains subject to Apple's review and
-the required store metadata/compliance declarations. Real UIKit screenshots are
-captured separately after archive export, using offline fictional demo data;
-the screenshot bootstrap is never compiled into the signed release IPA.
+TestFlight distribution remains subject to Apple's processing and beta review.
+This upload does not submit an App Store release.
