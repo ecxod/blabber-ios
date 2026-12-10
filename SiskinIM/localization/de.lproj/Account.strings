@@ -150,3 +150,6 @@
 
 /* Class = "UITextField"; placeholder = "Email address"; ObjectID = "ynp-RE-XlY"; */
 "ynp-RE-XlY.placeholder" = "E-Mail-Adresse";
+
+/* Account OpenPGP fingerprint */
+"Pgp-Ac-002.text" = "PGP-Fingerabdruck";
