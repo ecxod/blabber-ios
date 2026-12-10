@@ -21,7 +21,7 @@ enum CallHistorySyncChecks {
         let account = BareJID("synthetic@xmpp.de")
         AccountManager.installed.insert(account)
         defer { AccountManager.installed.remove(account); XmppService.instance.clients.removeValue(forKey: account) }
-        for (index, variant) in ["open", "nonpersistent", "small", "foreign-member", "bounded", "safe"].enumerated() {
+        for (index, variant) in ["open", "nonpersistent", "small", "foreign-member", "bounded", "implicit-owner", "safe"].enumerated() {
             let store = CallHistoryStore(file: folder.appendingPathComponent("\(index).json"))
             store.missed(account: account.stringValue, peer: "synthetic-peer@example.org", sessionID: "synthetic", video: false, at: Date())
             let writer = HistoryWriter(variant: variant, account: account)
@@ -34,7 +34,7 @@ enum CallHistorySyncChecks {
             let deadline = Date().addingTimeInterval(5)
             while !writer.finished && Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
             // Unsafe configurations stop before the affiliations/publish steps.
-            if variant != "safe" {
+            if !["safe", "implicit-owner"].contains(variant) {
                 let stop = Date().addingTimeInterval(0.1)
                 while Date() < stop { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
                 precondition(writer.published == 0 && !store.pendingRecords(account: account.stringValue).isEmpty, "Unsafe PEP node received private call data: \(variant)")
@@ -73,7 +73,8 @@ private final class HistoryWriter: PacketWriter {
                 if variant != "safe" && variant != "foreign-member" { lock.lock(); stopped = true; lock.unlock() }
             } else {
                 let member = variant == "foreign-member" ? "<affiliation jid='outsider@example.org' affiliation='member'/>" : ""
-                result.addChild(Element.from(string: "<pubsub xmlns='http://jabber.org/protocol/pubsub#owner'><affiliations node='\(node)'><affiliation jid='\(account.stringValue)' affiliation='owner'/>\(member)</affiliations></pubsub>")!)
+                let owner = variant == "implicit-owner" ? "" : "<affiliation jid='\(account.stringValue)' affiliation='owner'/>"
+                result.addChild(Element.from(string: "<pubsub xmlns='http://jabber.org/protocol/pubsub#owner'><affiliations node='\(node)'>\(owner)\(member)</affiliations></pubsub>")!)
                 if variant == "foreign-member" { lock.lock(); stopped = true; lock.unlock() }
             }
         } else if let pubsub = iq.findChild(name: "pubsub", xmlns: "http://jabber.org/protocol/pubsub") {
