@@ -31,8 +31,11 @@ Nachweise für Push-Zustellung, Medienübertragung und Anrufe.
 Vorbereiteter Diagnosebaustein
 ------------------------------
 
-„Serverfunktionen“ liegt unter Du → Status und prüft das dort ausgewählte
-Konto beim Öffnen. Der frühere Eintrag unter Chats → Konten → Konto entfällt.
+„Serverfunktionen“ liegt in den Eigenschaften des jeweiligen Kontos unter
+Status → Serverfunktionen und prüft genau dieses Konto beim Öffnen. Der Einstieg
+ist über Du → Kontoeinstellungen oder Chats → Einstellungen → Konten → Konto
+möglich. Verfügbarkeit und Statusnachricht liegen ebenfalls in dieser
+kontobezogenen Statusseite; die bisherige Statussektion direkt unter Du entfällt.
 Die Prüfung verwendet die bestehende Verbindung, ohne das Passwort erneut
 abzufragen. Sie meldet das Konto weder neu an noch ab und verändert keine
 Zugangsdaten. Bei einem getrennten Konto fordert die Zusammenfassung zum
