@@ -38,7 +38,7 @@ enum SecureRegistrationFlowChecks {
         stripped.login()
         let authDeadline = Date().addingTimeInterval(5)
         while auth.state == .notAuthorized && Date() < authDeadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
-        guard case .error(let error) = auth.state, error.errorCondition == .not_authorized else { fatalError("A stripped STARTTLS feature must block normal sign-in") }
+        guard case .error(let error) = auth.state, (error as? XMPPError)?.errorCondition == .not_authorized else { fatalError("A stripped STARTTLS feature must block normal sign-in") }
         precondition(RegistrationFixtureConnector.latest?.insecureRequests == 0)
         _ = stripped.disconnect(true)
         RegistrationFixtureConnector.latest = nil
