@@ -40,6 +40,7 @@ class RegisterAccountController: DataFormController {
     var activityIndicator: UIActivityIndicatorView!;
     
     var onAccountAdded: (() -> Void)?;
+    var onboardingCompleted: (() -> Void)?
     
     private var lockAccount: Bool = false;
     var account: BareJID? = nil;
@@ -208,7 +209,7 @@ class RegisterAccountController: DataFormController {
             config.password = password; config.endpoint = endpoint; config.resource = self.connectivitySettings.resource
             try AccountManager.save(account: config)
             self.onAccountAdded?()
-            self.dismissView()
+            if let finish = self.onboardingCompleted { finish() } else { self.dismissView() }
             (UIApplication.shared.delegate as? AppDelegate)?.showSetup(value: false)
         }
         navigationController?.pushViewController(review, animated: true)
@@ -316,15 +317,9 @@ class RegisterAccountController: DataFormController {
         task?.cancel();
         task = nil;
 
-        if self.view.window?.rootViewController is SetupViewController {
-            navigationController?.dismiss(animated: true, completion: nil);
-        } else {
-            let newController = navigationController?.popViewController(animated: true);
-            if newController == nil || newController != self {
-                let emptyDetailController = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "emptyDetailViewController");
-                self.showDetailViewController(emptyDetailController, sender: self);
-            }
-        }
+        if let navigation = navigationController, let index = navigation.viewControllers.firstIndex(where: { $0 === self }), index > 0 {
+            navigation.popToViewController(navigation.viewControllers[index - 1], animated: true)
+        } else { navigationController?.dismiss(animated: true) }
     }
     
     func showIndicator() {

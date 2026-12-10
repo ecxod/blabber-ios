@@ -1856,3 +1856,5 @@
 "Private persistent storage is checked when synchronizing the call list. PEP advertising alone does not prove the required privacy and retention settings." = "Der private dauerhafte Speicher wird beim Synchronisieren der Anrufliste geprüft. Eine PEP-Ankündigung allein belegt die nötigen Zugriffs- und Speichereinstellungen nicht.";
 "Call history cannot be kept in the account's private server storage for your other devices." = "Die Anrufliste kann nicht im privaten Kontospeicher für deine anderen Geräte abgelegt werden.";
 "Keeps call history and deletions available across your Blabber devices. Private server permissions must be checked separately." = "Stellt Anrufliste und Löschungen auf deinen Blabber-Geräten bereit. Die privaten Zugriffsrechte müssen gesondert geprüft werden.";
+
+"Blabber's push service currently accepts only XMPP.de accounts. Background messages and calls are unavailable for this account through that service." = "Blabbers Pushdienst akzeptiert derzeit nur XMPP.de-Konten. Hintergrundnachrichten und -anrufe sind für dieses Konto über diesen Dienst nicht verfügbar.";

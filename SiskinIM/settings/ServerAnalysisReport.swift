@@ -178,9 +178,9 @@ struct ServerAnalysisReport {
         let callPush = accountFeatures?.contains("tigase:push:jingle:0") == true
         let pushDetail: String
         let pushStatus: Status
-        if push == nil { pushStatus = .unknown; pushDetail = waiting }
+        if target.domain.lowercased() != "xmpp.de" { pushStatus = .unavailable; pushDetail = NSLocalizedString("Blabber's push service currently accepts only XMPP.de accounts. Background messages and calls are unavailable for this account through that service.", comment: "server check push") }
+        else if push == nil { pushStatus = .unknown; pushDetail = waiting }
         else if push == false { pushStatus = .unavailable; pushDetail = NSLocalizedString("Push is not advertised for this account. Background delivery cannot be confirmed.", comment: "server check push") }
-        else if target.domain.lowercased() != "xmpp.de" { pushStatus = .limited; pushDetail = NSLocalizedString("Push is advertised, but push-blabber.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent.", comment: "server check push") }
         else if !encryptedPush || !priorityPush || !aesPush || !callPush { pushStatus = .limited; pushDetail = NSLocalizedString("Standard push is advertised, but extensions used by Blabber are missing. Background messages and calls have not been verified.", comment: "server check push") }
         else { pushStatus = .advertised; pushDetail = NSLocalizedString("Push and Blabber's encryption and priority extensions are advertised. This check does not send notifications or prove delivery to a locked iPhone.", comment: "server check push") }
         result.append(item("push", "Background messages and calls", pushStatus, pushDetail, ["XEP-0357"]))

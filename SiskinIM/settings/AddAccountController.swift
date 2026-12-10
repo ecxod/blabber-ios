@@ -178,16 +178,11 @@ class AddAccountController: UITableViewController, UITextFieldDelegate {
         accountValidatorTask?.finish();
         accountValidatorTask = nil;
         
-        if dismiss {
-            navigationController?.dismiss(animated: true, completion: nil);
-        } else {
-            let newController = navigationController?.popViewController(animated: true);
-            if newController == nil || newController != self {
-                let emptyDetailController = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "emptyDetailViewController");
-                self.showDetailViewController(emptyDetailController, sender: self);
-            }
-        }
-        
+        if dismiss { navigationController?.dismiss(animated: true) }
+        else if let navigation = navigationController, let index = navigation.viewControllers.firstIndex(where: { $0 === self }), index > 0 {
+            navigation.popToViewController(navigation.viewControllers[index - 1], animated: true)
+        } else { navigationController?.dismiss(animated: true) }
+
     }
     
     override func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
@@ -549,6 +544,7 @@ final class AccountConnectionSetupViewController: UITableViewController {
         if register {
             let controller = RegisterAccountController.instantiate(fromAppStoryboard: .Account)
             controller.account = account; controller.password = secret
+            controller.onboardingCompleted = { [weak self] in self?.finish() }
             controller.connectivitySettings.host = endpoint?.host; controller.connectivitySettings.port = endpoint?.port
             controller.connectivitySettings.useDirectTLS = endpoint?.proto == .XMPPS
             controller.connectivitySettings.resource = chosenResource
@@ -560,6 +556,7 @@ final class AccountConnectionSetupViewController: UITableViewController {
             guard let self = self else { throw DeploymentPolicy.Violation.account }
             var config = AccountManager.getAccount(for: account) ?? AccountManager.Account(name: account)
             config.password = password; config.endpoint = endpoint; config.resource = resource
+            config.acceptCertificate(nil)
             try AccountManager.save(account: config)
             self.finish()
         }

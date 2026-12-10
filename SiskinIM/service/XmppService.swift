@@ -256,7 +256,7 @@ open class XmppService {
             if let serverCertificate = account.serverCertificate, serverCertificate.accepted {
                 options.sslCertificateValidation = .fingerprint(serverCertificate.details.fingerprintSha1);
             } else {
-                options.sslCertificateValidation = .default;
+                options.sslCertificateValidation = .customValidator { TLSServerTrust.evaluate($0, hostname: account.name.domain) }
             }
             options.connectionDetails = account.endpoint
             options.dnsResolver = XMPPDNSSrvResolver(directTlsEnabled: true)
