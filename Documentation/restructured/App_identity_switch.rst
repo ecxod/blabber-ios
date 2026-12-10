@@ -2,9 +2,10 @@ Vollständiger Wechsel zur Kennung de.xmpp.blabber
 ================================================
 
 Christian hat am 7. Dezember 2026 ausdrücklich eine neue App für TestFlight
-und App Store gewählt. Quellcode und Konfiguration sind vorbereitet. Es ist
-noch kein Build, Upload, neuer öffentlicher TestFlight-Link oder App-Store-Release
-erstellt worden. Die bisherige App wurde nicht aus dem Vertrieb genommen.
+und App Store gewählt. Am 10. Dezember wurde Version 7.5.0, Build 88, erfolgreich
+gebaut und in den neuen App-Eintrag hochgeladen. Apple meldet ``VALID`` und
+``IN_BETA_TESTING`` für interne Tests. Die externe Beta-Prüfung steht auf
+``WAITING_FOR_BETA_REVIEW``. Die bisherige App wurde nicht aus dem Vertrieb genommen.
 
 Identitäten
 -----------
@@ -37,22 +38,21 @@ Die getrennten lokalen Signierungsdateien liegen unter
 ``~/.config/siskin-im/signing-blabber/``. Die bisherigen Dateien unter
 ``signing/`` bleiben erhalten.
 
-Das neue ``IOS_SIGNING_BUNDLE.txt`` ist fertig, das GitHub-Actions-Secret aber
-noch nicht ersetzt: In dieser WSL-Umgebung ist kein angemeldeter GitHub-API-
-Zugang verfügbar. Der neue App-Store-Connect-Eintrag soll zunächst als
-„Blabber iOS“ mit Hauptsprache Englisch (USA, ``en-US``) und SKU
-``blabber-ios-v2`` angelegt. Apple hat dafür die neue App-ID ``6844179039``
-bestätigt. Deutsch kann anschließend als zusätzliche Lokalisierung ergänzt
-werden. Der endgültige Name bleibt „Blabber“; die Namensfreigabe des alten
-Eintrags ist ein gesonderter Schritt vor Veröffentlichung.
+Das neue GitHub-Actions-Secret ``IOS_SIGNING_BUNDLE`` ist installiert; der
+Profilimport wurde in den iOS-Läufen erfolgreich geprüft. Die lokale WSL-CLI
+ist inzwischen als ``ecxod`` bei GitHub angemeldet. Der neue App-Store-Connect-
+Eintrag heißt vorläufig „Blabber iOS“, Hauptsprache Englisch (USA, ``en-US``),
+SKU ``blabber-ios-v2``, App-ID ``6844179039``. Der endgültige Name bleibt
+„Blabber“; die Namensfreigabe des alten Eintrags ist ein gesonderter Schritt
+vor Veröffentlichung im App Store.
 
 Die Bundle-ID der bisherigen veröffentlichten App ``6843147928`` bleibt
 ``de.xmpp.siskin``. Apple erlaubt ihre Änderung nach dem ersten Build nicht.
 Der bisherige TestFlight-Link gehört weiterhin zu dieser alten App und darf
 nicht als Link für den neuen Eintrag ausgegeben werden.
 
-Noch vor dem nächsten Build
---------------------------
+Vorbereitung des Kennungswechsels
+--------------------------------
 
 1. Erledigt: Im Developer-Portal die App-Gruppe ``group.de.xmpp.blabber.shared`` anlegen
    und allen drei neuen Kennungen zuordnen. Das bloße Aktivieren von App Groups
@@ -76,16 +76,15 @@ Noch vor dem nächsten Build
    dem iPhone bleibt „Blabber“. Den alten Eintrag nicht vorschnell entfernen.
 5. Profile und Entitlement-Prüfung erledigt: Neue App-Store-Verteilungsprofile
    für alle drei neuen IDs erzeugen, die neue App-Gruppe und erforderlichen
-   Entitlements prüfen. Noch offen: das Actions-Secret ``IOS_SIGNING_BUNDLE``
-   ersetzen. Das vorhandene gültige
-   Team-Verteilungszertifikat kann wiederverwendet werden. Alte Zertifikate,
+   Entitlements prüfen. Das Actions-Secret ``IOS_SIGNING_BUNDLE`` wurde ersetzt.
+   Das vorhandene gültige Team-Verteilungszertifikat wird wiederverwendet. Alte Zertifikate,
    Profile und lokale Schlüssel nicht widerrufen oder überschreiben.
 6. Die neue Push-Instanz wie unten beschrieben in Betrieb nehmen. Tatsächliche
    APNs- und CallKit-Zustellung sind erst mit einem neuen Geräte-Build prüfbar.
 
 Die lokalen Apple-Vorbereitungsdaten liegen geschützt außerhalb des Git-Repos
-in ``~/.config/siskin-im/app-store/new-blabber-identity.json``. Ein neuer numerischer
-App-Store-App-Identifier ist noch nicht vorhanden. Das Upload-Werkzeug prüft
+in ``~/.config/siskin-im/app-store/new-blabber-identity.json``. Der neue numerische
+App-Store-App-Identifier ist ``6844179039``. Das Upload-Werkzeug prüft
 die Bundle-ID und lehnt den alten App-Eintrag bzw. die alte IPA ab.
 
 Push während des Übergangs
@@ -123,6 +122,36 @@ signierten Build geprüft. Benachrichtigungsinhalte bleiben verschlüsselt.
 Nutzer, TestFlight und Veröffentlichung
 -------------------------------------
 
+Am 10. Dezember 2026 wurden im neuen Eintrag die interne Gruppe „Interne
+Vorbereitung“ und die externe Gruppe „Öffentlicher Testlink“ angelegt. Christian
+ist der internen Gruppe mit einem eigenen Testerdatensatz der neuen App
+zugeordnet; die Tester-ID des alten Eintrags konnte nicht übernommen werden.
+Deutsche und englische Beta-Beschreibungen, Feedback-Adresse und vorhandene
+Review-Kontaktdaten einschließlich des bestehenden Demo-Zugangs sind eingerichtet.
+Zugangsdaten werden ausschließlich außerhalb des Repositorys gespeichert.
+
+Build 88 wurde im grünen Actions-Lauf
+https://github.com/ecxod/blabber-ios/actions/runs/48517729993 aus Commit
+``bcd3a838b41d3d62d5015fb94342495d267082b2`` gebaut. Tag und IPA-Release:
+https://github.com/ecxod/blabber-ios/releases/tag/ios-build-20261210-3.
+Der native Test hat zuvor einen rekursiven Zugriff auf ``UIButton.titleLabel``
+in der Geometrieberechnung des Verschlüsselungsbuttons aufgedeckt. Die feste
+Caption-Schrift beseitigt den Absturz; der Composer-Regressionslauf prüft die
+Initialisierung und das Umschalten des Sendebuttons in einem sichtbaren Fenster.
+
+Christian ist intern eingeladen; beide Gruppen enthalten Build 88. Neuer
+öffentlicher Link ausschließlich für ``de.xmpp.blabber``:
+https://testflight.apple.com/join/ZX2MUDMG. Externe Installation setzt die
+Freigabe der ersten Beta durch Apple voraus. Der alte Link gehört weiterhin
+zur alten App. TestFlight-Beschreibungen und Testhinweise erklären die separate
+Installation und die notwendige Sicherung privater Schlüssel.
+
+Apple hat den Build akzeptiert und zwei künftige Vorgaben angekündigt:
+Ab April 2027 sind mindestens das iOS-27-SDK/Xcode 27 und iOS 15 als Deployment-
+Ziel erforderlich (Warnungen 90725 und 90068). Der aktuelle Build verwendet
+das iOS-26.2-SDK und unterstützt weiterhin iOS 13; diese Warnungen blockieren
+die jetzige Beta nicht.
+
 Die neue Bundle-ID bedeutet eine separate Installation und einen eigenen
 App-Datenbereich, einschließlich neuem Schlüsselbund. Konten, lokale Archive
 und Schlüssel werden nicht durch ein Update automatisch übernommen. Vor
@@ -131,9 +160,9 @@ OpenPGP-Schlüssel sichern und anschließend in der neuen App importieren.
 Private Kontaktangaben aus XEP-0049 sind kontogebunden und können nach der
 Anmeldung wieder geladen werden.
 
-Nach einem ausdrücklich freigegebenen grünen Build folgen Upload in den neuen
-App-Eintrag, interner Gerätetest, neue externe TestFlight-Gruppe, gegebenenfalls
-Beta-Prüfung und ein neuer öffentlicher Einladungslink. Anschließend werden
+Build, Upload, Testergruppen und neuer Einladungslink sind eingerichtet. Offen
+sind der interne Gerätetest, insbesondere neue Push-/CallKit-Zustellung, und
+Apples erste externe Beta-Freigabe. Anschließend werden
 Webseite und Download-Verweise auf die neuen Links umgestellt. Die neue
 App-Store-App benötigt vollständige Metadaten, Screenshots, Datenschutzangaben,
 Preis-/Länderfreigaben und eigene Apple-Prüfung. Alte Bewertungen, Tester und
