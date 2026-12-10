@@ -26,9 +26,10 @@ final class CallHistorySync: XmppServiceExtension {
     private var again = Set<BareJID>()
     private var messages = [BareJID: String]()
     private let messageLock = NSLock()
-    private let store = CallHistoryStore.shared
+    private let store: CallHistoryStore
     private var observer: AnyCancellable?
-    private init() {
+    init(store: CallHistoryStore = .shared) {
+        self.store = store
         observer = NotificationCenter.default.publisher(for: CallHistoryStore.changed).receive(on: queue).sink { [weak self] _ in
             guard let self = self else { return }
             for account in self.connections.keys where !self.store.pendingRecords(account: account.stringValue).isEmpty {
@@ -51,6 +52,11 @@ final class CallHistorySync: XmppServiceExtension {
         }.store(in: &cancellables)
         client.$state.receive(on: queue).sink { [weak self, weak client] state in
             guard let self = self, let client = client else { return }
+            self.connectionChanged(client: client, state: state)
+        }.store(in: &cancellables)
+    }
+    func connectionChanged(client: XMPPClient, state: XMPPClient.State) {
+        queue.async {
             let account = client.userBareJid
             switch state {
             case .connected:
@@ -63,7 +69,7 @@ final class CallHistorySync: XmppServiceExtension {
                 self.status(NSLocalizedString("Call history: waiting for a connection.", comment: "call sync"), account: account)
             default: break
             }
-        }.store(in: &cancellables)
+        }
     }
     func refresh(client: XMPPClient) {
         queue.async {

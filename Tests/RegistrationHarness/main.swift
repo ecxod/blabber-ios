@@ -2,6 +2,7 @@ import Foundation
 import Security
 import Martin
 
+try CallHistorySyncChecks.run();
 GroupCreationChecks.run();
 MucPrivateMessageChecks.run();
 try MessageReactionChecks.run();
