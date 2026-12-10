@@ -87,6 +87,7 @@ final class CallHistorySync: XmppServiceExtension {
                         case .failure: self.finish(client: client, epoch: epoch, success: false)
                         case .success(let records):
                             guard self.store.merge(records, account: account.stringValue) else { self.finish(client: client, epoch: epoch, success: false); return }
+                            self.store.reconcile(serverIDs: Set(records.map { $0.id }), account: account.stringValue)
                             self.upload(client: client, epoch: epoch)
                         }
                     }
