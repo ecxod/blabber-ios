@@ -21,7 +21,7 @@ enum CallHistorySyncChecks {
         let account = BareJID("synthetic@xmpp.de")
         AccountManager.installed.insert(account)
         defer { AccountManager.installed.remove(account); XmppService.instance.clients.removeValue(forKey: account) }
-        for (index, variant) in ["open", "nonpersistent", "small", "foreign-member", "safe"].enumerated() {
+        for (index, variant) in ["open", "nonpersistent", "small", "foreign-member", "bounded", "safe"].enumerated() {
             let store = CallHistoryStore(file: folder.appendingPathComponent("\(index).json"))
             store.missed(account: account.stringValue, peer: "synthetic-peer@example.org", sessionID: "synthetic", video: false, at: Date())
             let writer = HistoryWriter(variant: variant, account: account)
@@ -68,7 +68,8 @@ private final class HistoryWriter: PacketWriter {
                 let access = variant == "open" ? "open" : "whitelist"
                 let persist = variant == "nonpersistent" ? "false" : "true"
                 let count = variant == "small" ? "1" : "max"
-                result.addChild(Element.from(string: "<pubsub xmlns='http://jabber.org/protocol/pubsub#owner'><configure node='\(node)'><x xmlns='jabber:x:data' type='form'><field var='pubsub#access_model'><value>\(access)</value></field><field var='pubsub#publish_model'><value>publishers</value></field><field var='pubsub#persist_items'><value>\(persist)</value></field><field var='pubsub#max_items'><value>\(count)</value></field></x></configure></pubsub>")!)
+                let range = variant == "bounded" ? "<validate xmlns='http://jabber.org/protocol/xdata-validate'><range max='1'/></validate>" : ""
+                result.addChild(Element.from(string: "<pubsub xmlns='http://jabber.org/protocol/pubsub#owner'><configure node='\(node)'><x xmlns='jabber:x:data' type='form'><field var='pubsub#access_model'><value>\(access)</value></field><field var='pubsub#publish_model'><value>publishers</value></field><field var='pubsub#persist_items'><value>\(persist)</value></field><field var='pubsub#max_items'><value>\(count)</value>\(range)</field></x></configure></pubsub>")!)
                 if variant != "safe" && variant != "foreign-member" { lock.lock(); stopped = true; lock.unlock() }
             } else {
                 let member = variant == "foreign-member" ? "<affiliation jid='outsider@example.org' affiliation='member'/>" : ""

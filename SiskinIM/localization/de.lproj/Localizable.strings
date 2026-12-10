@@ -1858,3 +1858,4 @@
 "Keeps call history and deletions available across your Blabber devices. Private server permissions must be checked separately." = "Stellt Anrufliste und Löschungen auf deinen Blabber-Geräten bereit. Die privaten Zugriffsrechte müssen gesondert geprüft werden.";
 
 "Blabber's push service currently accepts only XMPP.de accounts. Background messages and calls are unavailable for this account through that service." = "Blabbers Pushdienst akzeptiert derzeit nur XMPP.de-Konten. Hintergrundnachrichten und -anrufe sind für dieses Konto über diesen Dienst nicht verfügbar.";
+"Your server's call history storage limit has been reached. Pending changes are kept on this device. Increase the server limit to synchronize the complete list." = "Die Speichergrenze deines Servers für die Anrufliste ist erreicht. Ausstehende Änderungen bleiben auf diesem Gerät erhalten. Für die vollständige Synchronisierung muss die Servergrenze erhöht werden.";

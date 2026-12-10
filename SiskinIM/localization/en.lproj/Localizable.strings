@@ -1858,3 +1858,4 @@
 "Keeps call history and deletions available across your Blabber devices. Private server permissions must be checked separately." = "Keeps call history and deletions available across your Blabber devices. Private server permissions must be checked separately.";
 
 "Blabber's push service currently accepts only XMPP.de accounts. Background messages and calls are unavailable for this account through that service." = "Blabber's push service currently accepts only XMPP.de accounts. Background messages and calls are unavailable for this account through that service.";
+"Your server's call history storage limit has been reached. Pending changes are kept on this device. Increase the server limit to synchronize the complete list." = "Your server's call history storage limit has been reached. Pending changes are kept on this device. Increase the server limit to synchronize the complete list.";

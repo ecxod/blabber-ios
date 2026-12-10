@@ -32,7 +32,12 @@ Das Entfernen eines Kontos nur vom Telefon entfernt ausschließlich den lokalen
 Cache und löst keine Löschung auf dem Server aus.
 
 Die Serverprüfung meldet fehlende Unterstützung. Serverseitige administrative
-Speicherlimits gelten weiterhin. Die Abfrage ist zum Schutz der App auf 10.000
+Speicherlimits gelten weiterhin. Die App berücksichtigt auch eine im Formular
+angegebene Obergrenze für den Wert „max“ (z. B. Prosodys PEP-Grenze). Vor dem
+Erreichen dieser Grenze stoppt die Veröffentlichung mit einem sichtbaren Hinweis,
+anstatt weitere bekannte Änderungen durch eine volle Liste zu verdrängen.
+Gleichzeitige Änderungen und administrative Eingriffe können trotzdem eine
+erneute vollständige Abfrage erfordern; „max“ ist keine unbegrenzte Zusage. Die Abfrage ist zum Schutz der App auf 10.000
 Änderungen und 16 MiB begrenzt; bei Überschreitung wird keine vollständige
 Synchronisierung behauptet und keine ausstehende Änderung verworfen. Dieses
 Blabber-Datenformat ist keine Zusage, dass andere XMPP-Clients diese Liste
