@@ -330,6 +330,11 @@
 		C06A20261206000300000002 /* MessageBubbleGrouping.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06A20261206000300000001 /* MessageBubbleGrouping.swift */; };
 		C06A20261206000400000002 /* MucPrivateMessageRouting.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06A20261206000400000001 /* MucPrivateMessageRouting.swift */; };
 		ACCD31E72026121000000002 /* AccountServerRemoval.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCD31E72026121000000001 /* AccountServerRemoval.swift */; };
+		49DD27ABD020AAA40B8F1B2B /* OTRCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A347F128756F571E370B2C1 /* OTRCrypto.swift */; };
+		1D21CCC5713C2BC82CAD2AAB /* OTRKeyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 559F1484BEC7510B233557FA /* OTRKeyStore.swift */; };
+		D5013E4AB649696D5DA9F3D9 /* OTRWirePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7177808AC5AC088FF01F840C /* OTRWirePolicy.swift */; };
+		68E18EC5D31F7B3CAFF1B5F9 /* OTRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 388E280892F25029B5EC36A9 /* OTRService.swift */; };
+		1137271DFACAE7A0C6DBF5BB /* OTRSessionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC309FC5E5104A3AC45101 /* OTRSessionViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -769,6 +774,11 @@
 		C06A20261206000300000001 /* MessageBubbleGrouping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = conversation/MessageBubbleGrouping.swift; sourceTree = "<group>"; };
 		C06A20261206000400000001 /* MucPrivateMessageRouting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = groupchat/MucPrivateMessageRouting.swift; sourceTree = "<group>"; };
 		ACCD31E72026121000000001 /* AccountServerRemoval.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountServerRemoval.swift; sourceTree = "<group>"; };
+		1A347F128756F571E370B2C1 /* OTRCrypto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTRCrypto.swift; sourceTree = "<group>"; };
+		559F1484BEC7510B233557FA /* OTRKeyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTRKeyStore.swift; sourceTree = "<group>"; };
+		7177808AC5AC088FF01F840C /* OTRWirePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTRWirePolicy.swift; sourceTree = "<group>"; };
+		388E280892F25029B5EC36A9 /* OTRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTRService.swift; sourceTree = "<group>"; };
+		EEAC309FC5E5104A3AC45101 /* OTRSessionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTRSessionViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1324,6 +1334,7 @@
 				FE507A021CDB7B3B001A015C /* database */,
 				FE507A071CDB7B3B001A015C /* roster */,
 				FEA8D6601F30F54B0077C12F /* service */,
+				826FBD4A65E8551C8FB099B9 /* otr */,
 				FE507A0A1CDB7B3B001A015C /* settings */,
 				FE507A0E1CDB7B3B001A015C /* ui */,
 				FE507A121CDB7B3B001A015C /* util */,
@@ -1453,6 +1464,18 @@
 				F76D1008619140F3953FF9CF /* WebRTC PrivacyInfo.xcprivacy */,
 			);
 			name = Privacy;
+			sourceTree = "<group>";
+		};
+		826FBD4A65E8551C8FB099B9 /* otr */ = {
+			isa = PBXGroup;
+			children = (
+				1A347F128756F571E370B2C1 /* OTRCrypto.swift */,
+				559F1484BEC7510B233557FA /* OTRKeyStore.swift */,
+				7177808AC5AC088FF01F840C /* OTRWirePolicy.swift */,
+				388E280892F25029B5EC36A9 /* OTRService.swift */,
+				EEAC309FC5E5104A3AC45101 /* OTRSessionViewController.swift */,
+			);
+			path = otr;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -2031,6 +2054,11 @@
 				FEA6DCB627148D420079DBEC /* AvatarStore.swift in Sources */,
 				FE507A1D1CDB7B3B001A015C /* RosterItemTableViewCell.swift in Sources */,
 				FE11D38226623D7700CC883F /* DBChatStore+ChatStore.swift in Sources */,
+				49DD27ABD020AAA40B8F1B2B /* OTRCrypto.swift in Sources */,
+				1D21CCC5713C2BC82CAD2AAB /* OTRKeyStore.swift in Sources */,
+				D5013E4AB649696D5DA9F3D9 /* OTRWirePolicy.swift in Sources */,
+				68E18EC5D31F7B3CAFF1B5F9 /* OTRService.swift in Sources */,
+				1137271DFACAE7A0C6DBF5BB /* OTRSessionViewController.swift in Sources */,
 				ACCD31E72026121000000002 /* AccountServerRemoval.swift in Sources */,
 				BA12C0DE2026120700000065 /* ServerAnalysisReport.swift in Sources */,
 				BA12C0DE2026120700000067 /* ServerAnalysisProbe.swift in Sources */,

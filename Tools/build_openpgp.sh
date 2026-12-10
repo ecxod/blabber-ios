@@ -8,6 +8,7 @@ mkdir -p "$build_dir/headers"
 cat > "$build_dir/headers/BlabberOpenPGP.h" <<'HEADER'
 #include <stdint.h>
 char *BlabberPGPExecute(const char *request, int32_t length);
+char *BlabberOTRExecute(const char *request, int32_t length);
 void BlabberPGPFree(char *response);
 HEADER
 cat > "$build_dir/headers/module.modulemap" <<'MODULE'

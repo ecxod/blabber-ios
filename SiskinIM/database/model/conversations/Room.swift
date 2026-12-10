@@ -271,6 +271,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         let message = self.createMessage(text: text);
         message.lastMessageCorrectionId = correctedMessageOriginId;
         
+        guard encryption != .otr else { return }
         if encryption == .openpgp || encryption == .openpgpLegacy {
             sendOpenPGP(message: message, text: text, correction: correctedMessageOriginId, attachment: nil, original: nil, completion: nil, legacy: encryption == .openpgpLegacy);
             return;
@@ -322,6 +323,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         }
         let encryption = self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
         switch encryption {
+        case .otr: completionHandler(.failure(.unknownError)); return
         case .none:
             completionHandler(.success((originalURL, false, nil)));
         case .omemo, .openpgp, .openpgpLegacy:
@@ -359,6 +361,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         }
         
         let encryption = appendix.preparedEncryption ?? self.options.encryption ?? (self.features.contains(.omemo) ? Settings.messageEncryption : .none);
+        guard encryption != .otr else { completionHandler?(); return }
         
         let message = self.createMessage(text: uploadedUrl);
         if encryption == .openpgp || encryption == .openpgpLegacy {

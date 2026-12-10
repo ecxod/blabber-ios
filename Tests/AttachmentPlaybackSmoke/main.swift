@@ -145,6 +145,8 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
                 try LegacyOpenPGPChecks.run()
                 Self.progress("native OpenPGP and Keychain")
                 try OpenPGPChecks.run();
+                Self.progress("native OTR identity and Keychain")
+                try OTRKeychainChecks.run()
                 DispatchQueue.main.async {
                     Self.progress("composer layout and input")
                     ComposerInputChecks.run { result in

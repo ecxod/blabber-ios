@@ -45,6 +45,8 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         openPGPCheck = UUID();
         checkingOpenPGPSend = false;
         sendMessageButton?.isEnabled = true;
+        if selectedEncryption == .otr { showOTRSession() }
+        else { OTRService.shared.end(account: chat.account, peer: chat.jid) }
         if [.openpgp, .openpgpLegacy].contains(selectedEncryption), let client = chat.context as? XMPPClient, client.isConnected {
             OpenPGPLegacyService.shared.prepare(client: client, jid: chat.jid)
         }
@@ -62,6 +64,18 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
         self.titleView.addGestureRecognizer(recognizer);
 
         initializeSharing();
+        NotificationCenter.default.publisher(for: OTRService.changed).receive(on: DispatchQueue.main).sink { [weak self] event in
+            guard let self = self else { return }
+            if let account = event.userInfo?["account"] as? BareJID, account != self.chat.account { return }
+            if let peer = event.userInfo?["peer"] as? BareJID, peer != self.chat.jid { return }
+            let state = OTRService.shared.snapshot(account: self.chat.account, peer: self.chat.jid)
+            if self.selectedEncryption == .otr {
+                self.refreshEncryptionControl()
+                if self.viewIfLoaded?.window != nil { self.showComposerNotice(state.title) }
+            } else if state.offered && self.viewIfLoaded?.window != nil {
+                self.showComposerNotice(NSLocalizedString("This contact offers OTR. Select OTR to start a private session.", comment: "OTR offer"))
+            }
+        }.store(in: &lifetimeSubscriptions)
         NotificationCenter.default.publisher(for: Chat.openPGPUnavailable).receive(on: DispatchQueue.main).sink { [weak self] notification in
             guard let self = self,
                   self.viewIfLoaded?.window != nil,
@@ -153,6 +167,7 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
     override func canExecuteContext(action: BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar.ContextAction, forItem item: ConversationEntry, at indexPath: IndexPath) -> Bool {
         switch action {
         case .retract:
+            if item.options.encryption.value == .otr { return false }
             return item.state.direction == .outgoing && XmppService.instance.getClient(for: item.conversation.account)?.isConnected ?? false;
         case .report:
             return item.state.direction == .incoming && XmppService.instance.getClient(for: item.conversation.account)?.module(.blockingCommand).isReportingSupported ?? false;
@@ -199,6 +214,16 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
             return;
         }
         guard !checkingOpenPGPSend else { return };
+        if selectedEncryption == .otr {
+            let state = OTRService.shared.snapshot(account: chat.account, peer: chat.jid)
+            guard correctedMessageOriginId == nil else {
+                showComposerNotice(NSLocalizedString("OTR does not support authenticated message corrections.", comment: "OTR correction")); return
+            }
+            guard state.secure && state.verified else {
+                showComposerNotice(NSLocalizedString("Start OTR and verify the peer's fingerprint before sending.", comment: "OTR send gate"))
+                showOTRSession(); return
+            }
+        }
         if selectedEncryption == .openpgpLegacy && correctedMessageOriginId != nil {
             showComposerNotice(NSLocalizedString("Classic OpenPGP does not support authenticated message corrections.", comment: "legacy correction")); return
         }
@@ -329,7 +354,7 @@ class ChatTitleView: BaseConversationTitleView {
                 }
             } else {
                 switch encryption {
-                case .omemo, .openpgp, .openpgpLegacy:
+                case .omemo, .openpgp, .openpgpLegacy, .otr:
                     self.statusView.text = "\u{1F512} \u{26A0} \(NSLocalizedString("Not connected", comment: "channel status label"))!";
                 case .none:
                     self.statusView.text = "\u{26A0} \(NSLocalizedString("Not connected", comment: "channel status label"))!";
