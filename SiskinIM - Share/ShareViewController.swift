@@ -419,12 +419,20 @@ class ShareViewController: UITableViewController {
     private func createXmppClient(for account: BareJID) -> XMPPClient {
         let client = XMPPClient();
 
+        let settings = getAccountSettings(for: account)
         client.connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self, { options in
-            options.networkProcessorProviders.append(SSLProcessorProvider());
-            options.connectionTimeout = 15;
-            options.connectionDetails = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
-            options.sslCertificateValidation = .default;
+            let tls12 = settings?["disableTLS13"] as? Bool ?? false
+            options.networkProcessorProviders.append(tls12 ? SSLProcessorProvider(supportedTlsVersions: TLSVersion.TLSv1_2...TLSVersion.TLSv1_2) : SSLProcessorProvider())
+            options.connectionTimeout = 15
+            if let endpoint = settings?["endpoint"] as? [String: Any], let proto = (endpoint["proto"] as? String).flatMap(ConnectorProtocol.init(rawValue:)),
+               let host = endpoint["host"] as? String, let port = endpoint["port"] as? Int {
+                options.connectionDetails = .init(proto: proto, host: host, port: port)
+            } else { options.connectionDetails = nil }
+            options.dnsResolver = XMPPDNSSrvResolver(directTlsEnabled: true)
+            options.sslCertificateValidation = .customValidator { TLSServerTrust.evaluate($0, hostname: account.domain) }
         })
+        client.connectionConfiguration.disableTLS = false
+        client.connectionConfiguration.resource = "Blabber-share-" + UUID().uuidString
         client.connectionConfiguration.userJid = account;
         client.connectionConfiguration.useSeeOtherHost = false;
 
@@ -578,6 +586,15 @@ class ShareViewController: UITableViewController {
             
         }
         return accounts;
+    }
+
+    private func getAccountSettings(for account: BareJID) -> [String: Any]? {
+        let query: [String: Any] = [String(kSecClass): kSecClassGenericPassword, String(kSecMatchLimit): kSecMatchLimitOne, String(kSecReturnAttributes): true, String(kSecAttrService): "xmpp", String(kSecAttrAccount): account.stringValue]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let attributes = result as? [String: Any], let data = attributes[String(kSecAttrGeneric)] as? Data else { return nil }
+        NSKeyedUnarchiver.setClass(ServerCertificateInfo.self, forClassName: "Siskin.ServerCertificateInfo")
+        return NSKeyedUnarchiver.unarchiveObject(with: data) as? [String: Any]
     }
 
     func getAccountPassword(for account: BareJID) -> String? {

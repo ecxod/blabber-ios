@@ -29,8 +29,11 @@ struct ServerAnalysisReportTests {
         report.appAllowsAccount = true
         precondition(row(report, "push").status == .limited, "Base XEP-0357 alone is insufficient for our gateway")
         report.accountFeatures?.formUnion(["tigase:push:encrypt:0", "tigase:push:priority:0", "tigase:push:encrypt:aes-128-gcm", "tigase:push:jingle:0"])
-        precondition(row(report, "push").status == .advertised)
-        precondition(row(report, "push").status != .verified, "Advertised push must never be shown as proven device delivery")
+        precondition(row(report, "push").status == .limited, "Foreign accounts remain outside the deployed APNs gateway")
+        var own = Report(target: Report.Target("user@xmpp.de")!)
+        own.appAllowsAccount = true; own.accountFeatures = report.accountFeatures
+        precondition(row(own, "push").status == .advertised)
+        precondition(row(own, "push").status != .verified, "Advertised push must never be shown as proven device delivery")
         report.accountPEP = true
         precondition(row(report, "keys").status == .advertised, "PEP does not prove the peer has usable keys")
         report.turnServices = 1

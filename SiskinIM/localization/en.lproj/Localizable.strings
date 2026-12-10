@@ -1824,3 +1824,35 @@
 "Call history is synchronized privately with your server. Deletions apply to all your devices." = "Call history is synchronized privately with your server. Deletions apply to all your devices.";
 "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage." = "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage.";
 "Delete completed call entries on all devices for these accounts?" = "Delete completed call entries on all devices for these accounts?";
+
+/* Foreign-server onboarding */
+"Choose server" = "Choose server";
+"Other server" = "Other server";
+"Username and password" = "Username and password";
+"DNS/SRV discovery with editable connection settings" = "DNS/SRV discovery with editable connection settings";
+"Connect and check" = "Connect and check";
+"Create account" = "Create account";
+"Username" = "Username";
+"Password" = "Password";
+"Server domain" = "Server domain";
+"Connection host" = "Connection host";
+"Port" = "Port";
+"Resource (optional)" = "Resource (optional)";
+"Connection" = "Connection";
+"Automatic DNS/SRV" = "Automatic DNS/SRV";
+"TLS mode" = "TLS mode";
+"Discover settings again" = "Discover settings again";
+"Looking up DNS/SRV…" = "Looking up DNS/SRV…";
+"The server may request additional registration fields or a CAPTCHA. Compatibility is checked after registration." = "The server may request additional registration fields or a CAPTCHA. Compatibility is checked after registration.";
+"Server support is checked before the account is saved." = "Server support is checked before the account is saved.";
+"DNS/SRV settings are suggested automatically. Editing host, port or TLS switches to manual settings. TLS always verifies the account domain." = "DNS/SRV settings are suggested automatically. Editing host, port or TLS switches to manual settings. TLS always verifies the account domain.";
+"DNS/SRV settings found. Automatic mode keeps server failover enabled." = "DNS/SRV settings found. Automatic mode keeps server failover enabled.";
+"No usable SRV record found. Automatic connection uses the domain and STARTTLS on port 5222." = "No usable SRV record found. Automatic connection uses the domain and STARTTLS on port 5222.";
+"Choose XMPP.de or enter another server domain. Connection settings are available in the server setup." = "Choose XMPP.de or enter another server domain. Connection settings are available in the server setup.";
+"Review server support before adding this account. Missing features are listed below. Background notifications on other servers are currently unavailable through Blabber's gateway." = "Review server support before adding this account. Missing features are listed below. Background notifications on other servers are currently unavailable through Blabber's gateway.";
+"The account has been created on the server. It is not saved in Blabber until you add it below. Review missing features before adding it. Cancelling leaves the server account intact." = "The account has been created on the server. It is not saved in Blabber until you add it below. Review missing features before adding it. Cancelling leaves the server account intact.";
+"Add this account" = "Add this account";
+"Call history on multiple devices" = "Call history on multiple devices";
+"Private persistent storage is checked when synchronizing the call list. PEP advertising alone does not prove the required privacy and retention settings." = "Private persistent storage is checked when synchronizing the call list. PEP advertising alone does not prove the required privacy and retention settings.";
+"Call history cannot be kept in the account's private server storage for your other devices." = "Call history cannot be kept in the account's private server storage for your other devices.";
+"Keeps call history and deletions available across your Blabber devices. Private server permissions must be checked separately." = "Keeps call history and deletions available across your Blabber devices. Private server permissions must be checked separately.";

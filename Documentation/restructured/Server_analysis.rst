@@ -5,28 +5,38 @@ Stand: 10. Dezember 2026. Die neue Übersicht wird mit den GitHub-Prüfungen
 und dem iOS-Simulator-Build validiert. Ein TestFlight-Upload gehört nicht zu
 dieser Änderung.
 
-Festgelegte Richtung für das Onboarding
---------------------------------------
+Konto-Onboarding
+-----------------
 
-* „Vorhandenes Konto verwenden“ und „Neues Konto auf XMPP.de erstellen“
-  erhalten denselben Stellenwert.
-* Ein vorhandenes Konto soll vor seiner dauerhaften Einrichtung geprüft werden.
-* Nur vollständig kompatible Server sollen zugelassen werden. Fehlende oder
-  ungeprüfte Pflichtfunktionen dürfen keine positive Freigabe ergeben;
-  Zeitüberschreitungen ermöglichen eine erneute Prüfung.
-  Es gibt keinen „Trotzdem fortfahren“-Weg. Die spätere Prüfung muss in der
-  zentralen Kontoeinrichtung durchgesetzt werden, nicht nur in deren Oberfläche.
-* „Vollständig“ bezieht sich auf ein konkret festzulegendes Blabber-Pflichtprofil.
-  Fähigkeiten des Chatpartners, fremder Räume und fremder Clients sind davon
-  getrennt. Es bedeutet nicht Unterstützung aller jemals veröffentlichten XEPs.
-* Mikrofon, Kamera und Adressbuch werden bei Benutzung der jeweiligen Funktion
-  angefragt. Die komplette erste Einrichtung wird noch gemeinsam geplant.
+Beide Wege, „Vorhandenes Konto hinzufügen“ und „Neues Konto erstellen“, bieten
+XMPP.de sowie andere Server an. XMPP.de erhält den kurzen Einstieg mit
+Benutzername und Passwort. Andere Server bieten zusätzlich Domain,
+Verbindungshost, Port, STARTTLS/direktes TLS und Ressource. DNS/SRV für
+``_xmpps-client._tcp`` und ``_xmpp-client._tcp`` liefert bearbeitbare Vorschläge.
+Automatik behält DNS-Failover; manuelle Eingaben frieren den gewählten Endpunkt
+fest. Verspätete DNS-Antworten überschreiben keine Benutzereingaben.
 
-Der bisherige Konto-Einstieg und die Beschränkung regulärer Konten auf XMPP.de
-werden durch den Diagnosebaustein noch nicht geöffnet. Die spätere
-Onboarding-Freigabe darf nicht allein aus einer Liste angekündigter Features
-abgeleitet werden. Insbesondere fehlen in diesem lesenden Check noch praktische
-Nachweise für Push-Zustellung, Medienübertragung und Anrufe.
+Vorhandene Konten werden vor der Speicherung geprüft, neue Konten nach der
+serverseitigen Registrierung. Zusätzliche Pflichtfelder oder CAPTCHA des
+gewählten Anbieters werden als Serverformular angezeigt. Ein Abbruch der
+anschließenden Prüfung löscht ein bereits erstelltes Serverkonto nicht; die
+Oberfläche sagt ausdrücklich, dass dieses noch nicht lokal hinzugefügt wurde.
+
+Pflicht für das Hinzufügen sind aktive, domainbezogen geprüfte TLS-Verbindung,
+erfolgreiche Anmeldung und abgeschlossene Serverabfrage ohne Abbruch oder
+Zeitüberschreitung. Diese Anforderungen sind nicht umgehbar. Weitere Fähigkeiten
+werden einzeln mit ihren Grenzen angezeigt; die Einrichtung behauptet keine
+vollständige Funktionalität. Insbesondere bleibt Push für fremde Konten bis zur
+separaten Öffnung und Prüfung unseres Gateways eingeschränkt. Upload, Anrufe
+und Hintergrundzustellung sind mit Disco-Angaben allein nicht praktisch bewiesen.
+
+Automatische oder manuelle Endpunkte werden in der Diagnose, Registrierung,
+Haupt-App und Share-Erweiterung berücksichtigt. Die Zertifikatsidentität bleibt
+die Kontodomain, unabhängig vom Verbindungshost. Der Test verwendet eine eigene
+Ressource, damit er keine bereits angemeldete Ressource verdrängt. Registrierungspasswörter werden
+auch bei Wiederholungen nur mit aktivem TLS übermittelt. HTTPS-Medien dürfen
+andere Hosts verwenden; Weiterleitungen mit APNs-Gerätedaten bleiben auf unseren
+festen Pushdienst beschränkt.
 
 Vorbereiteter Diagnosebaustein
 ------------------------------

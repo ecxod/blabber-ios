@@ -39,6 +39,7 @@ struct ServerAnalysisReport {
             case "uploads": text = missing ? "You cannot send photos, videos or files through this server's upload service." : "Uploads photos, videos and files so you can share them in chats."
             case "groups": text = "Lets you chat with several people in a room. Rooms hosted on other servers may also be usable."
             case "keys": text = missing ? "Automatic encryption-key exchange and publishing your profile may be limited. Manually imported OpenPGP keys can still be used." : "Provides server storage for encryption keys and your public profile. Usable encryption also depends on your contacts' apps and keys."
+            case "call-history": text = missing ? "Call history cannot be kept in the account's private server storage for your other devices." : "Keeps call history and deletions available across your Blabber devices. Private server permissions must be checked separately."
             case "bookmarks": text = "Keeps saved group chats available across your devices."
             case "calls": text = "Helps audio and video calls connect across different networks. Calls also depend on your contact's app and network."
             default: text = detail
@@ -179,7 +180,7 @@ struct ServerAnalysisReport {
         let pushStatus: Status
         if push == nil { pushStatus = .unknown; pushDetail = waiting }
         else if push == false { pushStatus = .unavailable; pushDetail = NSLocalizedString("Push is not advertised for this account. Background delivery cannot be confirmed.", comment: "server check push") }
-        else if !appAllowsAccount { pushStatus = .limited; pushDetail = NSLocalizedString("Push is advertised, but push-blabber.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent.", comment: "server check push") }
+        else if target.domain.lowercased() != "xmpp.de" { pushStatus = .limited; pushDetail = NSLocalizedString("Push is advertised, but push-blabber.xmpp.de currently accepts only XMPP.de accounts. No test notification was sent.", comment: "server check push") }
         else if !encryptedPush || !priorityPush || !aesPush || !callPush { pushStatus = .limited; pushDetail = NSLocalizedString("Standard push is advertised, but extensions used by Blabber are missing. Background messages and calls have not been verified.", comment: "server check push") }
         else { pushStatus = .advertised; pushDetail = NSLocalizedString("Push and Blabber's encryption and priority extensions are advertised. This check does not send notifications or prove delivery to a locked iPhone.", comment: "server check push") }
         result.append(item("push", "Background messages and calls", pushStatus, pushDetail, ["XEP-0357"]))
@@ -198,6 +199,8 @@ struct ServerAnalysisReport {
         let pep = accountPEP
         result.append(item("keys", "OMEMO, OpenPGP and profile", pep == true ? .advertised : (pep == false ? .limited : .unknown),
                            NSLocalizedString(pep == true ? "Personal event publishing (PEP) is advertised. Key availability, permissions, protocol versions and the peer's client must be checked separately." : "PEP has not been confirmed. Automatic key exchange and profile publishing may be limited; manual classic OpenPGP is a separate capability.", comment: "server check PEP"), ["XEP-0163", "XEP-0384", "XEP-0373", "XEP-0374"]))
+        result.append(item("call-history", "Call history on multiple devices", pep == false ? .unavailable : .unknown,
+                           NSLocalizedString("Private persistent storage is checked when synchronizing the call list. PEP advertising alone does not prove the required privacy and retention settings.", comment: "server check call history"), ["XEP-0223", "XEP-0060"]))
         let bookmarks = accountFeatures?.contains(where: { ["urn:xmpp:bookmarks:1#compat", "urn:xmpp:bookmarks:1#compat-pep", "storage:bookmarks"].contains($0) }) == true
         result.append(item("bookmarks", "Bookmark synchronisation", bookmarks ? .advertised : .unknown,
                            NSLocalizedString(bookmarks ? "Bookmark support is advertised. Publishing and synchronisation have not been tested." : "Bookmark support is unverified. Older private-storage bookmarks are not reliably advertised by discovery.", comment: "server check bookmarks"), ["XEP-0402", "XEP-0048"]))

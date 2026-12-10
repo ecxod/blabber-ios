@@ -84,6 +84,27 @@ precondition(client.starts == 2, "Retry must preserve the same connector and TLS
 precondition(registration.getAcceptedCertificate() == nil, "Valid certificate must not require a trust exception");
 print("Real registration task passed: legacy reset reproduced; endpoint, provider and explicit server trust survive initialization and retry");
 
+// A foreign registration must preserve manual STARTTLS or automatic SRV on every retry.
+let external = CaptureRegistrationClient(tlsProvider: NoNetworkTLSProvider())
+external.registrationDomain = "jabber.de"
+external.endpoint = .init(proto: .XMPP, host: "gateway.example.org", port: 15222)
+external.resource = "chosen-device"
+let externalTask = SecureAccountRegistrationTask(client: external, domainName: "jabber.de", onForm: { _, _, _ in fatalError("No sockets") }, sslCertificateValidator: { TLSServerTrust.evaluate($0, hostname: "jabber.de") }, completionHandler: { _ in })
+precondition(external.captured?.connectionDetails?.host == "gateway.example.org" && external.captured?.connectionDetails?.port == 15222 && external.captured?.connectionDetails?.proto == .XMPP)
+precondition(external.connectionConfiguration.resource == "chosen-device" && !external.connectionConfiguration.disableTLS)
+guard case .customValidator(let externalTrust) = external.captured!.sslCertificateValidation else { fatalError("Foreign trust was lost") }
+precondition(!externalTrust(trust(chain)), "xmpp.de certificate must not validate jabber.de")
+external.login()
+precondition(external.starts == 2 && external.captured?.connectionDetails?.port == 15222)
+external.endpoint = nil
+external.login()
+precondition(external.captured?.connectionDetails == nil, "Automatic foreign registration must resolve the requested domain")
+var blocked = false
+externalTask.onUnsafeSubmission = { blocked = true }
+externalTask.submit(form: JabberDataElement(type: .submit))
+precondition(blocked, "Registration without active TLS must not send a password")
+withExtendedLifetime(externalTask) {}
+
 // Probe the real public server through the library's legacy registration flow
 // as well: its explicit validator must retrieve the form without a trust override.
 // This sends no username/password and never submits or creates an account.

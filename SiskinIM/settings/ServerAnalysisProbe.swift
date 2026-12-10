@@ -23,6 +23,7 @@ final class ServerAnalysisProbe {
     /// Also used by the native regression harness with a non-network TLS provider.
     static func makeClient(target: ServerAnalysisReport.Target, password: String,
                            tlsProvider: NetworkProcessorProvider,
+                           endpoint: SocketConnectorNetwork.Endpoint? = nil, resource: String? = nil,
                            transportReady: @escaping (Bool) -> Void) -> XMPPClient {
         let client = XMPPClient()
         let authenticate = !password.isEmpty && target.account != nil
@@ -33,7 +34,7 @@ final class ServerAnalysisProbe {
         client.modulesManager.register(ResourceBinderModule())
         client.modulesManager.register(SessionEstablishmentModule())
         client.connectionConfiguration.userJid = BareJID(target.account ?? target.domain)
-        client.connectionConfiguration.resource = "Blabber-analysis-" + UUID().uuidString
+        client.connectionConfiguration.resource = resource.map { String($0.prefix(128)) + "-check-" + UUID().uuidString } ?? "Blabber-analysis-" + UUID().uuidString
         client.connectionConfiguration.useSeeOtherHost = false
         client.connectionConfiguration.disableCompression = true
         client.connectionConfiguration.disableTLS = false
@@ -41,7 +42,7 @@ final class ServerAnalysisProbe {
             client.connectionConfiguration.credentials = .password(password: password, authenticationName: nil, cache: nil)
         }
         client.connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self) { options in
-            options.connectionDetails = nil // Resolve the requested domain, never the deployment host.
+            options.connectionDetails = endpoint // nil keeps DNS/SRV discovery and failover.
             options.connectionTimeout = 15
             options.dnsResolver = XMPPDNSSrvResolver(directTlsEnabled: true)
             options.sslCertificateValidation = .customValidator { trust in
@@ -52,7 +53,7 @@ final class ServerAnalysisProbe {
         return client
     }
 
-    func start(target: ServerAnalysisReport.Target, password: String, tlsProvider: NetworkProcessorProvider) {
+    func start(target: ServerAnalysisReport.Target, password: String, tlsProvider: NetworkProcessorProvider, endpoint: SocketConnectorNetwork.Endpoint? = nil, resource: String? = nil) {
         precondition(Thread.isMainThread)
         cancel()
         let run = UUID()
@@ -63,7 +64,7 @@ final class ServerAnalysisProbe {
         report?.appAllowsAccount = DeploymentPolicy.allowsAccount(localPart: target.account == nil ? "probe" : BareJID(target.account!).localPart, domain: target.domain)
         isRunning = true
         let authenticate = !password.isEmpty && target.account != nil
-        let connection = Self.makeClient(target: target, password: authenticate ? password : "", tlsProvider: tlsProvider) { [weak self] secure in
+        let connection = Self.makeClient(target: target, password: authenticate ? password : "", tlsProvider: tlsProvider, endpoint: endpoint, resource: resource) { [weak self] secure in
             DispatchQueue.main.async {
                 guard let self = self, self.accepts(run) else { return }
                 self.report?.secureConnection = secure

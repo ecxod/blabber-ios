@@ -1,9 +1,24 @@
 Checkliste: Blabber mit anderen XMPP-Servern
 ============================================
 
-Stand: 10. Dezember 2026. Codeprüfung auf Basis von ``5b51855``.
-Diese Liste dokumentiert den Umbau; sie öffnet noch keine fremden Konten und
-belegt keine praktische Kompatibilität eines fremden Servers.
+Aktueller Umsetzungsstand, 10. Dezember 2026
+-------------------------------------------
+
+Beide Kontoabläufe erlauben jetzt fremde Domains und DNS/SRV mit manuellen
+Endpunkten. Haupt-App, Diagnose, Registrierung und Share-Erweiterung verwenden
+die jeweiligen Kontoeinstellungen. HTTPS-Medien und angekündigte Relays sind
+nicht mehr an XMPP.de gebunden. Der Pushdienst bleibt ausdrücklich auf eigene
+Konten begrenzt; im Kompatibilitätsbericht erscheint diese Grenze.
+
+Das konkrete Pflichtprofil und der Ablauf stehen in ``Server_analysis.rst``.
+Die folgenden Punkte dokumentieren die **historische Bestandsaufnahme vor diesem
+Umbau**. Insbesondere die damaligen ausschließlichen XMPP.de-Sperren und die
+ungeklärte Entscheidung über fremde Neuregistrierungen beschreiben nicht mehr
+den aktuellen Code. Ausstehend sind weiterhin die praktische Abnahmematrix,
+Push-Föderation und Tests mit echten Geräten verschiedener Anbieter.
+
+Historische Bestandsaufnahme
+----------------------------
 
 Ziel und bisherige Festlegung
 -----------------------------

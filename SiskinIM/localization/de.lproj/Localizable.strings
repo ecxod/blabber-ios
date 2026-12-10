@@ -1824,3 +1824,35 @@
 "Call history is synchronized privately with your server. Deletions apply to all your devices." = "Die Anrufliste wird privat mit deinem Server synchronisiert. Löschungen gelten für alle deine Geräte.";
 "Call history could not be synchronized. Your local history and pending changes are kept. The server must support persistent, owner-only storage." = "Die Anrufliste konnte nicht synchronisiert werden. Die lokale Liste und ausstehende Änderungen bleiben erhalten. Der Server muss dauerhaften, ausschließlich für dich zugänglichen Speicher unterstützen.";
 "Delete completed call entries on all devices for these accounts?" = "Abgeschlossene Anrufe dieser Konten auf allen Geräten löschen?";
+
+/* Foreign-server onboarding */
+"Choose server" = "Server auswählen";
+"Other server" = "Anderer Server";
+"Username and password" = "Benutzername und Passwort";
+"DNS/SRV discovery with editable connection settings" = "DNS/SRV-Erkennung mit bearbeitbaren Verbindungseinstellungen";
+"Connect and check" = "Verbinden und prüfen";
+"Create account" = "Konto erstellen";
+"Username" = "Benutzername";
+"Password" = "Passwort";
+"Server domain" = "Serverdomain";
+"Connection host" = "Verbindungshost";
+"Port" = "Port";
+"Resource (optional)" = "Ressource (optional)";
+"Connection" = "Verbindung";
+"Automatic DNS/SRV" = "DNS/SRV automatisch";
+"TLS mode" = "TLS-Modus";
+"Discover settings again" = "Einstellungen neu ermitteln";
+"Looking up DNS/SRV…" = "DNS/SRV wird abgefragt …";
+"The server may request additional registration fields or a CAPTCHA. Compatibility is checked after registration." = "Der Server kann weitere Angaben oder ein CAPTCHA verlangen. Die Kompatibilität wird nach der Registrierung geprüft.";
+"Server support is checked before the account is saved." = "Die Serverfunktionen werden vor dem Speichern des Kontos geprüft.";
+"DNS/SRV settings are suggested automatically. Editing host, port or TLS switches to manual settings. TLS always verifies the account domain." = "DNS/SRV liefert automatisch Vorschläge. Änderungen an Host, Port oder TLS wechseln zu manuellen Einstellungen. TLS prüft stets die Kontodomain.";
+"DNS/SRV settings found. Automatic mode keeps server failover enabled." = "DNS/SRV-Einstellungen gefunden. Im Automatikmodus bleiben Ausweichserver nutzbar.";
+"No usable SRV record found. Automatic connection uses the domain and STARTTLS on port 5222." = "Kein nutzbarer SRV-Eintrag gefunden. Die automatische Verbindung verwendet die Domain und STARTTLS auf Port 5222.";
+"Choose XMPP.de or enter another server domain. Connection settings are available in the server setup." = "Wähle XMPP.de oder gib eine andere Serverdomain ein. Verbindungseinstellungen findest du bei der Servereinrichtung.";
+"Review server support before adding this account. Missing features are listed below. Background notifications on other servers are currently unavailable through Blabber's gateway." = "Prüfe die Serverfunktionen, bevor du dieses Konto hinzufügst. Fehlende Funktionen stehen unten. Hintergrundbenachrichtigungen für andere Server sind über Blabbers Pushdienst derzeit nicht verfügbar.";
+"The account has been created on the server. It is not saved in Blabber until you add it below. Review missing features before adding it. Cancelling leaves the server account intact." = "Das Konto wurde auf dem Server erstellt. Erst durch Hinzufügen unten wird es in Blabber gespeichert. Prüfe zuvor die fehlenden Funktionen. Bei Abbruch bleibt das Serverkonto bestehen.";
+"Add this account" = "Dieses Konto hinzufügen";
+"Call history on multiple devices" = "Anrufliste auf mehreren Geräten";
+"Private persistent storage is checked when synchronizing the call list. PEP advertising alone does not prove the required privacy and retention settings." = "Der private dauerhafte Speicher wird beim Synchronisieren der Anrufliste geprüft. Eine PEP-Ankündigung allein belegt die nötigen Zugriffs- und Speichereinstellungen nicht.";
+"Call history cannot be kept in the account's private server storage for your other devices." = "Die Anrufliste kann nicht im privaten Kontospeicher für deine anderen Geräte abgelegt werden.";
+"Keeps call history and deletions available across your Blabber devices. Private server permissions must be checked separately." = "Stellt Anrufliste und Löschungen auf deinen Blabber-Geräten bereit. Die privaten Zugriffsrechte müssen gesondert geprüft werden.";
