@@ -48,6 +48,12 @@ final class SmokeController: UITableViewController {
 final class SmokeApp: NSObject, UIApplicationDelegate {
     var window: UIWindow?;
     let controller = SmokeController();
+    static func progress(_ stage: String) {
+        let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("progress.txt");
+        try? stage.write(to: file, atomically: true, encoding: .utf8);
+        print("Native checks: " + stage);
+        fflush(stdout);
+    }
     static func finish(_ message: String) {
         let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("result.txt");
         try? message.write(to: file, atomically: true, encoding: .utf8);
@@ -65,6 +71,13 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
         window.rootViewController = controller;
         self.window = window;
         window.makeKeyAndVisible();
+        // Let UIKit finish launch before running the exhaustive regression
+        // checks. A cold simulator still needs its main run loop to settle.
+        DispatchQueue.main.async { self.runChecks() }
+        return true;
+    }
+    private func runChecks() {
+        Self.progress("keyboard contexts and UIKit layout")
         let keyboard = ConversationKeyboardTextView()
         keyboard.setConversation(account: "one@example.test", peer: "friend@example.test")
         let firstContext = keyboard.textInputContextIdentifier
@@ -114,16 +127,26 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
         Self.check(badge.intrinsicContentSize.height >= 44 && badge.intrinsicContentSize.width < 120, "Reaction badge must be compact with a generous touch target")
         DispatchQueue.global(qos: .userInitiated).async {
             do {
+                Self.progress("message search")
                 try MessageSearchChecks.run()
+                Self.progress("WebRTC ICE configuration")
                 try ICEPeerConnectionChecks.run()
+                Self.progress("call audio configuration")
                 try DispatchQueue.main.sync { try CallAudioChecks.run() }
+                Self.progress("roster lifecycle")
                 RosterLifecycleChecks.run()
-            try ChatKeyImportChecks.run()
+                Self.progress("public key collections")
+                try ChatKeyImportChecks.run()
+                Self.progress("message bubble grouping")
                 try BubbleGroupingChecks.run()
+                Self.progress("sketch rendering")
                 try DispatchQueue.main.sync { try SketchChecks.run() }
+                Self.progress("legacy OpenPGP payloads")
                 try LegacyOpenPGPChecks.run()
+                Self.progress("native OpenPGP and Keychain")
                 try OpenPGPChecks.run();
                 DispatchQueue.main.async {
+                    Self.progress("composer layout and input")
                     ComposerInputChecks.run { result in
                         switch result {
                         case .success:
@@ -135,7 +158,6 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
                 };
             } catch { Self.finish("FAIL: Native OpenPGP check: " + error.localizedDescription) };
         };
-        return true;
     }
     private func findButton(in view: UIView) -> UIButton? {
         if let button = view as? UIButton, button.accessibilityIdentifier == "attachmentAudioPlayPause" { return button };
@@ -143,6 +165,7 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
         return nil;
     }
     private func exercisePlayer() {
+        Self.progress("attachment audio playback")
         let first = controller.cells[0];
         let second = controller.cells[1];
         guard let play1 = findButton(in: first), let play2 = findButton(in: second) else { Self.finish("FAIL: Missing production play controls"); return };

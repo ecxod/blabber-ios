@@ -145,6 +145,8 @@ try:
     data = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
     result = data / 'Documents' / 'result.txt'
     result.unlink(missing_ok=True)
+    progress = data / 'Documents' / 'progress.txt'
+    progress.unlink(missing_ok=True)
     # A cold CoreSimulator may report booted before SpringBoard accepts its
     # first launch request. Retry only a rejected service request; the actual
     # crypto/audio PASS result is still mandatory on every accepted launch.
@@ -176,7 +178,15 @@ try:
             raise SystemExit('Simulator rejected the native test app launch')
         time.sleep(8)
 
-    for _ in range(60):
+    last_progress = None
+    deadline = time.monotonic() + 180
+    while time.monotonic() < deadline:
+        if progress.exists():
+            stage = progress.read_text()
+            if stage != last_progress:
+                print('Native test progress:', stage, flush=True)
+                (output / 'progress.txt').write_text(stage)
+                last_progress = stage
         if result.exists():
             message = result.read_text()
             if not message.startswith('PASS:'):
@@ -185,9 +195,14 @@ try:
             break
         time.sleep(1)
     else:
-        subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '1m',
-                        '--predicate', 'process == "AttachmentPlaybackSmoke"'], timeout=30)
-        raise SystemExit('Attachment playback runtime test failed or timed out')
+        try:
+            subprocess.run(['xcrun', 'simctl', 'spawn', identifier, 'log', 'show', '--last', '2m',
+                            '--style', 'compact', '--predicate', 'process == "AttachmentPlaybackSmoke"'], timeout=20)
+        except subprocess.TimeoutExpired:
+            print('Simulator log service also timed out', flush=True)
+        for report in (Path.home() / 'Library/Logs/DiagnosticReports').glob('AttachmentPlaybackSmoke*'):
+            shutil.copyfile(report, output / report.name)
+        raise SystemExit('Attachment playback runtime test timed out; last stage: ' + (last_progress or 'app launch'))
 finally:
     for command in ([['xcrun', 'simctl', 'terminate', identifier, bundle]] +
                     ([['xcrun', 'simctl', 'shutdown', identifier]] if started_here else [])):

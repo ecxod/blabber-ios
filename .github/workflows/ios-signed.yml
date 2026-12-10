@@ -11,6 +11,10 @@ on:
         description: 'Run Linux checks and SDK preparation without starting Xcode'
         type: boolean
         default: false
+      capture_store_screenshots:
+        description: 'Also capture App Store screenshots after the IPA export'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -239,7 +243,7 @@ jobs:
   archive:
     needs: [backend, prepare_sdks]
     if: (github.event_name == 'workflow_dispatch' && !inputs.checks_only) || startsWith(github.ref, 'refs/tags/ios-build-')
-    runs-on: macos-15-intel
+    runs-on: macos-15
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 60
@@ -360,6 +364,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Capture actual App Store screenshots with offline demo data
+        if: inputs.capture_store_screenshots == true
         id: store_screenshots
         continue-on-error: true
         timeout-minutes: 22
@@ -395,6 +400,8 @@ jobs:
             ${{ runner.temp }}/attachment-playback.log
             ${{ runner.temp }}/openpgp-native.log
             ${{ runner.temp }}/call-diagnostics.log
+            ${{ runner.temp }}/attachment-playback-smoke/progress.txt
+            ${{ runner.temp }}/attachment-playback-smoke/*.ips
           if-no-files-found: ignore
       - name: Remove private signing material
         if: always()

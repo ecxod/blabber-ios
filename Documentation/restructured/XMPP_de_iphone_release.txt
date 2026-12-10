@@ -1,4 +1,21 @@
-Blabber 7.5.0 — preparation for the free App Store release.
+Blabber 7.5.0 — first TestFlight build of de.xmpp.blabber.
+
+This build uses the new Blabber app identity and its separate push service.
+It installs alongside the previous de.xmpp.siskin app. Existing local history,
+accounts and private keys are not automatically transferred; keep the old app
+and back up private OpenPGP keys before importing them into the new installation.
+
+Adds private contact notes, phone numbers, email and postal addresses synchronized
+through the account's private XMPP storage. Refines chat controls, encryption
+labels, compact message bubbles and contact/group actions. Adds the xmpp.de
+server compatibility report. Please test login, messages, attachments, key
+import, notifications and calls on the new installation.
+
+Native regression checks now run on Apple Silicon, defer exhaustive work until
+UIKit finishes launching and record each test stage. App Store screenshot
+capture is optional and separate from the TestFlight IPA.
+
+Includes the existing free-release changes:
 
 Remove the Sentry Swift Package and its linked framework from the application.
 Disable automatic call diagnostics in every build configuration, including
