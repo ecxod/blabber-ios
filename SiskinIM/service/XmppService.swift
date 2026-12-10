@@ -256,16 +256,18 @@ open class XmppService {
             if let serverCertificate = account.serverCertificate, serverCertificate.accepted {
                 options.sslCertificateValidation = .fingerprint(serverCertificate.details.fingerprintSha1);
             } else {
-                options.sslCertificateValidation = .default;
+                options.sslCertificateValidation = .customValidator { TLSServerTrust.evaluate($0, hostname: account.name.domain) }
             }
-            options.connectionDetails = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
+            options.connectionDetails = account.endpoint
+            options.dnsResolver = XMPPDNSSrvResolver(directTlsEnabled: true)
+            client.connectionConfiguration.disableTLS = false
             if let idx = options.networkProcessorProviders.firstIndex(where: { $0 is SSLProcessorProvider }) {
                 options.networkProcessorProviders.remove(at: idx);
             }
             options.networkProcessorProviders.append(account.disableTLS13 ? SSLProcessorProvider(supportedTlsVersions: TLSVersion.TLSv1_2...TLSVersion.TLSv1_2) : SSLProcessorProvider());
         });
 
-        client.connectionConfiguration.resource = UIDevice.current.name;
+        client.connectionConfiguration.resource = account.resource ?? UIDevice.current.name;
 //        switch account.resourceType {
 //        case .automatic:
 //            client.connectionConfiguration.resource = nil;
@@ -454,7 +456,7 @@ open class XmppService {
         })
         client.connectionConfiguration.userJid = jid;
 
-        _ = client.modulesManager.register(AuthModule());
+        _ = client.modulesManager.register(TLSRequiredAuthModule());
         _ = client.modulesManager.register(StreamFeaturesModuleWithPipelining(cache: streamFeaturesCache, enabled: false));
         _ = client.modulesManager.register(StreamManagementModule());
         _ = client.modulesManager.register(SaslModule());

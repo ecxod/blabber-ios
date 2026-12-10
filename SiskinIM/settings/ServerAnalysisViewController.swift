@@ -3,8 +3,16 @@ import Combine
 import Shared
 import Martin
 
-/// A separate diagnostics screen; it does not add or migrate accounts.
+/// Shared capability report for diagnostics and reviewed account onboarding.
 final class ServerAnalysisViewController: UITableViewController {
+    private var onboardingCreated = false
+    private var onboardingDisableTLS13 = false
+    private var onboardingAccount: String?
+    private var onboardingPassword: String?
+    private var onboardingEndpoint: SocketConnectorNetwork.Endpoint?
+    private var onboardingResource: String?
+    private var onAdd: (() throws -> Void)?
+    private let addButton = UIButton(type: .system)
     private let probe = ServerAnalysisProbe()
     private var displayedReport: ServerAnalysisReport?
     private var account: BareJID?
@@ -29,6 +37,18 @@ final class ServerAnalysisViewController: UITableViewController {
         self.account = account
     }
 
+    init(account: BareJID, password: String, endpoint: SocketConnectorNetwork.Endpoint?, resource: String?, created: Bool = false, disableTLS13: Bool = false, onAdd: @escaping () throws -> Void) {
+        super.init(style: .insetGrouped)
+        onboardingCreated = created
+        onboardingDisableTLS13 = disableTLS13
+        onboardingAccount = account.stringValue
+        onboardingPassword = password
+        onboardingEndpoint = endpoint
+        onboardingResource = resource
+        self.onAdd = onAdd
+        targetField.text = account.stringValue
+    }
+
     required init?(coder: NSCoder) { super.init(coder: coder) }
 
     override func viewDidLoad() {
@@ -45,6 +65,16 @@ final class ServerAnalysisViewController: UITableViewController {
         explanation.text = NSLocalizedString("Check any XMPP server. For account features, optionally sign in with an existing account. The password is sent directly to that server over verified TLS and is not saved. This check does not create an account or enable an external account for regular use.", comment: "server check introduction")
         if let account = account {
             explanation.text = account.stringValue + "\n\n" + NSLocalizedString("Blabber compares your server's capabilities with the features used by this app. The check uses your signed-in account; you do not need to enter your password again.", comment: "server capabilities introduction")
+        }
+        if let account = onboardingAccount {
+            explanation.text = account + "\n\n" + NSLocalizedString("Review server support before adding this account. Missing features are listed below. Background notifications on other servers are currently unavailable through Blabber's gateway.", comment: "account onboarding report")
+            if onboardingCreated { explanation.text = account + "\n\n" + NSLocalizedString("The account has been created on the server. It is not saved in Blabber until you add it below. Review missing features before adding it. Cancelling leaves the server account intact.", comment: "account onboarding report") }
+            addButton.setTitle(NSLocalizedString("Add this account", comment: "account onboarding"), for: .normal)
+            addButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+            addButton.accessibilityIdentifier = "onboarding-confirm-account"
+            addButton.addTarget(self, action: #selector(addAccount), for: .touchUpInside)
+            addButton.frame = CGRect(x: 0, y: 0, width: 320, height: 64)
+            tableView.tableFooterView = addButton
         }
         targetField.placeholder = NSLocalizedString("Server or account, e.g. user@jabber.de", comment: "server check input")
         targetField.accessibilityIdentifier = "server-analysis-target"
@@ -75,7 +105,7 @@ final class ServerAnalysisViewController: UITableViewController {
         stack.spacing = 12
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.addArrangedSubview(explanation)
-        if account == nil {
+        if account == nil && onboardingAccount == nil {
             stack.addArrangedSubview(targetField)
             stack.addArrangedSubview(passwordField)
         }
@@ -102,7 +132,7 @@ final class ServerAnalysisViewController: UITableViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        if account != nil && !didStartAccountCheck {
+        if (account != nil || onboardingAccount != nil) && !didStartAccountCheck {
             didStartAccountCheck = true
             start()
         }
@@ -133,6 +163,8 @@ final class ServerAnalysisViewController: UITableViewController {
 
     private func refreshControls() {
         let running = probe.isRunning
+        addButton.isEnabled = !running && canAdd
+
         checkButton.isEnabled = !running && (account != nil || ServerAnalysisReport.Target(targetField.text ?? "") != nil)
         targetField.isEnabled = !running
         passwordField.isEnabled = !running
@@ -141,7 +173,28 @@ final class ServerAnalysisViewController: UITableViewController {
         if running { activity.startAnimating() } else { activity.stopAnimating() }
     }
 
+    private var canAdd: Bool {
+        guard onAdd != nil, let report = displayedReport else { return false }
+        return report.completed && !report.cancelled && !report.timedOut && report.secureConnection == true && report.authenticated == true && report.serverFeatures != nil
+    }
+    @objc private func addAccount() {
+        guard canAdd else { return }
+        do {
+            try onAdd?()
+            onboardingPassword = nil
+            onAdd = nil
+            probe.cancel()
+        } catch {
+            let alert = UIAlertController(title: NSLocalizedString("Error", comment: ""), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+            present(alert, animated: true)
+        }
+    }
     @objc private func start() {
+        if let account = onboardingAccount, let password = onboardingPassword, let target = ServerAnalysisReport.Target(account) {
+            probe.start(target: target, password: password, tlsProvider: onboardingDisableTLS13 ? SSLProcessorProvider(supportedTlsVersions: TLSVersion.TLSv1_2...TLSVersion.TLSv1_2) : SSLProcessorProvider(), endpoint: onboardingEndpoint, resource: onboardingResource)
+            return
+        }
         if let account = account {
             probe.start(account: account, client: XmppService.instance.getClient(for: account))
             return

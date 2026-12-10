@@ -23,6 +23,13 @@ enum ServerAnalysisChecks {
         let foreign = ServerAnalysisProbe.makeClient(target: .init("jabber.de")!, password: "", tlsProvider: NoNetworkTLSProvider(), transportReady: { _ in })
         guard case .customValidator(let validateForeign) = (foreign.connectionConfiguration.connectorOptions as! SocketConnectorNetwork.Options).sslCertificateValidation else { fatalError("Explicit foreign server trust required") }
         precondition(!validateForeign(trust), "An xmpp.de certificate must never validate for jabber.de")
+        let override = SocketConnectorNetwork.Endpoint(proto: .XMPP, host: "gateway.example.org", port: 15222)
+        let manual = ServerAnalysisProbe.makeClient(target: .init("user@jabber.de")!, password: "synthetic", tlsProvider: NoNetworkTLSProvider(), endpoint: override, resource: "chosen-device", transportReady: { _ in })
+        let manualOptions = manual.connectionConfiguration.connectorOptions as! SocketConnectorNetwork.Options
+        precondition(manualOptions.connectionDetails?.host == override.host && manualOptions.connectionDetails?.port == 15222 && manualOptions.connectionDetails?.proto == .XMPP)
+        precondition(manual.connectionConfiguration.userJid.stringValue == "user@jabber.de" && manual.connectionConfiguration.resource!.hasPrefix("chosen-device-check-"))
+        guard case .customValidator(let manualTrust) = manualOptions.sslCertificateValidation else { fatalError("Manual endpoint must not disable TLS validation") }
+        precondition(!manualTrust(trust), "Changing the network endpoint must not change the account's certificate identity")
         let iq = Iq()
         iq.addChild(Element.from(string: "<query xmlns='http://jabber.org/protocol/disco#info'><feature var='urn:xmpp:http:upload:0'/><x xmlns='jabber:x:data'><field var='FORM_TYPE'><value>unrelated</value></field><field var='max-file-size'><value>999999</value></field></x><x xmlns='jabber:x:data'><field var='FORM_TYPE'><value>urn:xmpp:http:upload:0</value></field><field var='max-file-size'><value>123456</value></field></x></query>")!)
         let info = ServerAnalysisProbe.info(iq, jid: "upload.example.org")!

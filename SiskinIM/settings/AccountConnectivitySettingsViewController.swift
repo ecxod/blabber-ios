@@ -36,42 +36,50 @@ class AccountConnectivitySettingsViewController: UITableViewController {
     var values: Settings?;
     
     override func viewDidLoad() {
-        self.disableTls13Cell!.accessoryView = disableTls13Switch;
-        self.useDirectTlsCell!.accessoryView = useDirectTlsSwitch;
+        super.viewDidLoad()
+        self.disableTls13Cell!.accessoryView = disableTls13Switch
+        self.useDirectTlsCell!.accessoryView = useDirectTlsSwitch
+        useDirectTlsSwitch.addTarget(self, action: #selector(tlsChanged), for: .valueChanged)
     }
-    
     override func viewWillAppear(_ animated: Bool) {
-        hostField?.text = DeploymentPolicy.xmppHost;
-        hostField?.isEnabled = false;
-        portField?.text = String(DeploymentPolicy.xmppPort);
-        portField?.isEnabled = false;
-        useDirectTlsSwitch.isOn = values?.useDirectTLS ?? false;
-        disableTls13Switch.isOn = values?.disableTLS13 ?? false;
-        updateUseDirectTLS();
-        super.viewWillAppear(animated);
+        super.viewWillAppear(animated)
+        hostField?.text = values?.host
+        hostField?.isEnabled = true
+        portField?.text = values?.port.map(String.init)
+        portField?.isEnabled = true
+        hostField?.placeholder = NSLocalizedString("Automatic DNS/SRV", comment: "account onboarding")
+        portField?.placeholder = NSLocalizedString("Automatic", comment: "account onboarding")
+        useDirectTlsSwitch.isOn = values?.useDirectTLS ?? false
+        disableTls13Switch.isOn = values?.disableTLS13 ?? false
     }
-
     override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated);
-        values?.host = DeploymentPolicy.xmppHost;
-        values?.port = DeploymentPolicy.xmppPort;
-        values?.useDirectTLS = true;
-        values?.disableTLS13 = disableTls13Switch.isOn;
+        super.viewWillDisappear(animated)
+        saveValues()
     }
-    
-    @IBAction func textFieldDidChange(_ sender: Any) {
-        updateUseDirectTLS()
+    private func saveValues() {
+        let host = hostField?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        values?.host = host.isEmpty ? nil : host
+        let text = portField?.text ?? ""
+        values?.port = text.isEmpty && host.isEmpty ? nil : Int(text)
+        values?.useDirectTLS = useDirectTlsSwitch.isOn
+        values?.disableTLS13 = disableTls13Switch.isOn
     }
-    
-    func updateUseDirectTLS() {
-        self.useDirectTlsSwitch.isOn = true;
-        self.useDirectTlsSwitch.isEnabled = false;
+    @objc private func tlsChanged() {
+        if !(hostField?.text?.isEmpty ?? true), portField?.text == "5222" || portField?.text == "5223" { portField?.text = useDirectTlsSwitch.isOn ? "5223" : "5222" }
+        saveValues()
     }
-    
+    @IBAction func textFieldDidChange(_ sender: Any) { saveValues() }
+    func updateUseDirectTLS() { saveValues() }
+
     class Settings {
-        var host: String? = DeploymentPolicy.xmppHost;
-        var port: Int? = DeploymentPolicy.xmppPort;
-        var useDirectTLS: Bool = true;
+        var host: String?;
+        var port: Int?;
+        var useDirectTLS: Bool = false;
+        var resource: String?
+        var valid: Bool {
+            if host == nil && port == nil { return true }
+            return host.map(DeploymentPolicy.allowsServiceHost) == true && port.map { (1...65535).contains($0) } == true
+        }
         var disableTLS13: Bool = false;
     }
     

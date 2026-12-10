@@ -137,7 +137,6 @@ open class AccountManager {
         }
         try self.dispatcher.sync {
             var account = toSave;
-            account.endpoint = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort);
             var query = AccountManager.getAccountQuery(account.name.stringValue);
             query.removeValue(forKey: String(kSecMatchLimit));
             query.removeValue(forKey: String(kSecReturnAttributes));
@@ -389,6 +388,10 @@ open class AccountManager {
             }
         }
         
+        public var resource: String? {
+            get { data["blabberResource"] as? String }
+            set { data["blabberResource"] = newValue }
+        }
         public var endpoint: SocketConnectorNetwork.Endpoint? {
             get {
                 guard let values = data["endpoint"] as? [String: Any], let protoStr = values["proto"] as? String, let proto = ConnectorProtocol(rawValue: protoStr), let host = values["host"] as? String, let port = values["port"] as? Int else {

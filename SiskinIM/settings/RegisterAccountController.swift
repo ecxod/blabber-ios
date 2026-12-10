@@ -35,16 +35,19 @@ class RegisterAccountController: DataFormController {
 
     let trustedServers = [DeploymentPolicy.accountDomain];
     
-    var task: InBandRegistrationModule.AccountRegistrationTask?;
+    var task: SecureAccountRegistrationFlow?;
     
     var activityIndicator: UIActivityIndicatorView!;
     
     var onAccountAdded: (() -> Void)?;
+    var onboardingCompleted: (() -> Void)?
     
     private var lockAccount: Bool = false;
     var account: BareJID? = nil;
     var password: String? = nil;
     var preauth: String? = nil;
+    var connectivitySettings = AccountConnectivitySettingsViewController.Settings()
+    private var registrationSucceeded = false
     
     override func viewDidLoad() {
         super.viewDidLoad();
@@ -63,25 +66,29 @@ class RegisterAccountController: DataFormController {
     }
     
     override func viewWillDisappear(_ animated: Bool) {
-        onAccountAdded = nil;
+        if isMovingFromParent || isBeingDismissed || navigationController?.isBeingDismissed == true {
+            task?.cancel(); task = nil
+            onAccountAdded = nil
+        }
         super.viewWillDisappear(animated);
     }
     
     func updateDomain(_ newValue: String?) {
-        guard newValue?.lowercased() == DeploymentPolicy.accountDomain else { return }
-        if domain != DeploymentPolicy.accountDomain {
+        guard let value = newValue?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), DeploymentPolicy.allowsServiceHost(value) else { return }
+        if domain != value {
             nextButton.isEnabled = false;
             nextButton.title = NSLocalizedString("Register", comment: "button label");
             let count = self.numberOfSections(in: tableView);
-            self.domain = DeploymentPolicy.accountDomain;
+            self.domain = value;
             tableView.deleteSections(IndexSet(0..<count), with: .fade);
             showIndicator();
-            self.retrieveRegistrationForm(domain: DeploymentPolicy.accountDomain);
+            self.retrieveRegistrationForm(domain: value);
         }
     }
     
 
     @IBAction func nextButtonClicked(_ sender: Any) {
+        if registrationSucceeded { showCompatibility(); return }
         guard domain != nil else {
             DispatchQueue.main.async {
                 self.updateDomain(self.domainFieldValue);
@@ -138,8 +145,8 @@ class RegisterAccountController: DataFormController {
             switch indexPath.section {
             case 0:
                 let cell = tableView.dequeueReusableCell(withIdentifier: "AccountDomainTableViewCell", for: indexPath) as! AccountDomainTableViewCell;
-                cell.domainField.text = DeploymentPolicy.accountDomain;
-                cell.domainField.isEnabled = false;
+                cell.domainField.text = domainFieldValue;
+                cell.domainField.isEnabled = true;
                 return cell;
             default:
                 let cell = tableView.dequeueReusableCell(withIdentifier: "ServerSelectorTableViewCell", for: indexPath) as! ServerSelectorTableViewCell;
@@ -163,7 +170,7 @@ class RegisterAccountController: DataFormController {
         guard domain != nil else {
             switch section {
             case 0:
-                return DeploymentPolicy.Violation.account.localizedDescription;
+                return NSLocalizedString("Choose XMPP.de or enter another server domain. Connection settings are available in the server setup.", comment: "account onboarding");
             default:
                 return nil;
             }
@@ -186,34 +193,43 @@ class RegisterAccountController: DataFormController {
     }
     
     func saveAccount(acceptedCertificate: SslCertificateInfo?) {
-        guard let jid = self.account else {
-            return;
-        }
-        
-        var account = AccountManager.getAccount(for: jid) ?? AccountManager.Account(name: jid);
-        account.acceptCertificate(acceptedCertificate);
-        var cancellables: Set<AnyCancellable> = [];
-        do {
-            account.password = self.password!;
-            try AccountManager.save(account: account);
-            self.onAccountAdded?();
-            self.dismissView();
-            (UIApplication.shared.delegate as? AppDelegate)?.showSetup(value: false);
-        } catch {
-            cancellables.removeAll();
-            let alert = UIAlertController(title: NSLocalizedString("Error", comment: "alert title"), message: NSLocalizedString("It was not possible to save account details", comment: "alert title"), preferredStyle: .alert);
-            self.present(alert, animated: true, completion: nil);
-        }
+        registrationSucceeded = true
+        nextButton.title = NSLocalizedString("Check server", comment: "server check button")
+        hideIndicator()
+        showCompatibility()
     }
-    
+    private func showCompatibility() {
+        guard let jid = account, let password = password else { return }
+        let endpoint: SocketConnectorNetwork.Endpoint?
+        if let host = connectivitySettings.host, let port = connectivitySettings.port {
+            endpoint = .init(proto: connectivitySettings.useDirectTLS ? .XMPPS : .XMPP, host: host, port: port)
+        } else if jid.domain.lowercased() == DeploymentPolicy.accountDomain {
+            endpoint = .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort)
+        } else { endpoint = nil }
+        let review = ServerAnalysisViewController(account: jid, password: password, endpoint: endpoint, resource: connectivitySettings.resource, created: true) { [weak self] in
+            guard let self = self else { throw DeploymentPolicy.Violation.account }
+            var config = AccountManager.getAccount(for: jid) ?? AccountManager.Account(name: jid)
+            config.password = password; config.endpoint = endpoint; config.resource = self.connectivitySettings.resource
+            try AccountManager.save(account: config)
+            self.onAccountAdded?()
+            if let finish = self.onboardingCompleted { finish() } else { self.dismissView() }
+            (UIApplication.shared.delegate as? AppDelegate)?.showSetup(value: false)
+        }
+        navigationController?.pushViewController(review, animated: true)
+    }
+
     func retrieveRegistrationForm(domain: String) {
-        guard domain == DeploymentPolicy.accountDomain else { return }
-        let onForm = {(form: JabberDataElement, bob: [BobData], task: InBandRegistrationModule.AccountRegistrationTask)->Void in
+        guard DeploymentPolicy.allowsServiceHost(domain), connectivitySettings.valid else { return }
+        let onForm = { [weak self] (form: JabberDataElement, bob: [BobData], task: SecureAccountRegistrationFlow)->Void in
             DispatchQueue.main.async {
+                guard let self = self else { return }
                 self.nextButton.isEnabled = true;
                 self.hideIndicator();
                 if let accountField = form.getField(named: "username") as? TextSingleField, accountField.value?.isEmpty ?? true {
                     accountField.value = self.account?.localPart;
+                }
+                if let passwordField = form.getField(named: "password") as? TextPrivateField, passwordField.value?.isEmpty ?? true {
+                    passwordField.value = self.password
                 }
                 self.bob = bob;
                 self.form = form;
@@ -222,7 +238,13 @@ class RegisterAccountController: DataFormController {
             }
         };
         let client = RegistrationXMPPClient(tlsProvider: SSLProcessorProvider());
-        self.task = InBandRegistrationModule.AccountRegistrationTask(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, sslCertificateValidator: RegistrationXMPPClient.validateServerCertificate, onCertificateValidationError: self.onCertificateError, completionHandler: { result in
+        client.registrationDomain = domain
+        client.resource = connectivitySettings.resource
+        if let host = connectivitySettings.host, let port = connectivitySettings.port {
+            client.endpoint = .init(proto: connectivitySettings.useDirectTLS ? .XMPPS : .XMPP, host: host, port: port)
+        }
+        self.task = SecureAccountRegistrationFlow(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, completionHandler: { [weak self] result in
+            guard let self = self else { return }
             switch result {
             case .success:
                 let certData: SslCertificateInfo? = self.task?.getAcceptedCertificate();
@@ -233,6 +255,7 @@ class RegisterAccountController: DataFormController {
                 self.onRegistrationError(error);
             }
         });
+
     }
     
     func onRegistrationError(_ error: XMPPError) {
@@ -276,17 +299,15 @@ class RegisterAccountController: DataFormController {
     }
     
     func onCertificateError(certData: SslCertificateInfo, accepted: @escaping ()->Void) {
-        let alert = CertificateErrorAlert.create(domain: domain!, certData: certData, onAccept: accepted, onDeny: {
-            self.nextButton.isEnabled = true;
-            self.hideIndicator();
-            self.dismissView();
-        });
-
         DispatchQueue.main.async {
-            self.present(alert, animated: true, completion: nil);
+            self.task?.cancel()
+            self.hideIndicator()
+            let alert = UIAlertController(title: NSLocalizedString("Registration failure", comment: ""), message: NSLocalizedString("Server certificate validation failed. No certificate exception was accepted.", comment: "server check transport"), preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+            self.present(alert, animated: true)
         }
     }
-    
+
     @objc func domainFieldChanged(domainField: UITextField) {
         self.domainFieldValue = domainField.text;
     }
@@ -299,15 +320,9 @@ class RegisterAccountController: DataFormController {
         task?.cancel();
         task = nil;
 
-        if self.view.window?.rootViewController is SetupViewController {
-            navigationController?.dismiss(animated: true, completion: nil);
-        } else {
-            let newController = navigationController?.popViewController(animated: true);
-            if newController == nil || newController != self {
-                let emptyDetailController = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "emptyDetailViewController");
-                self.showDetailViewController(emptyDetailController, sender: self);
-            }
-        }
+        if let navigation = navigationController, let index = navigation.viewControllers.firstIndex(where: { $0 === self }), index > 0 {
+            navigation.popToViewController(navigation.viewControllers[index - 1], animated: true)
+        } else { navigationController?.dismiss(animated: true) }
     }
     
     func showIndicator() {

@@ -60,7 +60,7 @@ open class PushEventHandler: XmppServiceExtension {
         request.addValue("application/json", forHTTPHeaderField: "Content-Type");
         request.httpBody = payload;
         
-        let task = DeploymentHTTP.session.dataTask(with: request) { data, response, error in
+        let task = DeploymentHTTP.gatewaySession.dataTask(with: request) { data, response, error in
             guard error == nil else {
                 completionHandler(.failure(.service_unavailable));
                 return;
@@ -120,6 +120,7 @@ open class PushEventHandler: XmppServiceExtension {
     }
             
     func updatePushRegistration(for client: XMPPClient, features: [String], shouldEnable: Bool) {
+        guard DeploymentPolicy.allowsPushAccount(domain: client.userBareJid.domain) else { return }
         guard let deviceId = self.deviceId else {
             return;
         }

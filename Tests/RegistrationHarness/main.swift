@@ -2,6 +2,7 @@ import Foundation
 import Security
 import Martin
 
+SecureRegistrationFlowChecks.run();
 try CallHistorySyncChecks.run();
 GroupCreationChecks.run();
 MucPrivateMessageChecks.run();
@@ -84,6 +85,41 @@ _ = configured();
 precondition(client.starts == 2, "Retry must preserve the same connector and TLS settings");
 precondition(registration.getAcceptedCertificate() == nil, "Valid certificate must not require a trust exception");
 print("Real registration task passed: legacy reset reproduced; endpoint, provider and explicit server trust survive initialization and retry");
+
+// A foreign registration must preserve manual STARTTLS or automatic SRV on every retry.
+let external = CaptureRegistrationClient(tlsProvider: NoNetworkTLSProvider())
+external.registrationDomain = "jabber.de"
+external.endpoint = .init(proto: .XMPP, host: "gateway.example.org", port: 15222)
+external.resource = "chosen-device"
+let externalTask = SecureAccountRegistrationTask(client: external, domainName: "jabber.de", onForm: { _, _, _ in fatalError("No sockets") }, sslCertificateValidator: { TLSServerTrust.evaluate($0, hostname: "jabber.de") }, completionHandler: { _ in })
+precondition(external.captured?.connectionDetails?.host == "gateway.example.org" && external.captured?.connectionDetails?.port == 15222 && external.captured?.connectionDetails?.proto == .XMPP)
+precondition(external.connectionConfiguration.resource == "chosen-device" && !external.connectionConfiguration.disableTLS)
+guard case .customValidator(let externalTrust) = external.captured!.sslCertificateValidation else { fatalError("Foreign trust was lost") }
+precondition(!externalTrust(trust(chain)), "xmpp.de certificate must not validate jabber.de")
+external.login()
+precondition(external.starts == 2 && external.captured?.connectionDetails?.port == 15222)
+external.endpoint = nil
+external.login()
+precondition(external.captured?.connectionDetails == nil, "Automatic foreign registration must resolve the requested domain")
+var blocked = false
+externalTask.onUnsafeSubmission = { blocked = true }
+externalTask.submit(form: JabberDataElement(type: .submit))
+precondition(blocked, "Registration without active TLS must not send a password")
+withExtendedLifetime(externalTask) {}
+
+// The app's flow must not query a registration form (or send preauth/password)
+// before TLS. Captured login opens no socket and has no connector features.
+let flowClient = CaptureRegistrationClient(tlsProvider: NoNetworkTLSProvider())
+flowClient.registrationDomain = "jabber.de"
+var flowRejectedPlaintext = false
+let flow = SecureAccountRegistrationFlow(client: flowClient, domainName: "jabber.de", preauth: "synthetic-token", onForm: { _, _, _ in fatalError("No TLS, hence no registration form") }, completionHandler: { result in
+    if case .failure = result { flowRejectedPlaintext = true }
+})
+precondition(flowClient.starts == 1 && flowClient.captured?.connectionDetails == nil)
+flow.connectionReady()
+precondition(flowRejectedPlaintext, "Registration must reject an unprotected session before requesting its form")
+flow.submit(form: JabberDataElement(type: .submit))
+withExtendedLifetime(flow) {}
 
 // Probe the real public server through the library's legacy registration flow
 // as well: its explicit validator must retrieve the form without a trust override.

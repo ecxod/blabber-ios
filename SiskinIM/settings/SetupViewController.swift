@@ -55,14 +55,14 @@ class SetupViewController: UIViewController {
     }
     
     @IBAction func createAccountBtnClicked(_ sender: AnyObject) {
-        let addAccountController = RegisterAccountController.instantiate(fromAppStoryboard: .Account);
+        let addAccountController = AccountServerChoiceViewController(register: true);
         addAccountController.hidesBottomBarWhenPushed = true;
         let navigationController = UINavigationController(rootViewController: addAccountController);
         self.showDetailViewController(navigationController, sender: self);
     }
     
     @IBAction func existingAccountBtnClicked(_ sender: AnyObject) {
-        let addAccountController = AddAccountController.instantiate(fromAppStoryboard: .Account);
+        let addAccountController = AccountServerChoiceViewController(register: false);
         addAccountController.hidesBottomBarWhenPushed = true;
         let navigationController = UINavigationController(rootViewController: addAccountController);
         self.showDetailViewController(navigationController, sender: self);

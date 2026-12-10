@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9698A6D056769C4B8CD9EDC2 /* TLSRequiredAuthModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762E84BE5F17F0318BEE7B44; };
 		B89E2BD97FF842A37D5565AE /* CallHistorySync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB6125781352FB8A8C8DB7C; };
 		EBB301E78EFAAE80B1A40CAF /* ICEServerURI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B9BA4DEC2DB9FD2A84362F; };
 		942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBD340974B8392FDEC13CFA7; };
@@ -405,6 +406,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		762E84BE5F17F0318BEE7B44 /* TLSRequiredAuthModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSRequiredAuthModule.swift; sourceTree = "<group>"; };
 		3DB6125781352FB8A8C8DB7C /* CallHistorySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallHistorySync.swift; sourceTree = "<group>"; };
 		69B9BA4DEC2DB9FD2A84362F /* ICEServerURI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICEServerURI.swift; sourceTree = "<group>"; };
 		BBD340974B8392FDEC13CFA7 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
@@ -1186,6 +1188,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000002 /* DeploymentPolicy.swift */,
+				762E84BE5F17F0318BEE7B44 /* TLSRequiredAuthModule.swift */,
 				A10000000000000000000004 /* PushPayloadCipher.swift */,
 				FEF0967E26D643A9001C0454 /* ui */,
 				FE759FFF237435A0001E78D9 /* notifications */,
@@ -1803,6 +1806,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000001 /* DeploymentPolicy.swift in Sources */,
+				9698A6D056769C4B8CD9EDC2 /* TLSRequiredAuthModule.swift in Sources */,
 				A10000000000000000000003 /* PushPayloadCipher.swift in Sources */,
 				FE75A008237585DC001E78D9 /* NotificationEncryptionKeys.swift in Sources */,
 				FE11D3C72662AB8900CC883F /* SSLProcessor.swift in Sources */,

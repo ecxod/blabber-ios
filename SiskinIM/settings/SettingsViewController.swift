@@ -228,16 +228,9 @@ class SettingsViewController: UITableViewController {
     }
             
     func showAddAccount(register: Bool) {
-        // show add account dialog
-        if !register {
-            let addAccountController = AddAccountController.instantiate(fromAppStoryboard: .Account);
-            addAccountController.hidesBottomBarWhenPushed = true;
-            self.navigationController?.pushViewController(addAccountController, animated: true);
-        } else {
-            let registerAccountController = RegisterAccountController.instantiate(fromAppStoryboard: .Account);
-            registerAccountController.hidesBottomBarWhenPushed = true;
-            self.navigationController?.pushViewController(registerAccountController, animated: true);
-        }
+        let controller = AccountServerChoiceViewController(register: register)
+        controller.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(controller, animated: true)
     }
     
     @IBAction func closeClicked(_ sender: Any) {

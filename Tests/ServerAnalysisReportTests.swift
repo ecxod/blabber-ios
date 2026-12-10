@@ -10,8 +10,9 @@ struct ServerAnalysisReportTests {
         let target = Report.Target(" User@JABBER.DE \n")!
         precondition(target.domain == "jabber.de" && target.account == "User@jabber.de")
         precondition(Report.Target("jabber.de")!.account == nil)
+        precondition(Report.Target("user@localhost")?.domain == "localhost", "Manual internal servers may use a single DNS label")
         func row(_ report: Report, _ id: String) -> Report.Item { report.items.first { $0.id == id }! }
-        var report = Report(target: target)
+        var report = Report(target: Report.Target("User@xmpp.de")!)
         precondition(row(report, "push").status == .unknown)
         precondition(row(report, "archive").status == .unknown)
         precondition(row(report, "uploads").status == .unknown)
@@ -24,13 +25,19 @@ struct ServerAnalysisReportTests {
         precondition(row(report, "archive").status == .unavailable)
         precondition(row(report, "bookmarks").status == .unknown, "Legacy bookmarks must not be rejected based on absent disco features")
         report.accountFeatures = ["urn:xmpp:push:0", "urn:xmpp:mam:2"]
-        precondition(row(report, "push").status == .limited, "Foreign accounts are not accepted by our gateway")
+        precondition(row(report, "push").status == .limited, "Standard push lacks Blabber extensions")
         precondition(row(report, "archive").status == .advertised)
         report.appAllowsAccount = true
         precondition(row(report, "push").status == .limited, "Base XEP-0357 alone is insufficient for our gateway")
         report.accountFeatures?.formUnion(["tigase:push:encrypt:0", "tigase:push:priority:0", "tigase:push:encrypt:aes-128-gcm", "tigase:push:jingle:0"])
         precondition(row(report, "push").status == .advertised)
-        precondition(row(report, "push").status != .verified, "Advertised push must never be shown as proven device delivery")
+        var foreign = Report(target: target)
+        foreign.appAllowsAccount = true; foreign.accountFeatures = report.accountFeatures
+        precondition(row(foreign, "push").status == .unavailable, "Foreign login support must never claim access to our deployed APNs gateway")
+        var own = Report(target: Report.Target("user@xmpp.de")!)
+        own.appAllowsAccount = true; own.accountFeatures = report.accountFeatures
+        precondition(row(own, "push").status == .advertised)
+        precondition(row(own, "push").status != .verified, "Advertised push must never be shown as proven device delivery")
         report.accountPEP = true
         precondition(row(report, "keys").status == .advertised, "PEP does not prove the peer has usable keys")
         report.turnServices = 1

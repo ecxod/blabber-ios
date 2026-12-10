@@ -102,7 +102,7 @@ final class AccountProfileViewController: UITableViewController {
         tableView.deselectRow(at: path, animated: true)
         guard !busy else { return }
         guard let account = account else {
-            navigationController?.pushViewController(UIStoryboard(name: "Account", bundle: nil).instantiateViewController(withIdentifier: "AddAccountController"), animated: true); return
+            navigationController?.pushViewController(AccountServerChoiceViewController(register: false), animated: true); return
         }
         switch (path.section, path.row) {
         case (0, 0):
