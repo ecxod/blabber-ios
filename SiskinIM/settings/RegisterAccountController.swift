@@ -66,7 +66,10 @@ class RegisterAccountController: DataFormController {
     }
     
     override func viewWillDisappear(_ animated: Bool) {
-        onAccountAdded = nil;
+        if isMovingFromParent || isBeingDismissed || navigationController?.isBeingDismissed == true {
+            task?.cancel(); task = nil
+            onAccountAdded = nil
+        }
         super.viewWillDisappear(animated);
     }
     
@@ -217,8 +220,9 @@ class RegisterAccountController: DataFormController {
 
     func retrieveRegistrationForm(domain: String) {
         guard DeploymentPolicy.allowsServiceHost(domain), connectivitySettings.valid else { return }
-        let onForm = {(form: JabberDataElement, bob: [BobData], task: SecureAccountRegistrationFlow)->Void in
+        let onForm = { [weak self] (form: JabberDataElement, bob: [BobData], task: SecureAccountRegistrationFlow)->Void in
             DispatchQueue.main.async {
+                guard let self = self else { return }
                 self.nextButton.isEnabled = true;
                 self.hideIndicator();
                 if let accountField = form.getField(named: "username") as? TextSingleField, accountField.value?.isEmpty ?? true {
@@ -239,7 +243,8 @@ class RegisterAccountController: DataFormController {
         if let host = connectivitySettings.host, let port = connectivitySettings.port {
             client.endpoint = .init(proto: connectivitySettings.useDirectTLS ? .XMPPS : .XMPP, host: host, port: port)
         }
-        self.task = SecureAccountRegistrationFlow(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, completionHandler: { result in
+        self.task = SecureAccountRegistrationFlow(client: client, domainName: domain, preauth: self.preauth, onForm: onForm, completionHandler: { [weak self] result in
+            guard let self = self else { return }
             switch result {
             case .success:
                 let certData: SslCertificateInfo? = self.task?.getAcceptedCertificate();
