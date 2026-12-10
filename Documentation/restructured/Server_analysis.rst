@@ -45,7 +45,9 @@ Vorbereiteter Diagnosebaustein
 Status → Serverfunktionen und prüft genau dieses Konto beim Öffnen. Der Einstieg
 ist über Du → Kontoeinstellungen oder Chats → Einstellungen → Konten → Konto
 möglich. Verfügbarkeit und Statusnachricht liegen ebenfalls in dieser
-kontobezogenen Statusseite; die bisherige Statussektion direkt unter Du entfällt.
+kontobezogenen Statusseite. Die bisherigen Statussektionen direkt unter Du
+und in den allgemeinen Einstellungen entfallen; vorhandene Statuswerte bleiben
+als Vorgaben erhalten und können pro Konto überschrieben werden.
 Die Prüfung verwendet die bestehende Verbindung, ohne das Passwort erneut
 abzufragen. Sie meldet das Konto weder neu an noch ab und verändert keine
 Zugangsdaten. Bei einem getrennten Konto fordert die Zusammenfassung zum
