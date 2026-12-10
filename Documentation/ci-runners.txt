@@ -25,12 +25,13 @@ smoke app records test stages after UIKit has finished its launch callback.
 Store screenshots are opt-in via capture_store_screenshots=true; normal IPA
 and TestFlight builds retain all regression checks without capturing them.
 
-Ordinary master pushes run Linux checks without starting a Mac. For a manual
-Linux and SDK-preparation check, select checks_only=true in the build workflow.
+The build workflow runs for ios-build-* and source-release-* tags, pull requests
+and manual dispatches. A master push does not duplicate the tagged build.
+For a manual Linux and SDK-preparation check, select checks_only=true.
 An ios-build-* tag or a manual run with checks_only=false builds the iOS app.
 The main workflow, screenshot workflow and release-note workflow all use obsi
-for their Linux work. Branch checks have a separate concurrency group from
-tagged releases so a documentation/CI push does not cancel an Apple archive.
+for their Linux work. Manually dispatched branch checks have a separate
+concurrency group from tagged releases.
 
 Fork pull requests use disposable GitHub Ubuntu 24.04 runners for Linux jobs.
 The repository requires maintainer approval for every external contributor's

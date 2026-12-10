@@ -2,7 +2,6 @@ name: Blabber iOS checks and releases
 
 on:
   push:
-    branches: [master]
     tags: ['ios-build-*', 'source-release-*']
   pull_request:
   workflow_dispatch:

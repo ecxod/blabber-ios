@@ -41,7 +41,9 @@ enum ComposerInputChecks {
     static func run(completion: @escaping (Result<Void, Error>) -> Void) {
         precondition(Thread.isMainThread)
         let previous = Settings.showSendButton
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 140))
         let finish: (Result<Void, Error>) -> Void = { result in
+            host.removeFromSuperview()
             Settings.showSendButton = previous
             completion(result)
         }
@@ -58,7 +60,13 @@ enum ComposerInputChecks {
             try check(titleRect.minY >= imageRect.maxY, "Fresh encryption caption must remain below its icon")
         } catch { finish(.failure(error)); return }
         Settings.showSendButton = true
-        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 140))
+        // A text view invalidates its intrinsic size asynchronously. Exercise
+        // the complete window/layout lifecycle before comparing its widths.
+        guard let window = UIApplication.shared.windows.first(where: { $0.isKeyWindow }) else {
+            finish(.failure(NSError(domain: "ComposerInputChecks", code: 2, userInfo: [NSLocalizedDescriptionKey: "Native composer checks require a visible window"])))
+            return
+        }
+        window.addSubview(host)
         let bar = ChatViewInputBar()
         let send = UIButton(type: .custom)
         let delegate = Delegate()
@@ -74,7 +82,9 @@ enum ComposerInputChecks {
         bar.encryptionButton.setTitle("OpenPGP", for: .normal)
         bar.encryptionButton.setImage(BlabberIconStyle.image(systemName: "lock.fill"), for: .normal)
         host.layoutIfNeeded()
+        bar.layoutIfNeeded()
         let visibleWidth = bar.inputTextView.bounds.width
+        print("Composer initial input width:", visibleWidth)
         do {
             let button = bar.encryptionButton
             try check(abs(button.bounds.width - button.bounds.height) < 0.5 && button.bounds.width >= 44, "Encryption control must be a finger-sized square")
@@ -88,6 +98,7 @@ enum ComposerInputChecks {
         Settings.showSendButton = false
         DispatchQueue.main.async {
             host.layoutIfNeeded()
+            bar.layoutIfNeeded()
             do {
                 try check(send.isHidden && bar.inputTextView.returnKeyType == .send, "Changing the preference must update an existing composer's button and keyboard")
                 try check(abs(bar.inputTextView.bounds.width - visibleWidth - 56) < 1, "Hiding send must return its reserved space to the editor")
@@ -101,9 +112,10 @@ enum ComposerInputChecks {
             Settings.showSendButton = true
             DispatchQueue.main.async {
                 host.layoutIfNeeded()
+                bar.layoutIfNeeded()
                 do {
                     try check(!send.isHidden && bar.inputTextView.returnKeyType == .default, "Re-enabling send must restore button and newline mode")
-                    try check(abs(bar.inputTextView.bounds.width - visibleWidth) < 1, "Re-enabling send must restore its layout space")
+                    try check(abs(bar.inputTextView.bounds.width - visibleWidth) < 1, "Re-enabling send must restore its layout space (initial \(visibleWidth), restored \(bar.inputTextView.bounds.width), container \(bar.bounds.width))")
                     print("Composer: vertical encryption label, shared borders, live send-mode changes, Return dispatch, IME and multiline paste PASS")
                     finish(.success(()))
                 } catch { finish(.failure(error)) }
