@@ -1,10 +1,13 @@
 import UIKit
 import Combine
 import Shared
+import Martin
 
 /// A separate diagnostics screen; it does not add or migrate accounts.
 final class ServerAnalysisViewController: UITableViewController {
     private let probe = ServerAnalysisProbe()
+    private var account: BareJID?
+    private var didStartAccountCheck = false
     private var subscriptions = Set<AnyCancellable>()
     private let targetField = UITextField()
     private let passwordField = UITextField()
@@ -20,11 +23,16 @@ final class ServerAnalysisViewController: UITableViewController {
         targetField.text = target
     }
 
+    init(account: BareJID) {
+        super.init(style: .insetGrouped)
+        self.account = account
+    }
+
     required init?(coder: NSCoder) { super.init(coder: coder) }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = NSLocalizedString("Server compatibility", comment: "server check title")
+        title = NSLocalizedString(account == nil ? "Server compatibility" : "Server features", comment: "server check title")
         tableView.accessibilityIdentifier = "server-analysis-report"
         tableView.keyboardDismissMode = .onDrag
         tableView.rowHeight = UITableView.automaticDimension
@@ -34,6 +42,9 @@ final class ServerAnalysisViewController: UITableViewController {
         explanation.font = .preferredFont(forTextStyle: .subheadline)
         explanation.adjustsFontForContentSizeCategory = true
         explanation.text = NSLocalizedString("Check any XMPP server. For account features, optionally sign in with an existing account. The password is sent directly to that server over verified TLS and is not saved. This check does not create an account or enable an external account for regular use.", comment: "server check introduction")
+        if let account = account {
+            explanation.text = account.stringValue + "\n\n" + NSLocalizedString("Blabber compares your server's capabilities with the features used by this app. The check uses your signed-in account; you do not need to enter your password again.", comment: "server capabilities introduction")
+        }
         targetField.placeholder = NSLocalizedString("Server or account, e.g. user@jabber.de", comment: "server check input")
         targetField.accessibilityIdentifier = "server-analysis-target"
         targetField.accessibilityLabel = targetField.placeholder
@@ -62,7 +73,13 @@ final class ServerAnalysisViewController: UITableViewController {
         stack.axis = .vertical
         stack.spacing = 12
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for view in [explanation, targetField, passwordField, checkButton, activity] { stack.addArrangedSubview(view) }
+        stack.addArrangedSubview(explanation)
+        if account == nil {
+            stack.addArrangedSubview(targetField)
+            stack.addArrangedSubview(passwordField)
+        }
+        stack.addArrangedSubview(checkButton)
+        stack.addArrangedSubview(activity)
         header.addSubview(stack)
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: header.topAnchor, constant: 16),
@@ -77,6 +94,14 @@ final class ServerAnalysisViewController: UITableViewController {
         }.store(in: &subscriptions)
         probe.$isRunning.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshControls() }.store(in: &subscriptions)
         refreshControls()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if account != nil && !didStartAccountCheck {
+            didStartAccountCheck = true
+            start()
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -104,7 +129,7 @@ final class ServerAnalysisViewController: UITableViewController {
 
     private func refreshControls() {
         let running = probe.isRunning
-        checkButton.isEnabled = !running && ServerAnalysisReport.Target(targetField.text ?? "") != nil
+        checkButton.isEnabled = !running && (account != nil || ServerAnalysisReport.Target(targetField.text ?? "") != nil)
         targetField.isEnabled = !running
         passwordField.isEnabled = !running
         navigationItem.rightBarButtonItem = running ? stopButton : shareButton
@@ -113,6 +138,10 @@ final class ServerAnalysisViewController: UITableViewController {
     }
 
     @objc private func start() {
+        if let account = account {
+            probe.start(account: account, client: XmppService.instance.getClient(for: account))
+            return
+        }
         guard let target = ServerAnalysisReport.Target(targetField.text ?? "") else { return }
         let password = passwordField.text ?? ""
         if !password.isEmpty && target.account == nil {
@@ -135,24 +164,48 @@ final class ServerAnalysisViewController: UITableViewController {
         present(sheet, animated: true)
     }
 
-    override func numberOfSections(in tableView: UITableView) -> Int { probe.report == nil ? 0 : 1 }
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { probe.report?.items.count ?? 0 }
-    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { probe.report?.target.domain }
+    override func numberOfSections(in tableView: UITableView) -> Int {
+        guard let report = probe.report else { return 0 }
+        return 1 + report.featureGroups.count
+    }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        guard let report = probe.report else { return 0 }
+        return section == 0 ? 1 : report.featureGroups[section - 1].items.count
+    }
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        guard let report = probe.report else { return nil }
+        return section == 0 ? NSLocalizedString("At a glance", comment: "server compatibility summary") : report.featureGroups[section - 1].group.title
+    }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        guard section == 0 else { return nil }
         if probe.report?.timedOut == true { return NSLocalizedString("The check timed out. Unanswered checks are not proof of missing server support.", comment: "server check timeout") }
         if probe.report?.cancelled == true { return NSLocalizedString("Check cancelled. The report contains partial results.", comment: "server check cancellation") }
-        return NSLocalizedString("A server advertisement is not a successful upload, call or push delivery. These practical tests, room permissions and the other client's capabilities need separate checks.", comment: "server check limits")
+        return NSLocalizedString("Green means the server advertises the required capability. Red means a requirement is missing; orange means limited support. A question mark means the check is inconclusive. Uploads, calls and notification delivery are not tested here.", comment: "server capabilities legend")
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let item = probe.report!.items[indexPath.row]
+        let report = probe.report!
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
+        if indexPath.section == 0 {
+            cell.accessibilityIdentifier = "server-analysis-summary"
+            cell.textLabel?.text = probe.isRunning ? NSLocalizedString("Checking server…", comment: "server capabilities progress") : report.target.domain
+            cell.detailTextLabel?.text = report.summary
+            cell.textLabel?.font = .preferredFont(forTextStyle: .headline)
+            cell.detailTextLabel?.font = .preferredFont(forTextStyle: .subheadline)
+            for label in [cell.textLabel, cell.detailTextLabel] {
+                label?.numberOfLines = 0
+                label?.adjustsFontForContentSizeCategory = true
+            }
+            cell.selectionStyle = .none
+            return cell
+        }
+        let item = report.featureGroups[indexPath.section - 1].items[indexPath.row]
         cell.accessibilityIdentifier = "server-analysis-" + item.id
         cell.textLabel?.text = item.title
         cell.textLabel?.numberOfLines = 0
         cell.textLabel?.font = .preferredFont(forTextStyle: .headline)
         cell.textLabel?.adjustsFontForContentSizeCategory = true
-        cell.detailTextLabel?.text = item.status.title + "\n" + item.detail
+        cell.detailTextLabel?.text = item.status.title + "\n" + item.explanation
         cell.detailTextLabel?.numberOfLines = 0
         cell.detailTextLabel?.font = .preferredFont(forTextStyle: .subheadline)
         cell.detailTextLabel?.adjustsFontForContentSizeCategory = true
@@ -160,21 +213,22 @@ final class ServerAnalysisViewController: UITableViewController {
         let color: UIColor
         switch item.status {
         case .verified: symbol = "checkmark.circle.fill"; color = .systemGreen
-        case .advertised: symbol = "info.circle.fill"; color = .systemBlue
+        case .advertised: symbol = "checkmark.circle.fill"; color = .systemGreen
         case .limited: symbol = "exclamationmark.triangle.fill"; color = .systemOrange
         case .unavailable: symbol = "xmark.circle.fill"; color = .systemRed
         case .unknown: symbol = "questionmark.circle"; color = .secondaryLabel
         }
         cell.imageView?.image = BlabberIconStyle.image(systemName: symbol)
         cell.imageView?.tintColor = color
-        cell.accessoryType = item.protocols.isEmpty ? .none : .detailButton
+        cell.accessoryType = .detailButton
+        cell.accessibilityValue = item.status.title
         cell.selectionStyle = .none
         return cell
     }
 
     override func tableView(_ tableView: UITableView, accessoryButtonTappedForRowWith indexPath: IndexPath) {
-        guard let report = probe.report else { return }
-        let item = report.items[indexPath.row]
+        guard let report = probe.report, indexPath.section > 0 else { return }
+        let item = report.featureGroups[indexPath.section - 1].items[indexPath.row]
         let alert = UIAlertController(title: item.title, message: item.protocols.joined(separator: ", ") + "\n\n" + item.detail, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: NSLocalizedString("Close", comment: ""), style: .cancel))
         present(alert, animated: true)

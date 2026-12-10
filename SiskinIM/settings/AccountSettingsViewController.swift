@@ -125,19 +125,16 @@ class AccountSettingsViewController: UITableViewController {
         if indexPath.row == 0 && indexPath.section == 1 {
             return nil;
         }
-        if indexPath.section == 1 && indexPath.row == 1 && XmppService.instance.getClient(for: account)?.state != .connected() {
-            return nil;
-        }
         return indexPath;
     }
     
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: false);
-        if indexPath.section == 1 && indexPath.row == 4 {
+        if indexPath.section == 1 && indexPath.row == 3 {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             return
         }
-        if indexPath.section == 1 && indexPath.row == 3 {
+        if indexPath.section == 1 && indexPath.row == 2 {
             let controller = UIAlertController(title: NSLocalizedString("Nickname", comment: "alert title"), message: NSLocalizedString("Enter default nickname to use in chats", comment: "alert body"), preferredStyle: .alert);
             controller.addTextField(configurationHandler: { textField in
                 textField.text = AccountManager.getAccount(for: self.account)?.nickname ?? "";
@@ -219,9 +216,6 @@ class AccountSettingsViewController: UITableViewController {
             destination.account = account.stringValue;
         case "EditAccountVCardSegue":
             let destination = segue.destination as! VCardEditViewController;
-            destination.client = XmppService.instance.getClient(for: account);
-        case "ShowServerFeatures":
-            let destination = segue.destination as! ServerFeaturesViewController;
             destination.client = XmppService.instance.getClient(for: account);
         case "ManageOMEMOFingerprints":
             let destination = segue.destination as! OMEMOFingerprintsController;

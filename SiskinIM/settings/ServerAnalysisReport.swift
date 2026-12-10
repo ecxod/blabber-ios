@@ -23,6 +23,76 @@ struct ServerAnalysisReport {
         let status: Status
         let detail: String
         let protocols: [String]
+
+        /// The everyday purpose, and the consequence when a requirement is missing.
+        var explanation: String {
+            let missing = status == .unavailable || status == .limited
+            let text: String
+            switch id {
+            case "connection": text = missing ? "Without a secure connection, Blabber cannot safely connect to this server." : "Protects the connection between your iPhone and the server."
+            case "login": text = missing ? "Without signing in, you cannot send or receive messages with this account." : "Lets Blabber use your account to send and receive messages."
+            case "app": text = missing ? "This Blabber version cannot use this server for a regular account yet." : "Checks whether this Blabber version can use accounts on this server."
+            case "archive": text = missing ? "Older messages cannot be retrieved from this server after reinstalling Blabber or on a new device." : "Retrieves older messages from the server, including on a new device."
+            case "carbons": text = missing ? "Messages from your other signed-in devices will not be copied live to this iPhone through the server." : "Keeps current conversations in sync while you use several devices."
+            case "stream": text = missing ? "After a brief network interruption, Blabber must reconnect instead of resuming the previous connection." : "Helps resume your connection after brief network interruptions."
+            case "push": text = missing ? "Notifications for messages and incoming calls may be unavailable or unreliable while Blabber is in the background." : "Notifies your iPhone about messages and calls while Blabber is in the background."
+            case "uploads": text = missing ? "You cannot send photos, videos or files through this server's upload service." : "Uploads photos, videos and files so you can share them in chats."
+            case "groups": text = "Lets you chat with several people in a room. Rooms hosted on other servers may also be usable."
+            case "keys": text = missing ? "Automatic encryption-key exchange and publishing your profile may be limited. Manually imported OpenPGP keys can still be used." : "Provides server storage for encryption keys and your public profile. Usable encryption also depends on your contacts' apps and keys."
+            case "bookmarks": text = "Keeps saved group chats available across your devices."
+            case "calls": text = "Helps audio and video calls connect across different networks. Calls also depend on your contact's app and network."
+            default: text = detail
+            }
+            return NSLocalizedString(text, comment: "server feature purpose and impact")
+        }
+    }
+
+    enum FeatureGroup: CaseIterable {
+        case attention, unknown, supported
+
+        var title: String {
+            switch self {
+            case .attention: return NSLocalizedString("Missing or limited features", comment: "server feature group")
+            case .unknown: return NSLocalizedString("Not yet assessed", comment: "server feature group")
+            case .supported: return NSLocalizedString("Supported features", comment: "server feature group")
+            }
+        }
+
+        func contains(_ status: Status) -> Bool {
+            switch self {
+            case .attention: return status == .unavailable || status == .limited
+            case .unknown: return status == .unknown
+            case .supported: return status == .verified || status == .advertised
+            }
+        }
+    }
+
+    var featureGroups: [(group: FeatureGroup, items: [Item])] {
+        let evaluated = items
+        return FeatureGroup.allCases.compactMap { group in
+            let matches = evaluated.filter { group.contains($0.status) }
+            return matches.isEmpty ? nil : (group: group, items: matches)
+        }
+    }
+
+    var summary: String {
+        let evaluated = items
+        let supported = evaluated.filter { FeatureGroup.supported.contains($0.status) }.count
+        let missing = evaluated.filter { $0.status == .unavailable }
+        let limited = evaluated.filter { $0.status == .limited }
+        let unknown = evaluated.filter { $0.status == .unknown }.count
+        var lines = [String.localizedStringWithFormat(NSLocalizedString("%ld of %ld checks show server support.", comment: "server compatibility summary"), supported, evaluated.count)]
+        if !missing.isEmpty {
+            lines.append(String.localizedStringWithFormat(NSLocalizedString("Not available: %@", comment: "server compatibility summary"), missing.map { $0.title }.joined(separator: ", ")))
+        }
+        if !limited.isEmpty {
+            lines.append(String.localizedStringWithFormat(NSLocalizedString("Limited: %@", comment: "server compatibility summary"), limited.map { $0.title }.joined(separator: ", ")))
+        }
+        if unknown > 0 {
+            lines.append(String.localizedStringWithFormat(NSLocalizedString("%ld checks are still unverified. Missing answers do not prove missing support.", comment: "server compatibility summary"), unknown))
+        }
+        if authenticated != true, let problem = authenticationProblem { lines.append(problem) }
+        return lines.joined(separator: "\n\n")
     }
 
     struct Target: Equatable {
@@ -63,6 +133,7 @@ struct ServerAnalysisReport {
     var connectionProblem: String?
     var authenticated: Bool?
     var authenticationProblem: String?
+    var streamFeaturesKnown = false
     var streamFeatures = Set<String>()
     // nil means no successful, correctly scoped reply; [] means advertised absent.
     var serverFeatures: Set<String>?
@@ -96,7 +167,7 @@ struct ServerAnalysisReport {
                  NSLocalizedString(appAllowsAccount ? "This account domain is supported by this Blabber build." : "You can analyse this server. Adding external accounts for regular use is not enabled in this Blabber build yet.", comment: "server check app policy")),
             feature("archive", "Message history", accountFeatures, ["urn:xmpp:mam:2", "urn:xmpp:mam:1"], ["XEP-0313"]),
             feature("carbons", "Messages on multiple devices", serverFeatures, ["urn:xmpp:carbons:2"], ["XEP-0280"]),
-            item("stream", "Connection resumption", streamFeatures.contains("urn:xmpp:sm:3") ? .advertised : (authenticated == true ? .unavailable : .unknown),
+            item("stream", "Connection resumption", streamFeatures.contains("urn:xmpp:sm:3") ? .advertised : (authenticated == true && streamFeaturesKnown ? .unavailable : .unknown),
                  NSLocalizedString(streamFeatures.contains("urn:xmpp:sm:3") ? "Stream management is advertised. Resuming a lost connection has not been tested." : "Stream management has not been observed on an authenticated stream.", comment: "server check stream management"), ["XEP-0198"])
         ]
         let push = accountFeatures?.contains("urn:xmpp:push:0")
@@ -140,7 +211,8 @@ struct ServerAnalysisReport {
                      DateFormatter.localizedString(from: date, dateStyle: .medium, timeStyle: .short)]
         if timedOut { lines.append(NSLocalizedString("The check timed out. Unanswered checks are not proof of missing server support.", comment: "server check timeout")) }
         if cancelled { lines.append(NSLocalizedString("Check cancelled. The report contains partial results.", comment: "server check cancellation")) }
-        for item in items { lines.append("\n\(item.title): \(item.status.title)\n\(item.detail)\n\(item.protocols.joined(separator: ", "))") }
+        lines.append(summary)
+        for item in items { lines.append("\n\(item.title): \(item.status.title)\n\(item.explanation)\n\(item.detail)\n\(item.protocols.joined(separator: ", "))") }
         // Technical detail is deliberately opt-in through the share action.
         for (scope, features) in [("Server", serverFeatures), ("Account", accountFeatures)] {
             if let features = features {
