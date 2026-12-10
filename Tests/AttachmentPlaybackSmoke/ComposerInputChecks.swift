@@ -48,6 +48,15 @@ enum ComposerInputChecks {
         func check(_ condition: Bool, _ message: String) throws {
             if !condition { throw NSError(domain: "ComposerInputChecks", code: 1, userInfo: [NSLocalizedDescriptionKey: message]) }
         }
+        // Ask for geometry before UIKit has created either lazy subview.
+        // The layout callbacks must not recursively request titleLabel.
+        let freshButton = ComposerEncryptionButton(frame: CGRect(x: 0, y: 0, width: 56, height: 56))
+        let imageRect = freshButton.imageRect(forContentRect: freshButton.bounds)
+        let titleRect = freshButton.titleRect(forContentRect: freshButton.bounds)
+        do {
+            try check(freshButton.bounds.contains(imageRect) && freshButton.bounds.contains(titleRect), "Fresh encryption-button geometry must fit without initializing titleLabel")
+            try check(titleRect.minY >= imageRect.maxY, "Fresh encryption caption must remain below its icon")
+        } catch { finish(.failure(error)); return }
         Settings.showSendButton = true
         let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 140))
         let bar = ChatViewInputBar()

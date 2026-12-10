@@ -11,6 +11,10 @@ labels, compact message bubbles and contact/group actions. Adds the xmpp.de
 server compatibility report. Please test login, messages, attachments, key
 import, notifications and calls on the new installation.
 
+Fixes a stack overflow when UIKit first lays out the encryption selector: its
+geometry now uses the configured caption font without recursively asking UIKit
+to create the title label. A native regression exercises this initial layout.
+
 Native regression checks now run on Apple Silicon, defer exhaustive work until
 UIKit finishes launching and record each test stage. App Store screenshot
 capture is optional and separate from the TestFlight IPA.

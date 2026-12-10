@@ -24,17 +24,20 @@ import Combine
 
 /// A compact vertical label works on iOS 13 as well as newer button APIs.
 final class ComposerEncryptionButton: BlabberIconButton {
+    static let captionFont = UIFont.systemFont(ofSize: 11, weight: .semibold)
     override var intrinsicContentSize: CGSize { CGSize(width: 56, height: 56) }
 
     override func imageRect(forContentRect rect: CGRect) -> CGRect {
-        let labelHeight = min(titleLabel?.font.lineHeight ?? 14, 16)
+        // UIKit asks for these rects while lazily creating titleLabel. Reading
+        // titleLabel here re-enters titleRect and overflows the main stack.
+        let labelHeight = min(Self.captionFont.lineHeight, 16)
         let top = rect.midY - (26 + 2 + labelHeight) / 2
         return CGRect(x: rect.midX - 13, y: top, width: 26, height: 26)
     }
 
     override func titleRect(forContentRect rect: CGRect) -> CGRect {
         let image = imageRect(forContentRect: rect)
-        let labelHeight = min(titleLabel?.font.lineHeight ?? 14, 16)
+        let labelHeight = min(Self.captionFont.lineHeight, 16)
         return CGRect(x: rect.minX + 4, y: image.maxY + 2, width: max(0, rect.width - 8), height: labelHeight)
     }
 }
@@ -46,7 +49,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         button.backgroundColor = .secondarySystemBackground;
         button.layer.cornerRadius = 12;
         button.layer.borderWidth = 1.5;
-        button.titleLabel?.font = .systemFont(ofSize: 11, weight: .semibold);
+        button.titleLabel?.font = ComposerEncryptionButton.captionFont;
         button.titleLabel?.textAlignment = .center;
         button.titleLabel?.adjustsFontSizeToFitWidth = true;
         button.titleLabel?.minimumScaleFactor = 0.8;
