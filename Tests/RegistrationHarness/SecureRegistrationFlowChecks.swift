@@ -28,6 +28,19 @@ enum SecureRegistrationFlowChecks {
             }
             flow.cancel()
         }
+        let stripped = XMPPClient(eventBus: nil)
+        stripped.connectionConfiguration.userJid = BareJID("synthetic@registration.example.org")
+        stripped.connectionConfiguration.credentials = .password(password: "synthetic-password", authenticationName: nil, cache: nil)
+        stripped.connectionConfiguration.modifyConnectorOptions(type: RegistrationFixtureOptions.self) { $0.mode = "noTLS" }
+        stripped.modulesManager.register(StreamFeaturesModule())
+        stripped.modulesManager.register(SaslModule())
+        let auth = stripped.modulesManager.register(TLSRequiredAuthModule())
+        stripped.login()
+        let authDeadline = Date().addingTimeInterval(5)
+        while auth.state == .notAuthorized && Date() < authDeadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        guard case .error(let error) = auth.state, error.errorCondition == .not_authorized else { fatalError("A stripped STARTTLS feature must block normal sign-in") }
+        precondition(RegistrationFixtureConnector.latest?.insecureRequests == 0)
+        _ = stripped.disconnect(true)
         RegistrationFixtureConnector.latest = nil
         print("Secure registration flow PASS: real Martin STARTTLS phases, plain/data forms, one submission, no form or password without TLS.")
     }

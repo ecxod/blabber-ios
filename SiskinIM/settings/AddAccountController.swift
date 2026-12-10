@@ -278,7 +278,7 @@ class AddAccountController: UITableViewController, UITextFieldDelegate {
             self.client = XMPPClient();
             _ = client?.modulesManager.register(StreamFeaturesModule());
             _ = client?.modulesManager.register(SaslModule());
-            _ = client?.modulesManager.register(AuthModule());
+            _ = client?.modulesManager.register(TLSRequiredAuthModule());
         }
         
         public func check(account: BareJID, password: String, connectivitySettings: AccountConnectivitySettingsViewController.Settings, callback: @escaping (Result<Void,ErrorCondition>)->Void) {

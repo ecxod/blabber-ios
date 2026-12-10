@@ -456,7 +456,7 @@ open class XmppService {
         })
         client.connectionConfiguration.userJid = jid;
 
-        _ = client.modulesManager.register(AuthModule());
+        _ = client.modulesManager.register(TLSRequiredAuthModule());
         _ = client.modulesManager.register(StreamFeaturesModuleWithPipelining(cache: streamFeaturesCache, enabled: false));
         _ = client.modulesManager.register(StreamManagementModule());
         _ = client.modulesManager.register(SaslModule());
