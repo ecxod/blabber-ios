@@ -179,10 +179,12 @@ final class CallHistorySync: XmppServiceExtension {
                 let stanza = try result.get()
                 guard let list = stanza.findChild(name: "pubsub", xmlns: Self.owner)?.findChild(name: "affiliations"), list.getAttribute("node") == CallHistoryModule.ID else { throw XMPPError.not_acceptable() }
                 let affiliations = list.getChildren(name: "affiliation")
-                guard affiliations.contains(where: { $0.getAttribute("jid").map { BareJID($0) } == client.userBareJid && $0.getAttribute("affiliation") == "owner" }),
-                      affiliations.allSatisfy({ item in
-                          item.getAttribute("jid").map { BareJID($0) } == client.userBareJid || ["none", "outcast"].contains(item.getAttribute("affiliation") ?? "")
-                      }) else { throw XMPPError.forbidden() }
+                // PEP account ownership may be implicit (e.g. Prosody). The successful
+                // owner-only query proves management access; reject every foreign grant.
+                guard affiliations.allSatisfy({ item in
+                    guard let jid = item.getAttribute("jid"), let affiliation = item.getAttribute("affiliation") else { return false }
+                    return BareJID(jid) == client.userBareJid || ["none", "outcast"].contains(affiliation)
+                }) else { throw XMPPError.forbidden() }
                 completion(.success(()))
             } catch { completion(.failure((error as? XMPPError) ?? .not_acceptable())) }
         }
