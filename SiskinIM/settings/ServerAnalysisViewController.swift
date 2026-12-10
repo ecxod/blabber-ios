@@ -6,6 +6,7 @@ import Martin
 /// A separate diagnostics screen; it does not add or migrate accounts.
 final class ServerAnalysisViewController: UITableViewController {
     private let probe = ServerAnalysisProbe()
+    private var displayedReport: ServerAnalysisReport?
     private var account: BareJID?
     private var didStartAccountCheck = false
     private var subscriptions = Set<AnyCancellable>()
@@ -88,9 +89,12 @@ final class ServerAnalysisViewController: UITableViewController {
             stack.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -12)
         ])
         tableView.tableHeaderView = header
-        probe.$report.receive(on: DispatchQueue.main).sink { [weak self] _ in
-            self?.tableView.reloadData()
-            self?.refreshControls()
+        probe.$report.receive(on: DispatchQueue.main).sink { [weak self] report in
+            guard let self = self else { return }
+            // Keep section counts, rows and taps on the same snapshot while replies arrive.
+            self.displayedReport = report
+            self.tableView.reloadData()
+            self.refreshControls()
         }.store(in: &subscriptions)
         probe.$isRunning.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshControls() }.store(in: &subscriptions)
         refreshControls()
@@ -165,26 +169,26 @@ final class ServerAnalysisViewController: UITableViewController {
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int {
-        guard let report = probe.report else { return 0 }
+        guard let report = displayedReport else { return 0 }
         return 1 + report.featureGroups.count
     }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        guard let report = probe.report else { return 0 }
+        guard let report = displayedReport else { return 0 }
         return section == 0 ? 1 : report.featureGroups[section - 1].items.count
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        guard let report = probe.report else { return nil }
+        guard let report = displayedReport else { return nil }
         return section == 0 ? NSLocalizedString("At a glance", comment: "server compatibility summary") : report.featureGroups[section - 1].group.title
     }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         guard section == 0 else { return nil }
-        if probe.report?.timedOut == true { return NSLocalizedString("The check timed out. Unanswered checks are not proof of missing server support.", comment: "server check timeout") }
-        if probe.report?.cancelled == true { return NSLocalizedString("Check cancelled. The report contains partial results.", comment: "server check cancellation") }
+        if displayedReport?.timedOut == true { return NSLocalizedString("The check timed out. Unanswered checks are not proof of missing server support.", comment: "server check timeout") }
+        if displayedReport?.cancelled == true { return NSLocalizedString("Check cancelled. The report contains partial results.", comment: "server check cancellation") }
         return NSLocalizedString("Green means the server advertises the required capability. Red means a requirement is missing; orange means limited support. A question mark means the check is inconclusive. Uploads, calls and notification delivery are not tested here.", comment: "server capabilities legend")
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let report = probe.report!
+        let report = displayedReport!
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
         if indexPath.section == 0 {
             cell.accessibilityIdentifier = "server-analysis-summary"
@@ -227,7 +231,7 @@ final class ServerAnalysisViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, accessoryButtonTappedForRowWith indexPath: IndexPath) {
-        guard let report = probe.report, indexPath.section > 0 else { return }
+        guard let report = displayedReport, indexPath.section > 0 else { return }
         let item = report.featureGroups[indexPath.section - 1].items[indexPath.row]
         let alert = UIAlertController(title: item.title, message: item.protocols.joined(separator: ", ") + "\n\n" + item.detail, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: NSLocalizedString("Close", comment: ""), style: .cancel))
