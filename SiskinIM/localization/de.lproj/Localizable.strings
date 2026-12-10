@@ -1721,3 +1721,21 @@
 "At a glance" = "Auf einen Blick";
 "Green means the server advertises the required capability. Red means a requirement is missing; orange means limited support. A question mark means the check is inconclusive. Uploads, calls and notification delivery are not tested here." = "Grün: Der Server bietet die benötigte Fähigkeit an. Rot: Eine Anforderung fehlt. Orange: Die Unterstützung ist eingeschränkt. Fragezeichen: Die Prüfung ist nicht eindeutig. Uploads, Anrufe und die Zustellung von Benachrichtigungen werden hier nicht praktisch getestet.";
 "Checking server…" = "Server wird geprüft …";
+
+/* Account OpenPGP fingerprint and typed server deletion */
+"No active OpenPGP key" = "Kein aktiver OpenPGP-Schlüssel";
+"Remove account from this phone" = "Konto vom Telefon löschen";
+"Delete account from server" = "Konto vom Server löschen";
+"Remove account" = "Konto entfernen";
+"Deleting the account from the server affects all devices." = "Das Löschen vom Server betrifft alle Geräte.";
+"The account remains on the server and can still be used on your other devices." = "Das Konto bleibt auf dem Server bestehen und kann auf deinen anderen Geräten weiter genutzt werden.";
+"Remove from this phone" = "Vom Telefon löschen";
+"Connect this account before deleting it from the server." = "Verbinde dieses Konto, bevor du es vom Server löschst.";
+"This permanently deletes the account from the server and affects all devices. Stored data will be lost. This cannot be undone.\n\nType the complete account JID to confirm:\n%@" = "Dieses Konto wird dauerhaft vom Server gelöscht. Das betrifft alle Geräte. Dabei gehen gespeicherte Daten verloren. Dies kann nicht rückgängig gemacht werden.\n\nGib zur Bestätigung die vollständige Konto-JID ein:\n%@";
+"Danger zone" = "Gefahrenzone";
+"Type the complete account JID" = "Vollständige Konto-JID eingeben";
+"Delete permanently" = "Endgültig löschen";
+"Server deletion could not be confirmed. The account has been kept on this phone. Check the server before trying again." = "Die Serverlöschung wurde nicht bestätigt. Das Konto bleibt auf diesem Telefon gespeichert. Prüfe den Server, bevor du es erneut versuchst.";
+"The server confirmed deletion, but the account could not be removed from this phone. Use Remove account from this phone to finish local removal." = "Der Server hat die Löschung bestätigt. Das Konto konnte jedoch nicht vom Telefon entfernt werden. Schließe die lokale Entfernung mit „Konto vom Telefon löschen“ ab.";
+"The JID did not match. No deletion request was sent." = "Die JID stimmt nicht überein. Es wurde keine Löschanfrage gesendet.";
+"The account could not be removed from this phone. It is still listed on this phone. Please try again later." = "Das Konto konnte nicht vom Telefon entfernt werden und bleibt hier aufgeführt. Bitte versuche es später erneut.";

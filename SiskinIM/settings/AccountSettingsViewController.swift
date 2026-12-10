@@ -40,12 +40,20 @@ class AccountSettingsViewController: UITableViewController {
     @IBOutlet var archivingEnabledSwitch: UISwitch!;
     
     @IBOutlet var omemoFingerprint: UILabel!;
+    @IBOutlet private var pgpFingerprint: UILabel!
+    private let serverRemoval = AccountServerRemoval()
+    private var removalInProgress = false
+    private var pushRemovalCompleted = false
+    private var previousModalLock = false
+    private weak var serverRemovalAction: UIAlertAction?
     
     private var cancellables: Set<AnyCancellable> = [];
     
     override func viewDidLoad() {
         super.viewDidLoad();
         OMEMOIdentityTableViewCell.styleFingerprint(omemoFingerprint);
+        OMEMOIdentityTableViewCell.styleFingerprint(pgpFingerprint)
+        pgpFingerprint.accessibilityIdentifier = "account-openpgp-fingerprint"
         tableView.contentInset = UIEdgeInsets(top: -1, left: 0, bottom: 0, right: 0);
     }
     
@@ -73,6 +81,10 @@ class AccountSettingsViewController: UITableViewController {
         pushNotificationsForAwaySwitch.isOn = (config?.pushNotifications ?? false) && AccountSettings.pushNotificationsForAway(for: account);
 
         updateView();
+        updatePGPFingerprint()
+        NotificationCenter.default.publisher(for: OpenPGPKeyStore.changed).receive(on: DispatchQueue.main).sink { [weak self] _ in
+            self?.updatePGPFingerprint()
+        }.store(in: &cancellables)
         
         DBVCardStore.instance.vcard(for: account, completionHandler: { vcard in
             DispatchQueue.main.async {
@@ -121,6 +133,44 @@ class AccountSettingsViewController: UITableViewController {
     }
 
     
+    private func updatePGPFingerprint() {
+        guard let account = account else { return }
+        if let fingerprint = OpenPGPKeyStore.shared.active(account: account.stringValue) {
+            pgpFingerprint.text = stride(from: 0, to: fingerprint.count, by: 4).map { offset in
+                let start = fingerprint.index(fingerprint.startIndex, offsetBy: offset)
+                let end = fingerprint.index(start, offsetBy: min(4, fingerprint.count - offset))
+                return String(fingerprint[start..<end]).uppercased()
+            }.joined(separator: " ")
+        } else {
+            pgpFingerprint.text = NSLocalizedString("No active OpenPGP key", comment: "account PGP fingerprint")
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        if indexPath.section == 4 || indexPath.section == 5 { return UITableView.automaticDimension }
+        return super.tableView(tableView, heightForRowAt: indexPath)
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = super.tableView(tableView, cellForRowAt: indexPath)
+        if indexPath.section == 4 && indexPath.row == 1 {
+            cell.accessibilityIdentifier = "account-openpgp-keys"
+        }
+        if indexPath.section == 5 {
+            cell.textLabel?.text = NSLocalizedString(indexPath.row == 0 ? "Remove account from this phone" : "Delete account from server", comment: "account removal")
+            cell.textLabel?.textColor = .systemRed
+            cell.textLabel?.textAlignment = .natural
+            cell.textLabel?.font = .preferredFont(forTextStyle: .body)
+            cell.textLabel?.adjustsFontForContentSizeCategory = true
+            cell.textLabel?.numberOfLines = 0
+            cell.accessibilityIdentifier = indexPath.row == 0 ? "account-remove-from-phone" : "account-delete-from-server"
+            let enabled = indexPath.row == 0 || serverRemoval.phase == .idle
+            cell.isUserInteractionEnabled = enabled
+            cell.contentView.alpha = enabled ? 1 : 0.5
+        }
+        return cell
+    }
+
     override func tableView(_ tableView: UITableView, willSelectRowAt indexPath: IndexPath) -> IndexPath? {
         if indexPath.row == 0 && indexPath.section == 1 {
             return nil;
@@ -150,7 +200,13 @@ class AccountSettingsViewController: UITableViewController {
             self.navigationController?.present(controller, animated: true, completion: nil);
         }
         if indexPath.section == 5 && indexPath.row == 0 {
-            self.deleteAccount();
+            confirmPhoneRemoval()
+        }
+        if indexPath.section == 5 && indexPath.row == 1 {
+            confirmServerRemoval()
+        }
+        if indexPath.section == 4 && indexPath.row == 1 {
+            navigationController?.pushViewController(OpenPGPKeysViewController(account: account), animated: true)
         }
     }
     
@@ -158,6 +214,7 @@ class AccountSettingsViewController: UITableViewController {
         if section == 0 {
             return nil;
         }
+        if section == 5 { return NSLocalizedString("Remove account", comment: "account removal section") }
         return super.tableView(tableView, titleForHeaderInSection: section);
     }
 
@@ -165,6 +222,7 @@ class AccountSettingsViewController: UITableViewController {
         if section == 1 {
             return NSLocalizedString("App language opens Blabber's iOS settings. Choose Language there. This applies to every account in Blabber on this iPhone, independently of the phone's language and the keyboard language in each chat.", comment: "native per-app language settings")
         }
+        if section == 5 { return NSLocalizedString("Deleting the account from the server affects all devices.", comment: "account removal scope") }
         return super.tableView(tableView, titleForFooterInSection: section)
     }
     
@@ -358,107 +416,143 @@ class AccountSettingsViewController: UITableViewController {
         }
     }
     
-    func deleteAccount() {
-        guard let account = self.account, var config = AccountManager.getAccount(for: account) else {
-            return;
+    private func confirmPhoneRemoval() {
+        guard let account = account, !removalInProgress else { return }
+        let alert = UIAlertController(title: NSLocalizedString("Remove account from this phone", comment: "account removal"),
+                                      message: NSLocalizedString("The account remains on the server and can still be used on your other devices.", comment: "phone removal scope"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Remove from this phone", comment: "account removal"), style: .destructive) { [weak self] _ in
+            self?.removeFromPhone(account: account)
+        })
+        present(alert, animated: true)
+    }
+
+    private func confirmServerRemoval() {
+        guard let account = account, !removalInProgress, serverRemoval.phase == .idle else { return }
+        guard XmppService.instance.getClient(for: account)?.isConnected == true else {
+            showRemovalError(NSLocalizedString("Connect this account before deleting it from the server.", comment: "account removal offline")); return
         }
-        
-        let removeAccount: (BareJID, Bool)->Void = { account, fromServer in
-            if fromServer {
-                if let client = XmppService.instance.getClient(for: account), client.state == .connected() {
-                    let regModule = client.modulesManager.register(InBandRegistrationModule());
-                    regModule.unregister(completionHander: { (result) in
-                        DispatchQueue.main.async() {
-                            try? AccountManager.deleteAccount(for: account);
-                            self.navigationController?.popViewController(animated: true);
-                        }
-                    });
-                } else {
-                    DispatchQueue.main.async {
-                        let alert = UIAlertController(title: NSLocalizedString("Account removal", comment: "alert title"), message: NSLocalizedString("Could not delete account as it was not possible to connect to the XMPP server. Please try again later.", comment: "alert body"), preferredStyle: .alert);
-                        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .default, handler: { _ in
-                            self.tableView.reloadData();
-                        }));
-                        self.present(alert, animated: true, completion: nil);
-                    }
-                }
-            } else {
-                DispatchQueue.main.async {
-                    try? AccountManager.deleteAccount(for: account);
-                    self.navigationController?.popViewController(animated: true);
-                }
+        let warning = String.localizedStringWithFormat(NSLocalizedString("This permanently deletes the account from the server and affects all devices. Stored data will be lost. This cannot be undone.\n\nType the complete account JID to confirm:\n%@", comment: "danger zone confirmation"), account.stringValue)
+        let alert = UIAlertController(title: NSLocalizedString("Danger zone", comment: "account removal"), message: warning, preferredStyle: .alert)
+        alert.addTextField { field in
+            field.placeholder = account.stringValue
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+            field.keyboardType = .emailAddress
+            field.accessibilityIdentifier = "account-server-removal-jid"
+            field.accessibilityLabel = NSLocalizedString("Type the complete account JID", comment: "account removal confirmation input")
+            field.addTarget(self, action: #selector(self.removalConfirmationChanged(_:)), for: .editingChanged)
+        }
+        let delete = UIAlertAction(title: NSLocalizedString("Delete permanently", comment: "account removal"), style: .destructive) { [weak self, weak alert] _ in
+            self?.removeFromServer(account: account, confirmation: alert?.textFields?.first?.text ?? "")
+        }
+        delete.isEnabled = false
+        serverRemovalAction = delete
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert.addAction(delete)
+        present(alert, animated: true)
+    }
+
+    @objc private func removalConfirmationChanged(_ field: UITextField) {
+        guard let account = account else { serverRemovalAction?.isEnabled = false; return }
+        serverRemovalAction?.isEnabled = AccountServerRemoval.confirmationMatches(field.text ?? "", account: account.stringValue)
+    }
+
+    private func removeFromServer(account: BareJID, confirmation: String) {
+        guard self.account == account, !removalInProgress else { return }
+        setRemovalBusy(true)
+        serverRemoval.delete(account: account.stringValue, confirmation: confirmation, fromServer: { completion in
+            guard let client = XmppService.instance.getClient(for: account), client.userBareJid == account, client.isConnected else {
+                completion(.failure(XMPPError.service_unavailable())); return
             }
-        };
-        
-        self.askAboutAccountRemoval(account: account, atRow: IndexPath(row: 0, section: 5), completionHandler: { result in
-            switch result {
-            case .success(let removeFromServer):
-                if let pushSettings = config.pushSettings {
-                    if let client = XmppService.instance.getClient(for: account), client.state == .connected(), let pushModule = client.module(.push) as? SiskinPushNotificationsModule {
-                        pushModule.unregisterDeviceAndDisable(completionHandler: { result in
-                            switch result {
-                            case .success(_):
-                                // now remove the account...
-                                removeAccount(account, removeFromServer)
-                                break;
-                            case .failure(_):
-                                PushEventHandler.unregisterDevice(from: pushSettings.jid.bareJid, account: account, deviceId: pushSettings.deviceId, completionHandler: { result in
-                                    config.pushSettings = nil;
-                                    try? AccountManager.save(account: config);
-                                    DispatchQueue.main.async {
-                                        switch result {
-                                        case .success(_):
-                                            removeAccount(account, removeFromServer);
-                                        case .failure(_):
-                                            let alert = UIAlertController(title: NSLocalizedString("Account removal", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Push notifications are enabled for %@. They need to be disabled before account can be removed and it is not possible to at this time. Please try again later.", comment: "alert body"), account.stringValue), preferredStyle: .alert);
-                                            alert.addAction(UIAlertAction(title: "OK", style: .default, handler: nil));
-                                            self.present(alert, animated: true, completion: nil);
-                                        }
-                                    }
-                                })
-                            }
-                        });
-                    } else {
-                        PushEventHandler.unregisterDevice(from: pushSettings.jid.bareJid, account: account, deviceId: pushSettings.deviceId, completionHandler: { result in
-                            DispatchQueue.main.async {
-                                switch result {
-                                case .success(_):
-                                    config.pushSettings = nil;
-                                    try? AccountManager.save(account: config);
-                                    removeAccount(account, removeFromServer);
-                                case .failure(_):
-                                    let alert = UIAlertController(title: NSLocalizedString("Account removal", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Push notifications are enabled for %@. They need to be disabled before account can be removed and it is not possible to at this time. Please try again later.", comment: "alert body"), account.stringValue), preferredStyle: .alert);
-                                    alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .default, handler: nil));
-                                    self.present(alert, animated: true, completion: nil);
-                                }
-                            }
-                        })
+            let pushSettings = AccountManager.getAccount(for: account)?.pushSettings
+            let registration = client.moduleOrNil(.inBandRegistration) ?? client.modulesManager.register(InBandRegistrationModule())
+            registration.unregister(completionHander: { result in
+                DispatchQueue.main.async {
+                    switch result {
+                    case .success:
+                        // The server has already deleted the account. Gateway cleanup
+                        // needs no account login and must not repeat server deletion.
+                        if let push = pushSettings {
+                            PushEventHandler.unregisterDevice(from: push.jid.bareJid, account: account, deviceId: push.deviceId, completionHandler: { _ in })
+                        }
+                        completion(.success(()))
+                    case .failure(let error): completion(.failure(error))
                     }
-                } else {
-                    removeAccount(account, removeFromServer);
                 }
-            case .failure(_):
-                break;
+            })
+        }, fromPhone: {
+            try AccountManager.deleteAccount(for: account)
+        }, completion: { [self] result in
+            setRemovalBusy(false)
+            switch result {
+            case .success: navigationController?.popViewController(animated: true)
+            case .failure(.server):
+                showRemovalError(NSLocalizedString("Server deletion could not be confirmed. The account has been kept on this phone. Check the server before trying again.", comment: "account removal failure"))
+            case .failure(.phone):
+                showRemovalError(NSLocalizedString("The server confirmed deletion, but the account could not be removed from this phone. Use Remove account from this phone to finish local removal.", comment: "account removal local failure"))
+            case .failure(.confirmationMismatch):
+                showRemovalError(NSLocalizedString("The JID did not match. No deletion request was sent.", comment: "account removal confirmation failure"))
+            case .failure(.alreadyStarted): break
             }
         })
     }
-        
-    func askAboutAccountRemoval(account: BareJID, atRow indexPath: IndexPath, completionHandler: @escaping (Result<Bool, Error>)->Void) {
-        let client = XmppService.instance.getClient(for: account)
-        let alert = UIAlertController(title: NSLocalizedString("Account removal", comment: "alert title"), message: client != nil ? NSLocalizedString("Should account be removed from server as well?", comment: "alert body") : NSLocalizedString("Remove account from application?", comment: "alert body"), preferredStyle: .actionSheet);
-        if client?.state == .connected() {
-            alert.addAction(UIAlertAction(title: NSLocalizedString("Remove from server", comment: "button label"), style: .destructive, handler: { (action) in
-                completionHandler(.success(true));
-            }));
-        }
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Remove from application", comment: "button label"), style: .default, handler: { (action) in
-            completionHandler(.success(false));
-        }));
-        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .default, handler: nil));
-        alert.popoverPresentationController?.sourceView = self.tableView;
-        alert.popoverPresentationController?.sourceRect = self.tableView.rectForRow(at: indexPath);
 
-        self.present(alert, animated: true, completion: nil);
+    private func removeFromPhone(account: BareJID) {
+        guard !removalInProgress else { return }
+        setRemovalBusy(true)
+        let finish: (Result<Void, Error>) -> Void = { [self] result in
+            DispatchQueue.main.async {
+                do {
+                    try result.get()
+                    self.pushRemovalCompleted = true
+                    try AccountManager.deleteAccount(for: account)
+                    self.setRemovalBusy(false)
+                    self.navigationController?.popViewController(animated: true)
+                } catch {
+                    self.setRemovalBusy(false)
+                    self.showRemovalError(NSLocalizedString("The account could not be removed from this phone. It is still listed on this phone. Please try again later.", comment: "phone removal failure"))
+                }
+            }
+        }
+        if pushRemovalCompleted || serverRemoval.phase == .serverDeleted { finish(.success(())); return }
+        guard let push = AccountManager.getAccount(for: account)?.pushSettings else { finish(.success(())); return }
+        let removeFromGateway = {
+            PushEventHandler.unregisterDevice(from: push.jid.bareJid, account: account, deviceId: push.deviceId) { result in
+                finish(result.mapError { $0 as Error })
+            }
+        }
+        if let client = XmppService.instance.getClient(for: account), client.isConnected,
+           let pushModule = client.moduleOrNil(.push) as? SiskinPushNotificationsModule {
+            pushModule.unregisterDeviceAndDisable { result in
+                switch result {
+                case .success: finish(.success(()))
+                case .failure: removeFromGateway()
+                }
+            }
+        } else { removeFromGateway() }
+    }
+
+    private func setRemovalBusy(_ busy: Bool) {
+        if busy { previousModalLock = navigationController?.isModalInPresentation ?? false }
+        removalInProgress = busy
+        tableView.isUserInteractionEnabled = !busy
+        navigationItem.setHidesBackButton(busy, animated: true)
+        navigationController?.isModalInPresentation = busy || previousModalLock
+        if busy {
+            let activity = UIActivityIndicatorView(style: .medium)
+            activity.startAnimating()
+            navigationItem.rightBarButtonItem = UIBarButtonItem(customView: activity)
+        } else {
+            navigationItem.rightBarButtonItem = nil
+            tableView.reloadData()
+        }
+    }
+
+    private func showRemovalError(_ message: String) {
+        let alert = UIAlertController(title: NSLocalizedString("Account removal", comment: ""), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+        present(alert, animated: true)
     }
 
 }

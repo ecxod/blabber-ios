@@ -1721,3 +1721,21 @@
 "At a glance" = "At a glance";
 "Green means the server advertises the required capability. Red means a requirement is missing; orange means limited support. A question mark means the check is inconclusive. Uploads, calls and notification delivery are not tested here." = "Green means the server advertises the required capability. Red means a requirement is missing; orange means limited support. A question mark means the check is inconclusive. Uploads, calls and notification delivery are not tested here.";
 "Checking server…" = "Checking server…";
+
+/* Account OpenPGP fingerprint and typed server deletion */
+"No active OpenPGP key" = "No active OpenPGP key";
+"Remove account from this phone" = "Remove account from this phone";
+"Delete account from server" = "Delete account from server";
+"Remove account" = "Remove account";
+"Deleting the account from the server affects all devices." = "Deleting the account from the server affects all devices.";
+"The account remains on the server and can still be used on your other devices." = "The account remains on the server and can still be used on your other devices.";
+"Remove from this phone" = "Remove from this phone";
+"Connect this account before deleting it from the server." = "Connect this account before deleting it from the server.";
+"This permanently deletes the account from the server and affects all devices. Stored data will be lost. This cannot be undone.\n\nType the complete account JID to confirm:\n%@" = "This permanently deletes the account from the server and affects all devices. Stored data will be lost. This cannot be undone.\n\nType the complete account JID to confirm:\n%@";
+"Danger zone" = "Danger zone";
+"Type the complete account JID" = "Type the complete account JID";
+"Delete permanently" = "Delete permanently";
+"Server deletion could not be confirmed. The account has been kept on this phone. Check the server before trying again." = "Server deletion could not be confirmed. The account has been kept on this phone. Check the server before trying again.";
+"The server confirmed deletion, but the account could not be removed from this phone. Use Remove account from this phone to finish local removal." = "The server confirmed deletion, but the account could not be removed from this phone. Use Remove account from this phone to finish local removal.";
+"The JID did not match. No deletion request was sent." = "The JID did not match. No deletion request was sent.";
+"The account could not be removed from this phone. It is still listed on this phone. Please try again later." = "The account could not be removed from this phone. It is still listed on this phone. Please try again later.";
