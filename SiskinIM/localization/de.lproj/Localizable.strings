@@ -1815,3 +1815,5 @@
 "OTR rejected unauthenticated plaintext" = "OTR hat nicht authentifizierten Klartext zurückgewiesen.";
 
 "OTR fingerprint" = "OTR-Fingerabdruck";
+
+"Availability, status message and server checks apply only to this account." = "Verfügbarkeit, Statusnachricht und Serverprüfung gelten nur für dieses Konto.";

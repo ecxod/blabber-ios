@@ -1815,3 +1815,5 @@
 "OTR rejected unauthenticated plaintext" = "OTR rejected unauthenticated plaintext";
 
 "OTR fingerprint" = "OTR fingerprint";
+
+"Availability, status message and server checks apply only to this account." = "Availability, status message and server checks apply only to this account.";

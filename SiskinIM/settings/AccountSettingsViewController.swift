@@ -163,6 +163,10 @@ class AccountSettingsViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = super.tableView(tableView, cellForRowAt: indexPath)
+        if indexPath.section == 1 && indexPath.row == 4 {
+            cell.textLabel?.text = NSLocalizedString("Presence", comment: "account status")
+            cell.accessibilityIdentifier = "account-status"
+        }
         if indexPath.section == 4 && indexPath.row == 1 {
             cell.accessibilityIdentifier = "account-openpgp-keys"
         }
@@ -190,6 +194,10 @@ class AccountSettingsViewController: UITableViewController {
     
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: false);
+        if indexPath.section == 1 && indexPath.row == 4 {
+            navigationController?.pushViewController(AccountStatusViewController(account: account), animated: true)
+            return
+        }
         if indexPath.section == 1 && indexPath.row == 3 {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             return
