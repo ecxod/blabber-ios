@@ -385,6 +385,10 @@ final class AccountServerChoiceViewController: UITableViewController {
         title = NSLocalizedString("Choose server", comment: "account onboarding")
         navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
     }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        BlabberHeaderStyle.apply(to: navigationController?.navigationBar)
+    }
     @objc private func cancel() {
         if navigationController?.viewControllers.first === self { dismiss(animated: true) }
         else { navigationController?.popViewController(animated: true) }

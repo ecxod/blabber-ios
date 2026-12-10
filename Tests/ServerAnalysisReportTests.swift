@@ -10,6 +10,7 @@ struct ServerAnalysisReportTests {
         let target = Report.Target(" User@JABBER.DE \n")!
         precondition(target.domain == "jabber.de" && target.account == "User@jabber.de")
         precondition(Report.Target("jabber.de")!.account == nil)
+        precondition(Report.Target("user@localhost")?.domain == "localhost", "Manual internal servers may use a single DNS label")
         func row(_ report: Report, _ id: String) -> Report.Item { report.items.first { $0.id == id }! }
         var report = Report(target: Report.Target("User@xmpp.de")!)
         precondition(row(report, "push").status == .unknown)

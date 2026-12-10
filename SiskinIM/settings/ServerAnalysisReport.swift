@@ -108,7 +108,7 @@ struct ServerAnalysisReport {
             let parts = value.split(separator: "@", omittingEmptySubsequences: false)
             guard parts.count <= 2, parts.allSatisfy({ !$0.isEmpty }),
                   let host = URL(string: "https://" + String(parts.last!))?.host?.lowercased(),
-                  host.count <= 253, host.contains(".") else { return nil }
+                  host.count <= 253 else { return nil }
             let labels = host.split(separator: ".", omittingEmptySubsequences: false)
             guard labels.allSatisfy({ label in
                 !label.isEmpty && label.count <= 63 && label.first != "-" && label.last != "-"

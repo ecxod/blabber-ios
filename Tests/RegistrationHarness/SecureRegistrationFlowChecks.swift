@@ -88,7 +88,7 @@ private final class RegistrationFixtureConnector: ConnectorBase, Connector {
             let features = Element(name: "features", xmlns: "http://etherx.jabber.org/streams")
             if !activeFeatures.contains(.TLS) && mode != "noTLS" { features.addChild(Element(name: "starttls", xmlns: "urn:ietf:params:xml:ns:xmpp-tls")) }
             features.addChild(Element(name: "register", xmlns: "http://jabber.org/features/iq-register"))
-            streamEvents.send(.stanza(Stanza(elem: features)))
+            streamEvents.send(.stanza(Stanza.from(element: features)))
         case .stanza(let stanza):
             guard let iq = stanza as? Iq else { fatalError("Unexpected registration traffic") }
             if !activeFeatures.contains(.TLS) { insecureRequests += 1 }

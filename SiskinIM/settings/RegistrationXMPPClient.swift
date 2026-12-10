@@ -28,10 +28,11 @@ class RegistrationXMPPClient: XMPPClient {
         // Preserve the task's explicit validator or an explicitly accepted pin.
         let legacyValidation = (connectionConfiguration.connectorOptions as? SocketConnector.Options)?.sslCertificateValidation;
         connectionConfiguration.useSeeOtherHost = false;
+        let certificateDomain = registrationDomain
         connectionConfiguration.modifyConnectorOptions(type: SocketConnectorNetwork.Options.self) { options in
             options.connectionDetails = endpoint ?? (registrationDomain.lowercased() == DeploymentPolicy.accountDomain ? .init(proto: .XMPPS, host: DeploymentPolicy.xmppHost, port: DeploymentPolicy.xmppPort) : nil)
             options.dnsResolver = XMPPDNSSrvResolver(directTlsEnabled: true)
-            options.sslCertificateValidation = legacyValidation ?? .customValidator { trust in TLSServerTrust.evaluate(trust, hostname: self.registrationDomain) }
+            options.sslCertificateValidation = legacyValidation ?? .customValidator { trust in TLSServerTrust.evaluate(trust, hostname: certificateDomain) }
             options.networkProcessorProviders.removeAll { $0.providedFeatures.contains(.TLS) };
             options.networkProcessorProviders.append(tlsProvider);
         };
