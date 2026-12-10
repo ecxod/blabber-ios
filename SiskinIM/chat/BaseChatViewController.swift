@@ -81,7 +81,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         return .none;
     }
     private var availableEncryptions: [ChatEncryption] {
-        if conversation is Chat { return [.openpgp, .openpgpLegacy, .omemo, .none] };
+        if let chat = conversation as? Chat { return chat.isSelfChat ? [.openpgp, .openpgpLegacy, .omemo, .none] : [.openpgp, .openpgpLegacy, .omemo, .otr, .none] };
         if let room = conversation as? Room {
             var choices: [ChatEncryption] = [];
             if room.features.contains(.openpgp) { choices += [.openpgp, .openpgpLegacy] };
@@ -161,10 +161,16 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     func refreshEncryptionControl() {
         let button = chatViewInputBar.encryptionButton;
         let mode = selectedEncryption;
-        let title: String = mode == .openpgpLegacy ? "PGP" : (mode == .openpgp ? "OpenPGP" : (mode == .omemo ? "OMEMO" : NSLocalizedString("Off", comment: "encryption disabled")));
+        let title: String = mode == .otr ? "OTR" : mode == .openpgpLegacy ? "PGP" : (mode == .openpgp ? "OpenPGP" : (mode == .omemo ? "OMEMO" : NSLocalizedString("Off", comment: "encryption disabled")));
         button.setTitle(title, for: .normal);
         button.setImage(BlabberIconStyle.image(systemName: mode == .none ? "lock.open.fill" : "lock.fill"), for: .normal);
         button.accessibilityValue = mode == .none ? NSLocalizedString("Without encryption", comment: "") : mode.description;
+        if mode == .otr, let chat = conversation as? Chat {
+            let state = OTRService.shared.snapshot(account: chat.account, peer: chat.jid)
+            button.accessibilityValue = state.title
+            button.setImage(BlabberIconStyle.image(systemName: state.secure && state.verified ? "lock.fill" : "lock.open.fill"), for: .normal)
+            button.tintColor = state.secure && state.verified ? UIColor(named: "tintColor") : .systemOrange
+        } else { button.tintColor = UIColor(named: "tintColor") }
         button.isEnabled = conversation is Chat || conversation is Room;
         if #available(iOS 14.0, *) {
             var actions: [UIMenuElement] = availableEncryptions.map { choice in
@@ -175,6 +181,9 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
             if conversation is Chat {
                 actions.append(UIAction(title: NSLocalizedString("Import public key", comment: ""), image: BlabberIconStyle.image(systemName: "key.fill")) { [weak self] _ in self?.importChatPublicKey() });
             };
+            if mode == .otr {
+                actions.append(UIAction(title: NSLocalizedString("OTR session and fingerprints", comment: "OTR menu"), image: BlabberIconStyle.image(systemName: "person.badge.key.fill")) { [weak self] _ in self?.showOTRSession() })
+            }
             button.menu = UIMenu(title: NSLocalizedString("Message encryption", comment: ""), children: actions);
             button.showsMenuAsPrimaryAction = true;
         };
@@ -185,6 +194,10 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
         else if let room = conversation as? Room { room.updateOptions({ $0.encryption = mode }, completionHandler: completion) };
     }
     func encryptionSelectionChanged() { }
+    func showOTRSession() {
+        guard let chat = conversation as? Chat, !chat.isSelfChat else { return }
+        navigationController?.pushViewController(OTRSessionViewController(account: chat.account, peer: chat.jid), animated: true)
+    }
     private func importChatPublicKey() {
         guard let chat = conversation as? Chat else { return };
         let controller = OpenPGPKeysViewController(account: chat.account, contact: chat.jid, beginPublicImport: true, onPublicImport: { [weak self] in
@@ -200,6 +213,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
             alert.addAction(UIAlertAction(title: mode == .none ? NSLocalizedString("Without encryption", comment: "") : mode.description, style: .default) { [weak self] _ in self?.selectEncryption(mode) });
         };
         if conversation is Chat { alert.addAction(UIAlertAction(title: NSLocalizedString("Import public key", comment: ""), style: .default) { [weak self] _ in self?.importChatPublicKey() }) };
+        if selectedEncryption == .otr { alert.addAction(UIAlertAction(title: NSLocalizedString("OTR session and fingerprints", comment: "OTR menu"), style: .default) { [weak self] _ in self?.showOTRSession() }) }
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel));
         alert.popoverPresentationController?.sourceView = sender;
         alert.popoverPresentationController?.sourceRect = sender.bounds;

@@ -40,6 +40,7 @@ class MessageEventHandler: XmppServiceExtension {
     }
     
     static func prepareBody(message: Message, forAccount account: BareJID, serverMsgId: String?, timestamp: Date = Date()) -> (String?, ConversationEntryEncryption) {
+        if let otr = OTRService.shared.takeDecoded(message) { return otr }
         var encryption: ConversationEntryEncryption = .none;
 
         if message.findChild(name: "x", xmlns: OpenPGPLegacyService.namespace) != nil {
@@ -134,6 +135,7 @@ class MessageEventHandler: XmppServiceExtension {
     
     func register(for client: XMPPClient, cancellables: inout Set<AnyCancellable>) {
         let account = client.userBareJid;
+        OTRService.shared.register(for: client, subscriptions: &cancellables)
         client.$state.sink(receiveValue: { [weak client] state in
             guard case .connected(let resumed) = state, !resumed, let client = client else {
                 return;
@@ -158,6 +160,10 @@ class MessageEventHandler: XmppServiceExtension {
                             }
                         }
                         if let dbChat = chat as? Chat {
+                            if message.encryption == .otr {
+                                DBChatHistoryStore.instance.markOutgoingAsError(for: dbChat, stanzaId: message.correctionStanzaId ?? message.stanzaId, errorCondition: .unexpected_request, errorMessage: NSLocalizedString("The OTR session ended. Start and verify a new session before resending.", comment: "OTR reconnect"))
+                                continue
+                            }
                             dbChat.resendMessage(content: message.data, isAttachment: message.type == .attachment, encryption: message.encryption == .openpgpLegacy ? .openpgpLegacy : (message.encryption == .openpgp ? .openpgp : (message.encryption != .none ? .omemo : .none)), stanzaId: message.correctionStanzaId ?? message.stanzaId, correctedMessageOriginId: message.correctionStanzaId == nil ? nil : message.stanzaId);
                         }
 

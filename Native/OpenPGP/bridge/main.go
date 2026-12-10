@@ -8,6 +8,7 @@ import "C"
 import (
 	"unsafe"
 	"xmpp.de/blabber/openpgp/internal/engine"
+	otrengine "xmpp.de/blabber/openpgp/internal/otr"
 )
 
 //export BlabberPGPExecute
@@ -18,6 +19,18 @@ func BlabberPGPExecute(input *C.char, length C.int) *C.char {
 	request := C.GoBytes(unsafe.Pointer(input), length)
 	defer clear(request)
 	return C.CString(string(engine.Execute(request)))
+}
+
+//export BlabberOTRExecute
+func BlabberOTRExecute(input *C.char, length C.int) *C.char {
+	if input == nil || length < 0 || length > otrengine.MaxRequest {
+		return C.CString(`{"error":"Invalid OTR input"}`)
+	}
+	request := C.GoBytes(unsafe.Pointer(input), length)
+	defer clear(request)
+	response := otrengine.Execute(request)
+	defer clear(response)
+	return C.CString(string(response))
 }
 
 //export BlabberPGPFree

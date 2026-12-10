@@ -190,6 +190,24 @@ class DBChatHistoryStore {
     private var enqueuedItems = 0;
     
     open func append(for conversation: ConversationKey, message: Message, source: MessageSource) {
+        if !OTRService.shared.isDecoded(message) && (OTRWirePolicy.isProtocol(message.body) || message.findChild(name: "encryption", xmlns: "urn:xmpp:eme:0")?.getAttribute("namespace") == OTRWirePolicy.namespace) {
+            // Archived and carbon-copied handshakes must never establish sessions.
+            guard case .stream = source, conversation is Chat, message.type != .groupchat, message.type != .error,
+                  let client = XmppService.instance.getClient(for: conversation.account),
+                  OTRWirePolicy.canProcess(live: client.isConnected, archived: false, carbon: false, group: false,
+                                           from: message.from?.stringValue ?? "", account: conversation.account.stringValue) else { return }
+            OTRService.shared.receive(message, account: conversation.account) { clean in
+                self.append(for: conversation, message: clean, source: .stream)
+            }
+            return
+        }
+        if let body = message.body, let withoutTag = OTRWirePolicy.advertisedBody(body) {
+            if case .stream = source, conversation is Chat, let from = message.from {
+                OTRService.shared.offered(account: conversation.account, from: from)
+            }
+            message.body = withoutTag
+        }
+
         if conversation is Room {
             MucPrivateMessageRouting.normalizeMarker(message, room: conversation.jid, account: conversation.account)
         }
@@ -343,7 +361,7 @@ class DBChatHistoryStore {
         
         let options = ConversationEntry.Options(recipient: recipient, encryption: encryption, isMarkable: message.isMarkable)
 
-        self.appendItemSync(for: conversation, state: state, sender: sender, type: itemType, timestamp: timestamp, stanzaId: stanzaId, serverMsgId: serverMsgId, remoteMsgId: remoteMsgId, data: body, chatState: message.chatState, appendix: appendix, options: options, linkPreviewAction: .auto, masterId: nil, completionHandler: nil);
+        self.appendItemSync(for: conversation, state: state, sender: sender, type: itemType, timestamp: timestamp, stanzaId: stanzaId, serverMsgId: serverMsgId, remoteMsgId: remoteMsgId, data: body, chatState: message.chatState, appendix: appendix, options: options, linkPreviewAction: encryption.value == .otr ? .none : .auto, masterId: nil, completionHandler: nil);
 
         if state.direction == .outgoing {
             self.markAsRead(for: conversation.account, with: conversation.jid, before: timestamp, sendMarkers: false);
@@ -1079,7 +1097,7 @@ class DBChatHistoryStore {
             return .decryptionFailed(errorCode: code);
         case .notForThisDevice:
             return .notForThisDevice;
-        case .decrypted, .openpgp, .openpgpLegacy:
+        case .decrypted, .openpgp, .openpgpLegacy, .otr:
             return .decrypted(fingerprint: cursor[fingerprintKey]);
         }
     }

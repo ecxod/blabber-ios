@@ -41,6 +41,7 @@ class AccountSettingsViewController: UITableViewController {
     
     @IBOutlet var omemoFingerprint: UILabel!;
     @IBOutlet private var pgpFingerprint: UILabel!
+    @IBOutlet private var otrFingerprint: UILabel!
     private let serverRemoval = AccountServerRemoval()
     private var removalInProgress = false
     private var pushRemovalCompleted = false
@@ -54,6 +55,8 @@ class AccountSettingsViewController: UITableViewController {
         OMEMOIdentityTableViewCell.styleFingerprint(omemoFingerprint);
         OMEMOIdentityTableViewCell.styleFingerprint(pgpFingerprint)
         pgpFingerprint.accessibilityIdentifier = "account-openpgp-fingerprint"
+        OMEMOIdentityTableViewCell.styleFingerprint(otrFingerprint)
+        otrFingerprint.accessibilityIdentifier = "account-otr-fingerprint"
         tableView.contentInset = UIEdgeInsets(top: -1, left: 0, bottom: 0, right: 0);
     }
     
@@ -82,6 +85,8 @@ class AccountSettingsViewController: UITableViewController {
 
         updateView();
         updatePGPFingerprint()
+        updateOTRFingerprint()
+        NotificationCenter.default.publisher(for: OTRService.changed).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateOTRFingerprint() }.store(in: &cancellables)
         NotificationCenter.default.publisher(for: OpenPGPKeyStore.changed).receive(on: DispatchQueue.main).sink { [weak self] _ in
             self?.updatePGPFingerprint()
         }.store(in: &cancellables)
@@ -133,6 +138,11 @@ class AccountSettingsViewController: UITableViewController {
     }
 
     
+    private func updateOTRFingerprint() {
+        guard let account = account else { return }
+        otrFingerprint.text = OTRKeyStore.shared.fingerprint(account: account.stringValue).map(OTRWirePolicy.formattedFingerprint) ?? NSLocalizedString("No OTR identity yet. Tap to create one.", comment: "OTR identity")
+    }
+
     private func updatePGPFingerprint() {
         guard let account = account else { return }
         if let fingerprint = OpenPGPKeyStore.shared.active(account: account.stringValue) {
@@ -207,6 +217,9 @@ class AccountSettingsViewController: UITableViewController {
         }
         if indexPath.section == 4 && indexPath.row == 1 {
             navigationController?.pushViewController(OpenPGPKeysViewController(account: account), animated: true)
+        }
+        if indexPath.section == 4 && indexPath.row == 2 {
+            navigationController?.pushViewController(OTRSessionViewController(account: account), animated: true)
         }
     }
     

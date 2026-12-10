@@ -125,6 +125,7 @@ typealias ConversationEncryption = ChatEncryption
 public enum ChatEncryption: String, Codable, CustomStringConvertible {
     case none = "none";
     case omemo = "omemo";
+    case otr = "otr";
     case openpgp = "openpgp";
     case openpgpLegacy = "openpgp-legacy";
     
@@ -136,6 +137,7 @@ public enum ChatEncryption: String, Codable, CustomStringConvertible {
             return "OpenPGP (OX)";
         case .openpgpLegacy:
             return NSLocalizedString("OpenPGP (classic)", comment: "encryption format");
+        case .otr: return "OTR"
         case .omemo:
             return NSLocalizedString("OMEMO", comment: "encryption option");
         }

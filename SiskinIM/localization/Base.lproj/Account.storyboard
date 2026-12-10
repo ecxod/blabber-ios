@@ -941,6 +941,46 @@
                                             </constraints>
                                         </tableViewCellContentView>
                                     </tableViewCell>
+                                    <tableViewCell clipsSubviews="YES" contentMode="scaleToFill" selectionStyle="default" accessoryType="disclosureIndicator" indentationWidth="10" id="Otr-Ac-000">
+                                        <rect key="frame" x="0.0" y="585.5" width="414" height="68.5"/>
+                                        <autoresizingMask key="autoresizingMask"/>
+                                        <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" tableViewCell="Otr-Ac-000" id="Otr-Ac-001">
+                                            <rect key="frame" x="0.0" y="0.0" width="385.5" height="68.5"/>
+                                            <autoresizingMask key="autoresizingMask"/>
+                                            <subviews>
+                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="OTR fingerprint" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Otr-Ac-002">
+                                                    <rect key="frame" x="20" y="6" width="136" height="18.5"/>
+                                                    <fontDescription key="fontDescription" type="system" weight="medium" pointSize="15"/>
+                                                    <nil key="textColor"/>
+                                                    <nil key="highlightedColor"/>
+                                                </label>
+                                                <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="No OTR identity yet" lineBreakMode="tailTruncation" numberOfLines="2" baselineAdjustment="alignBaselines" minimumScaleFactor="0.5" adjustsLetterSpacingToFitWidth="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Otr-Ac-003" userLabel="OTR fingerprint">
+                                                    <rect key="frame" x="20" y="28.5" width="357.5" height="34"/>
+                                                    <accessibility key="accessibilityConfiguration">
+                                                        <accessibilityTraits key="traits" staticText="YES" summaryElement="YES"/>
+                                                    </accessibility>
+                                                    <constraints>
+                                                        <constraint firstAttribute="height" constant="34" id="Otr-Ac-004"/>
+                                                    </constraints>
+                                                    <fontDescription key="fontDescription" name="CourierNewPS-BoldMT" family="Courier New" pointSize="15"/>
+                                                    <color key="textColor" systemColor="secondaryLabelColor"/>
+                                                    <nil key="highlightedColor"/>
+                                                    <attributedString key="userComments">
+                                                        <fragment content="#bc-ignore!"/>
+                                                    </attributedString>
+                                                </label>
+                                            </subviews>
+                                            <constraints>
+                                                <constraint firstAttribute="leadingMargin" secondItem="Otr-Ac-002" secondAttribute="leading" id="Otr-Ac-005"/>
+                                                <constraint firstItem="Otr-Ac-003" firstAttribute="leading" secondItem="Otr-Ac-002" secondAttribute="leading" id="Otr-Ac-006"/>
+                                                <constraint firstAttribute="trailing" relation="greaterThanOrEqual" secondItem="Otr-Ac-002" secondAttribute="trailing" constant="20" id="Otr-Ac-007"/>
+                                                <constraint firstAttribute="trailingMargin" secondItem="Otr-Ac-003" secondAttribute="trailing" id="Otr-Ac-008"/>
+                                                <constraint firstAttribute="bottom" secondItem="Otr-Ac-003" secondAttribute="bottom" constant="6" id="Otr-Ac-009"/>
+                                                <constraint firstItem="Otr-Ac-003" firstAttribute="top" secondItem="Otr-Ac-002" secondAttribute="bottom" constant="4" id="Otr-Ac-010"/>
+                                                <constraint firstItem="Otr-Ac-002" firstAttribute="top" secondItem="Otr-Ac-001" secondAttribute="top" constant="6" id="Otr-Ac-011"/>
+                                            </constraints>
+                                        </tableViewCellContentView>
+                                    </tableViewCell>
                                 </cells>
                             </tableViewSection>
                             <tableViewSection id="gLQ-zI-ugx">
@@ -1004,6 +1044,7 @@
                         <outlet property="fullNameTextView" destination="bDD-UG-Fxr" id="p8h-Gy-5oj"/>
                         <outlet property="nicknameLabel" destination="JkB-3h-A61" id="LTW-2n-tC2"/>
                         <outlet property="pgpFingerprint" destination="Pgp-Ac-003" id="Pgp-Ou-000"/>
+                        <outlet property="otrFingerprint" destination="Otr-Ac-003" id="Otr-Ou-000"/>
                         <outlet property="omemoFingerprint" destination="BE2-bI-S0Z" id="HXB-VX-Pvv"/>
                         <outlet property="pushNotificationsForAwaySwitch" destination="cdb-o8-Y70" id="GgR-H7-wXn"/>
                         <outlet property="languageCell" destination="Lng-Ac-000" id="Lng-Ac-900"/>

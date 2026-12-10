@@ -70,8 +70,9 @@ public class NotificationsManagerHelper {
         let timestamp = Date();
         content.sound = .default;        
         content.categoryIdentifier = NotificationCategory.MESSAGE.rawValue;
-        if let sender = jid, let body = msg {
-            let uid = generateMessageUID(account: account, sender: sender, body: body)!;
+        if let sender = jid, let rawBody = msg {
+            let uid = generateMessageUID(account: account, sender: sender, body: rawBody)!;
+            let body = rawBody.hasPrefix("?OTR") ? NSLocalizedString("Encrypted OTR message. Open Blabber to view the live session.", comment: "OTR notification without session keys") : rawBody
             content.threadIdentifier = "account=\(account.stringValue)|sender=\(sender.stringValue)";
             provider.conversationNotificationDetails(for: account, with: sender, completionHandler: { details in
                 os_log("%{public}@", log: OSLog(subsystem: Bundle.main.bundleIdentifier!, category: "SiskinPush"), "Found: name: \(details.name), type: \(String(describing: details.type.rawValue))");

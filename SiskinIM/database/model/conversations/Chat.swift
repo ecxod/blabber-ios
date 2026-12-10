@@ -134,6 +134,7 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     }
     
     public func sendChatMarker(_ marker: Message.ChatMarkers, andDeliveryReceipt receipt: Bool) {
+        guard (options.encryption ?? Settings.messageEncryption) != .otr else { return }
         guard !isSelfChat, Settings.confirmMessages && options.confirmMessages else {
             return;
         }
@@ -154,6 +155,8 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
         }
         let encryption = self.options.encryption ?? Settings.messageEncryption;
         switch encryption {
+        case .otr:
+            completionHandler(.failure(.unknownError)); return
         case .none:
             completionHandler(.success((originalURL, false, nil)));
         case .omemo, .openpgp, .openpgpLegacy:
@@ -187,11 +190,13 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     public func sendMessage(text: String, correctedMessageOriginId: String?) {
         let stanzaId = UUID().uuidString;
         let encryption = self.options.encryption ?? Settings.messageEncryption;
+        if encryption == .otr && (isSelfChat || correctedMessageOriginId != nil) { return }
         
         if let correctedMessageId = correctedMessageOriginId {
             guard let id = DBChatHistoryStore.instance.findItemId(for: self, originId: correctedMessageId, sender: .none) else { return };
             let marker: ConversationEntryEncryption;
             switch encryption {
+            case .otr: return
             case .none: marker = .none;
             case .openpgpLegacy: marker = .decrypted(fingerprint: "pgp27:" + (OpenPGPKeyStore.shared.active(account: account.stringValue) ?? "pending"));
             case .openpgp: marker = .decrypted(fingerprint: "ox:" + (OpenPGPKeyStore.shared.active(account: account.stringValue) ?? "pending"));
@@ -210,6 +215,9 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
         } else {
             var messageEncryption: ConversationEntryEncryption = .none;
             switch encryption {
+            case .otr:
+                let peer = OTRService.shared.snapshot(account: account, peer: jid).peerFingerprint ?? "pending"
+                messageEncryption = .decrypted(fingerprint: "otr:" + peer)
             case .omemo:
                 messageEncryption = .decrypted(fingerprint: DBOMEMOStore.instance.identityFingerprint(forAccount: self.account, andAddress: SignalAddress(name: self.account.stringValue, deviceId: Int32(bitPattern: DBOMEMOStore.instance.localRegistrationId(forAccount: self.account)!))));
             case .openpgpLegacy:
@@ -230,9 +238,11 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     public func sendAttachment(url: String, appendix: ChatAttachmentAppendix, originalUrl: URL?, completionHandler: (()->Void)?) {
         let stanzaId = UUID().uuidString;
         let encryption = appendix.preparedEncryption ?? self.options.encryption ?? Settings.messageEncryption;
+        guard encryption != .otr else { completionHandler?(); return }
 
         var messageEncryption: ConversationEntryEncryption = .none;
         switch encryption {
+        case .otr: return
         case .omemo:
             messageEncryption = .decrypted(fingerprint: DBOMEMOStore.instance.identityFingerprint(forAccount: self.account, andAddress: SignalAddress(name: self.account.stringValue, deviceId: Int32(bitPattern: DBOMEMOStore.instance.localRegistrationId(forAccount: self.account)!))));
         case .openpgpLegacy:
@@ -296,6 +306,8 @@ public class Chat: ConversationBaseWithOptions<ChatOptions>, ChatProtocol, Conve
     private func send(message: Message, encryption: ChatEncryption, completionHandler: @escaping (Result<Void,XMPPError>)->Void) {
         XmppService.instance.tasksQueue.schedule(for: jid, task: { callback in
             switch encryption {
+            case .otr:
+                OTRService.shared.send(message, account: self.account, peer: self.jid) { result in completionHandler(result); callback() }
             case .openpgpLegacy:
                 guard let client = self.context as? XMPPClient, client.isConnected else { completionHandler(.failure(.gone(nil))); callback(); return }
                 OpenPGPLegacyService.shared.encrypt(message: message, client: client, recipients: [self.jid]) { result in

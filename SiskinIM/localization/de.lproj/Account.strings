@@ -153,3 +153,6 @@
 
 /* Account OpenPGP fingerprint */
 "Pgp-Ac-002.text" = "PGP-Fingerabdruck";
+
+/* OTR account identity */
+"Otr-Ac-002.text" = "OTR-Fingerabdruck";

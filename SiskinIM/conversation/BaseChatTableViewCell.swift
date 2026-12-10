@@ -343,6 +343,8 @@ class BaseChatTableViewCell: UITableViewCell, UIDocumentInteractionControllerDel
         switch item.options.encryption.value {
         case .decrypted:
             timestampPrefix = "OMEMO \u{1F512}";
+        case .otr:
+            timestampPrefix = (item.options.encryption.fingerprint?.hasPrefix("otr:unverified:") == true ? NSLocalizedString("OTR · unverified", comment: "OTR message identity") : "OTR") + " \u{1F512}"
         case .openpgp:
             timestampPrefix = "OpenPGP \u{1F512}";
         case .openpgpLegacy:

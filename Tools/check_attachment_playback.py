@@ -49,6 +49,9 @@ composer_fixture.write_text(composer_source.split('\nimport AVFoundation\n', 1)[
 sources = [
     'Tests/AttachmentPlaybackSmoke/main.swift',
     'Tests/AttachmentPlaybackSmoke/OpenPGPChecks.swift',
+    'Tests/AttachmentPlaybackSmoke/OTRKeychainChecks.swift',
+    'SiskinIM/otr/OTRCrypto.swift',
+    'SiskinIM/otr/OTRKeyStore.swift',
     'Tests/AttachmentPlaybackSmoke/MessageSearchChecks.swift',
     'Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift',
     'Tests/AttachmentPlaybackSmoke/ICEPeerConnectionChecks.swift',
