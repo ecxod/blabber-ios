@@ -216,6 +216,8 @@ jobs:
       - name: Unpack verified SDKs prepared on Linux
         run: |
           tar -xzf "$RUNNER_TEMP/prepared-sdks/apple-sdks.tgz" -C Frameworks
+      - name: Test server discovery and borrowed account lifecycle without a network connection
+        run: bash Tools/check_registration.sh --offline
       - name: Build app and extensions for iOS Simulator
         run: |
           set -o pipefail

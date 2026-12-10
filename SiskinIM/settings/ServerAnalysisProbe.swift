@@ -7,11 +7,12 @@ import Shared
 #endif
 
 /// No presence, messages, roster changes, uploads, push registration or PEP writes.
-/// A separate short-lived client is used; nothing is added to AccountManager.
+/// Uses a separate short-lived client, or borrows the selected account for read-only discovery.
 final class ServerAnalysisProbe {
     @Published private(set) var report: ServerAnalysisReport?
     @Published private(set) var isRunning = false
     private var client: XMPPClient?
+    private var ownsClient = false
     private var subscriptions = Set<AnyCancellable>()
     private var stopSubscription: AnyCancellable?
     private var deadline: DispatchWorkItem?
@@ -73,8 +74,10 @@ final class ServerAnalysisProbe {
             }
         }
         client = connection
+        ownsClient = true
         connection.module(.streamFeatures).$streamFeatures.receive(on: DispatchQueue.main).sink { [weak self] features in
             guard let self = self, self.accepts(run), let element = features.element else { return }
+            self.report?.streamFeaturesKnown = true
             if element.findChild(name: "sm", xmlns: "urn:xmpp:sm:3") != nil {
                 self.report?.streamFeatures.insert("urn:xmpp:sm:3")
             }
@@ -119,6 +122,54 @@ final class ServerAnalysisProbe {
         connection.login()
     }
 
+    /// Never logs in, changes credentials or disconnects the account's live connection.
+    func start(account: BareJID, client connection: XMPPClient?) {
+        precondition(Thread.isMainThread)
+        reset()
+        guard let target = ServerAnalysisReport.Target(account.stringValue) else { return }
+        report = ServerAnalysisReport(target: target)
+        report?.appAllowsAccount = DeploymentPolicy.allowsAccount(localPart: account.localPart, domain: account.domain)
+        guard let connection = connection, connection.userBareJid == account, connection.isConnected else {
+            report?.authenticationProblem = NSLocalizedString("Connect this account and check again. Its server features have not been queried yet.", comment: "server check offline")
+            report?.completed = true
+            return
+        }
+        let run = UUID()
+        generation = run
+        pending = 0
+        client = connection
+        ownsClient = false
+        isRunning = true
+        report?.authenticated = true
+        report?.authenticationProblem = NSLocalizedString("The selected account is signed in. This check uses its existing connection.", comment: "server check account")
+        if connection.connector?.activeFeatures.contains(.TLS) == true {
+            report?.secureConnection = true
+            report?.connectionProblem = NSLocalizedString("The check uses the account's existing TLS connection. Its certificate is not checked again here.", comment: "server check account")
+        }
+        if let element = connection.module(.streamFeatures).streamFeatures.element {
+            report?.streamFeaturesKnown = true
+            if element.findChild(name: "sm", xmlns: "urn:xmpp:sm:3") != nil {
+                report?.streamFeatures.insert("urn:xmpp:sm:3")
+            }
+        }
+        connection.$state.receive(on: DispatchQueue.main).sink { [weak self] state in
+            guard let self = self, self.accepts(run) else { return }
+            if case .disconnected = state {
+                self.report?.cancelled = true
+                self.report?.connectionProblem = NSLocalizedString("The connection ended before all checks completed. Unanswered checks remain unverified.", comment: "server check transport")
+                self.finish()
+            }
+        }.store(in: &subscriptions)
+        let timeout = DispatchWorkItem { [weak self] in
+            guard let self = self, self.accepts(run) else { return }
+            self.report?.timedOut = true
+            self.finish()
+        }
+        deadline = timeout
+        DispatchQueue.main.asyncAfter(deadline: .now() + 55, execute: timeout)
+        discover(run: run)
+    }
+
     func cancel() {
         if isRunning && report?.completed != true { report?.cancelled = true }
         generation = UUID()
@@ -126,11 +177,12 @@ final class ServerAnalysisProbe {
         deadline = nil
         isRunning = false
         subscriptions.removeAll()
-        if let connection = client {
+        if ownsClient, let connection = client {
             connection.connectionConfiguration.credentials = .none
             stopSubscription = connection.disconnect(true).sink(receiveCompletion: { _ in }, receiveValue: { _ in })
         }
         client = nil
+        ownsClient = false
     }
 
     func reset() {

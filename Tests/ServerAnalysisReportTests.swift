@@ -45,6 +45,33 @@ struct ServerAnalysisReportTests {
         report.secureConnection = true
         report.authenticated = true
         precondition(row(report, "connection").status == .verified && row(report, "login").status == .verified)
+        precondition(row(report, "stream").status == .unknown, "A missing stream snapshot must not mark resumption unsupported")
+        report.streamFeaturesKnown = true
+        precondition(row(report, "stream").status == .unavailable)
+        report.streamFeatures.insert("urn:xmpp:sm:3")
+        precondition(row(report, "stream").status == .advertised)
+
+        let groups = report.featureGroups
+        precondition(groups.first?.group == .attention, "Show missing requirements before successful checks")
+        precondition(groups.last?.group == .supported)
+        let grouped = groups.flatMap { $0.items }
+        precondition(Set(grouped.map { $0.id }).count == report.items.count, "Every feature appears exactly once")
+        precondition(grouped.count == report.items.count)
+        for group in groups {
+            precondition(!group.items.isEmpty)
+            precondition(group.items.allSatisfy { group.group.contains($0.status) })
+        }
+        precondition(report.summary.contains("Photos, videos and files"), "Summary names the feature that will not work")
+        precondition(!report.summary.contains("XEP-"), "The summary must be readable without protocol knowledge")
+        precondition(row(report, "uploads").explanation.contains("cannot send"))
+        precondition(row(report, "archive").explanation.contains("Retrieves"))
+        let incomplete = Report(target: target)
+        precondition(incomplete.featureGroups.contains { $0.group == .unknown })
+        precondition(incomplete.summary.contains("unverified"), "An incomplete check must not imply full compatibility")
+        var offline = incomplete
+        offline.authenticationProblem = "Connect this account and check again."
+        precondition(offline.summary.contains(offline.authenticationProblem!), "Offline accounts need a visible retry instruction")
+        precondition(report.text.contains(report.summary))
         report.timedOut = true
         report.cancelled = true
         precondition(!report.text.contains("User@"), "Share only the server domain, not the account identifier")

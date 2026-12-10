@@ -74,7 +74,7 @@ final class AccountProfileViewController: UITableViewController {
     override func numberOfSections(in tableView: UITableView) -> Int { account == nil ? 1 : 3 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         guard account != nil else { return 1 }
-        return section == 0 ? 2 : (section == 1 ? 3 : 2)
+        return section == 0 ? 2 : 3
     }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         section == 0 ? NSLocalizedString("Account", comment: "") : NSLocalizedString(section == 1 ? "Profile" : "Presence", comment: "account profile section")
@@ -94,6 +94,11 @@ final class AccountProfileViewController: UITableViewController {
         switch (path.section, path.row) {
         case (0, 0): cell.textLabel?.text = NSLocalizedString("Select account", comment: "account profile"); cell.detailTextLabel?.text = account.stringValue; cell.accessibilityIdentifier = "profile-account-selector"
         case (0, 1): cell.textLabel?.text = NSLocalizedString("Account settings", comment: ""); cell.imageView?.image = BlabberIconStyle.image(systemName: "gearshape.fill")
+        case (2, 2):
+            cell.textLabel?.text = NSLocalizedString("Server features", comment: "profile server capabilities")
+            cell.detailTextLabel?.text = NSLocalizedString("Check which Blabber features your server supports", comment: "profile server capabilities")
+            cell.imageView?.image = BlabberIconStyle.image(systemName: "checkmark.shield")
+            cell.accessibilityIdentifier = "profile-server-features"
         case (1, 0): cell.textLabel?.text = NSLocalizedString("Change profile picture", comment: "account profile")
         case (1, 1): cell.textLabel?.text = NSLocalizedString("Name, email and other profile details", comment: "account profile"); cell.detailTextLabel?.text = ([vcard?.fn] + (vcard?.emails.map { $0.address } ?? [])).compactMap { $0 }.joined(separator: " · ")
         case (1, 2): cell.textLabel?.text = NSLocalizedString("Display name (PEP)", comment: "account profile"); cell.detailTextLabel?.text = config?.nickname
@@ -117,6 +122,8 @@ final class AccountProfileViewController: UITableViewController {
         case (0, 1):
             let settings = UIStoryboard(name: "Account", bundle: nil).instantiateViewController(withIdentifier: "AccountSettingsViewController") as! AccountSettingsViewController
             settings.account = account; navigationController?.pushViewController(settings, animated: true)
+        case (2, 2):
+            navigationController?.pushViewController(ServerAnalysisViewController(account: account), animated: true)
         case (1, 0): changeAvatar()
         case (1, 1):
             guard let client = connectedClient() else { return }

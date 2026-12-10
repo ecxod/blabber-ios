@@ -34,4 +34,8 @@ cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationC
   SiskinIM/settings/ServerAnalysisProbe.swift \
   Shared/DeploymentPolicy.swift Shared/util/crypto/TLSServerTrust.swift \
   SiskinIM/settings/RegistrationXMPPClient.swift "$harness_dir/Sources/RegistrationRegression/"
-swift run --package-path "$harness_dir" RegistrationRegression --live
+if [[ "${1:-}" == "--offline" ]]; then
+    swift run --package-path "$harness_dir" RegistrationRegression
+else
+    swift run --package-path "$harness_dir" RegistrationRegression --live
+fi

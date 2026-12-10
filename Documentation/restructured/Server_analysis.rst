@@ -1,8 +1,9 @@
 Serveranalyse und geplantes Onboarding
 =====================================
 
-Stand: 7. Dezember 2026. Vorbereiteter Code für einen späteren Sammelbuild;
-kein neuer iOS-Build und kein TestFlight-Upload für diese Änderung gestartet.
+Stand: 10. Dezember 2026. Die neue Übersicht wird mit den GitHub-Prüfungen
+und dem iOS-Simulator-Build validiert. Ein TestFlight-Upload gehört nicht zu
+dieser Änderung.
 
 Festgelegte Richtung für das Onboarding
 --------------------------------------
@@ -30,8 +31,27 @@ Nachweise für Push-Zustellung, Medienübertragung und Anrufe.
 Vorbereiteter Diagnosebaustein
 ------------------------------
 
-Die Ansicht „Server-Kompatibilität“ ist über Chats → Zahnrad → Chat-Einstellungen
-und über „Serverfunktionen“ in den Kontoeinstellungen erreichbar.
+„Serverfunktionen“ liegt unter Du → Status und prüft das dort ausgewählte
+Konto beim Öffnen. Der frühere Eintrag unter Chats → Konten → Konto entfällt.
+Die Prüfung verwendet die bestehende Verbindung, ohne das Passwort erneut
+abzufragen. Sie meldet das Konto weder neu an noch ab und verändert keine
+Zugangsdaten. Bei einem getrennten Konto fordert die Zusammenfassung zum
+Verbinden und erneuten Prüfen auf.
+
+Die Übersicht vergleicht die angekündigten Fähigkeiten mit den von dieser
+Blabber-Version verwendeten Funktionen. „Auf einen Blick“ nennt fehlende und
+eingeschränkte Funktionen sowie die Anzahl noch offener Prüfungen. Darunter
+stehen fehlende/eingeschränkte, ungeprüfte und unterstützte Funktionen in dieser
+Reihenfolge. Jede Funktion erhält eine verständliche Beschreibung bzw. die
+konkrete Auswirkung fehlender Unterstützung. Ein grüner Haken steht für eine
+bestätigte Verbindung oder angekündigte Fähigkeit, ein rotes Kreuz für eine
+fehlende Anforderung, Orange für Einschränkungen und ein Fragezeichen für
+ungeklärte Ergebnisse. Protokollkennungen und technische Nachweise sind über
+die Info-Schaltfläche erreichbar. Ein grüner Haken für eine Serverankündigung
+ist kein Praxistest der Zustellung.
+
+Die zusätzliche Ansicht „Server-Kompatibilität“ unter Chats → Zahnrad →
+Chat-Einstellungen bleibt für die Analyse einer beliebigen Domain verfügbar.
 
 Eine Domain genügt für den öffentlichen Verbindungscheck. Eine vollständige JID
 und ein optionales Passwort ermöglichen eine einmalige Testanmeldung. Die
@@ -42,9 +62,11 @@ Software: Prosody, Openfire, ejabberd oder andere Implementierungen.
 * Die TLS-Prüfung bindet das Systemvertrauen an die eingegebene Kontodomain.
   Zertifikatsausnahmen werden nicht angeboten. Der Passwortversand setzt eine
   aktive TLS-Verbindung voraus; die Oberfläche verwendet mindestens TLS 1.2.
-* Die Analyse nutzt eine separate Ressource. Sie speichert kein Konto und kein
-  Passwort, veröffentlicht keine Präsenz, erstellt keine Konten, verändert keine
-  Kontakte und registriert keine Geräte beim Push-Gateway.
+* Die Analyse einer beliebigen Domain nutzt eine separate Ressource. Sie
+  speichert kein Konto und kein Passwort, veröffentlicht keine Präsenz, erstellt
+  keine Konten, verändert keine Kontakte und registriert keine Geräte beim
+  Push-Gateway. Die Prüfung unter „Du“ sendet nur lesende Abfragen auf der
+  bestehenden Kontoverbindung und trennt diese auch bei Abbruch nicht.
 * Abfragen lesen Server- und Konto-Disco, bis zu zwölf Dienstkomponenten und
   STUN-/TURN-Serviceankündigungen. Räume und Benutzer werden nicht aufgezählt.
   TURN-Zugangsdaten werden nicht im Bericht behalten.
@@ -92,6 +114,9 @@ Der vorhandene native RegistrationHarness prüft zusätzlich die reale
 Martin-Konfiguration, Domainbindung der Zertifikatsprüfung, den Schutz vor SASL
 ohne TLS und das Auslesen des richtigen Upload-Datenformulars.
 
-Die Ausführung dieser Swift-Tests und die UIKit-/SDK-Kompilierung folgen beim
-nächsten ausdrücklich angeforderten Build auf GitHub. Eine lokale Syntaxprüfung
-in WSL ersetzt diese Laufzeit- und SDK-Prüfungen nicht.
+Die GitHub-Prüfungen führen die Berichtstests und den iOS-Simulator-Build aus.
+Der Simulator-Job führt zusätzlich den nativen RegistrationHarness ohne
+Netzwerkzugriff aus. Er prüft unter anderem Offline-Konten, den Schutz vor
+Abfragen mit einer fremden Kontoverbindung und den Erhalt der Zugangsdaten.
+Die Berichtstests prüfen auch die vollständige Statusgruppierung, die
+Zusammenfassung fehlender Funktionen und unbekannte Stream-Fähigkeiten.
