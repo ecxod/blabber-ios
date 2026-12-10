@@ -228,15 +228,19 @@ final class CallHistoryStore {
     }
     static func valid(_ record: SyncRecord, account: String) -> Bool {
         func validText(_ s: String?) -> Bool { guard let s = s else { return false }; return !s.isEmpty && s.utf8.count <= 1024 && !s.unicodeScalars.contains { $0.value < 32 } }
-        guard record.account == account, validText(account), record.at.timeIntervalSince1970.isFinite else { return false }
+        // Bound server-supplied dates before formatting or converting durations to Int.
+        func validDate(_ date: Date) -> Bool {
+            date.timeIntervalSince1970.isFinite && (0...253402300799).contains(date.timeIntervalSince1970)
+        }
+        guard record.account == account, validText(account), validDate(record.at) else { return false }
         switch record.kind {
         case .clear: return record.entry == nil && record.peer == nil && record.sessionID == nil && (record.activeSessions?.count ?? 0) <= 64 && (record.activeSessions ?? []).allSatisfy { $0.utf8.count <= 2049 }
         case .read, .delete: return record.entry == nil && validText(record.peer) && validText(record.sessionID)
         case .upsert:
             guard let item = record.entry, item.account == account, validText(item.peer), validText(item.sessionID),
-                  item.startedAt.timeIntervalSince1970.isFinite,
-                  item.connectedAt.map({ $0.timeIntervalSince1970.isFinite && $0 >= item.startedAt }) ?? true,
-                  item.endedAt.map({ $0.timeIntervalSince1970.isFinite && $0 >= (item.connectedAt ?? item.startedAt) }) ?? true,
+                  validDate(item.startedAt),
+                  item.connectedAt.map({ validDate($0) && $0 >= item.startedAt }) ?? true,
+                  item.endedAt.map({ validDate($0) && $0 >= (item.connectedAt ?? item.startedAt) }) ?? true,
                   (item.originDevice?.utf8.count ?? 0) <= 128 else { return false }
             return (item.status != .completed || item.connectedAt != nil && item.endedAt != nil) && (item.status != .ongoing || item.endedAt == nil)
         }

@@ -123,6 +123,9 @@ struct CallHistoryTests {
         retry.missed(account: a, peer: peer, sessionID: "retry", video: false, at: start)
         let pendingRecord = retry.pendingRecords(account: a)[0]
         precondition(CallHistoryStore(file: folder.appendingPathComponent("retry.json"), deviceID: "retry").pendingRecords(account: a).contains(pendingRecord), "Offline pending changes were not durable")
+        var malformed = pendingRecord
+        malformed.entry?.endedAt = Date(timeIntervalSince1970: 1e100)
+        precondition(!CallHistoryStore.valid(malformed, account: a) && !retry.merge([malformed], account: a), "Extreme server dates could overflow displayed durations")
         retry.acknowledge(pendingRecord.id, account: b)
         precondition(retry.pendingRecords(account: a).contains(pendingRecord))
         retry.acknowledge(pendingRecord.id, account: a)
