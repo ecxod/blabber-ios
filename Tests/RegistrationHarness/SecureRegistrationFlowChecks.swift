@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 import Martin
 
 /// Runs the app's actual flow through Martin session logic with scripted TLS phases.
@@ -35,10 +36,15 @@ enum SecureRegistrationFlowChecks {
         stripped.modulesManager.register(StreamFeaturesModule())
         stripped.modulesManager.register(SaslModule())
         let auth = stripped.modulesManager.register(TLSRequiredAuthModule())
+        var authDenied = false
+        let authObservation = auth.$state.receive(on: DispatchQueue.main).sink { state in
+            if case .error(let error) = state, (error as? XMPPError)?.errorCondition == .not_authorized { authDenied = true }
+        }
         stripped.login()
         let authDeadline = Date().addingTimeInterval(5)
-        while auth.state == .notAuthorized && Date() < authDeadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
-        guard case .error(let error) = auth.state, (error as? XMPPError)?.errorCondition == .not_authorized else { fatalError("A stripped STARTTLS feature must block normal sign-in") }
+        while !authDenied && Date() < authDeadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        precondition(authDenied, "A stripped STARTTLS feature must block normal sign-in")
+        withExtendedLifetime(authObservation) {}
         precondition(RegistrationFixtureConnector.latest?.insecureRequests == 0)
         _ = stripped.disconnect(true)
         RegistrationFixtureConnector.latest = nil
