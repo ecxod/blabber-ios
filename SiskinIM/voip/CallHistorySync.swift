@@ -5,8 +5,8 @@ import Combine
 /// XEP-0223 owner-only PEP storage. No call contents, addresses or credentials.
 final class CallHistoryModule: XmppModuleBase, XmppModule {
     static let ID = "urn:xmpp:blabber:call-history:0"
-    let criteria = Criteria.name("message").add(Criteria.name("event", xmlns: "http://jabber.org/protocol/pubsub#event").add(Criteria.name("items", attributes: ["node": ID])))
-    let features = [ID + "+notify"]
+    let criteria = Criteria.name("message").add(Criteria.name("event", xmlns: "http://jabber.org/protocol/pubsub#event").add(Criteria.name("items", attributes: ["node": CallHistoryModule.ID])))
+    let features = [CallHistoryModule.ID + "+notify"]
     func process(stanza: Stanza) throws {
         guard let client = context as? XMPPClient, stanza.from?.bareJid == client.userBareJid else { return }
         // Refresh from the authenticated server; unsolicited payloads never enter the store.
@@ -89,7 +89,7 @@ final class CallHistorySync: XmppServiceExtension {
         }
     }
     private func live(_ client: XMPPClient, _ epoch: UUID) -> Bool {
-        client.isConnected && connections[client.userBareJid] == epoch && XmppService.instance.getClient(for: client.userBareJid) === client
+        client.isConnected && AccountManager.getAccount(for: client.userBareJid) != nil && connections[client.userBareJid] == epoch && XmppService.instance.getClient(for: client.userBareJid) === client
     }
     private func finish(client: XMPPClient, epoch: UUID, success: Bool) {
         guard live(client, epoch) else { return }
