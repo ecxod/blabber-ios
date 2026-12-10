@@ -13,6 +13,7 @@ Tigase Messenger for iOS - Version 1.0
    Tigase_Messenger_iOS
    Advanced_Options
    XMPP_de
+   Multi_server_checklist
 
 
 
