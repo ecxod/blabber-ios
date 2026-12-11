@@ -48,14 +48,14 @@ enum MucGroupConfiguration {
     }
     private static func refreshFeatures(room: Room, install: Bool = true, completion: @escaping (Result<Set<String>, Error>) -> Void) {
         guard let disco = room.context?.module(.disco) else { completion(.failure(failure("Connect this account first."))); return }
-        disco.getInfo(for: JID(room.jid)) { result in
+        disco.getInfo(for: JID(room.jid), completionHandler: { result in
             switch result {
             case .failure(let error): completion(.failure(error))
             case .success(let info):
                 if install { room.roomFeatures = Set(info.features.compactMap { Room.Feature(rawValue: $0) }) }
                 completion(.success(Set(info.features)))
             }
-        }
+        })
     }
     static func prepareEncryption(room: Room, mode: ChatEncryption, completion: @escaping (Result<Void, Error>) -> Void) {
         guard [.omemo, .openpgp].contains(mode), owner(room), let muc = room.context?.module(.muc) else {
