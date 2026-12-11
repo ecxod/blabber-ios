@@ -70,13 +70,13 @@ jobs:
       - uses: actions/setup-go@v6
         if: env.SCREENSHOT_REUSE_APP != '1'
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache-dependency-path: Native/OpenPGP/go.sum
       - uses: actions/cache/restore@v5
         if: env.SCREENSHOT_REUSE_APP != '1'
         with:
           path: ~/Library/Caches/go-build
-          key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.4-${{ hashFiles('Native/OpenPGP/go.sum') }}
+          key: openpgp-native-${{ runner.os }}-${{ runner.arch }}-1.27.5-${{ hashFiles('Native/OpenPGP/go.sum') }}
       - uses: actions/download-artifact@v8
         with:
           name: prepared-apple-sdks

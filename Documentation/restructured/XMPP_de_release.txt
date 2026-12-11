@@ -1,28 +1,22 @@
-Blabber: public OpenPGP key collections, bookmark switching and call improvements.
+Blabber — PGP attachment decryption
 
-Tap an OpenPGP attachment, including .pem/.gpg files, to preview every public key
-in a binary keyring or one/multiple armored blocks. Show certified identity names
-and fingerprints; choose a contact and confirm each assignment. Previewing never
-imports, publishes or personally verifies a key. Existing private-key import stays
-available. Mixed private-key collections and X.509 certificates get clear errors.
-Public-key export writes an ordinary OpenPGP .asc collection with no secret keys.
-Parsing is bounded to 16 MiB/256 keys and rejects incomplete/malformed collections.
+Fixes received classic OpenPGP attachments such as photo.jpg.pgp being displayed
+as encrypted files. Downloads are decrypted with the receiving account's keys;
+filename, MIME type and size are updated so the normal media preview can open
+the photo. Previously cached files can be decrypted locally by tapping them.
 
-Fix the Build 66 crash when Contacts switches to Bookmarks: release the old roster
-provider before clearing the data source and ignore stale grouped/flat table batches.
-Native regression exercises both production providers after source replacement.
+Supports binary and ASCII-armored ciphertext, unsigned peers and trusted signed
+files. Public/private key attachments retain their import flow. Invalid signatures,
+wrong keys, damaged ciphertext and excessive decompression do not publish plaintext.
+Limits: 20 MiB encrypted and 16 MiB decrypted.
 
-Prepare CallKit audio before answer fulfillment and declare background audio;
-locked-screen audio no longer depends on presenting Blabber. Normal remote rejection
-shows Call declined, with correct history. Compact history shows name/account,
-direction/date; tap or long press opens the account's XMPP contact editor.
+Updates the build toolchain to Go 1.27.5 after the dependency scan flagged
+GO-2026-7038 in the previously pinned Go standard library. Native cache keys
+change with the patch version so Apple builds rebuild the library.
 
-Linux crypto/GnuPG, attachment, privacy, source and backend checks plus native
-UIKit/Keychain/WebRTC/audio checks gate signed IPA publication. No real contacts
-are called by automated checks.
+Validation: Go OpenPGP/OTR suite, GnuPG compressed binary attachment interoperability,
+signed/unsigned and ASCII armor regression cases; iOS bridge and preview-routing
+checks are included in the GitHub Actions Simulator suite.
 
-Device acceptance: switch Contacts → Bookmarks repeatedly; import a public key
-collection from a self-chat and assign selected keys; verify fingerprints, cancel
-an assignment and export/import the collection. Call the locked iPhone and speak
-without unlocking/opening Blabber; test both directions, rejection and Bluetooth.
-The App Store submission awaits these device results and complete store metadata.
+This is a source release; it does not contain a new installable iPhone build.
+Validation uses synthetic files only; no live messages or accounts are needed.

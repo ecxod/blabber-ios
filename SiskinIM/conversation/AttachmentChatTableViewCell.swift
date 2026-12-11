@@ -227,6 +227,11 @@ class AttachmentChatTableViewCell: BaseChatTableViewCell, UIContextMenuInteracti
     }
     
     func open(url: URL, preview: Bool) {
+        if let item = item, OpenPGPLegacyPayload.isEncryptedAttachment(filename: url.lastPathComponent),
+           !OpenPGPChatKey.isCandidate(file: url) {
+            download(for: item)
+            return
+        }
         if preview, let item = item, OpenPGPChatKey.isCandidate(file: url), let owner = presentationController() {
             let conversation = DBChatStore.instance.conversation(for: item.conversation.account, with: item.conversation.jid)
             let suggested = conversation is Room || conversation is Channel ? nil : item.conversation.jid
