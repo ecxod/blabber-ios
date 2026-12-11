@@ -102,8 +102,9 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
                 try self.check(matches > 5 && matches < count, "German search must filter the actual grid")
                 search.searchBar.text = "👍"
                 picker.updateSearchResults(for: search)
-                let selected = picker.collectionView(picker.collectionView, cellForItemAt: IndexPath(item: 0, section: 0))
-                try self.check(selected.accessibilityTraits.contains(.selected), "The existing own reaction must be marked selected")
+                picker.collectionView.layoutIfNeeded()
+                let selected = picker.collectionView.cellForItem(at: IndexPath(item: 0, section: 0))
+                try self.check(selected?.accessibilityTraits.contains(.selected) == true, "The existing own reaction must be marked selected")
                 search.searchBar.text = "👍🏽"
                 picker.updateSearchResults(for: search)
                 try self.check(picker.numberOfSections(in: picker.collectionView) == 1 && picker.collectionView(picker.collectionView, numberOfItemsInSection: 0) == 1, "Skin tone variants must be individually selectable")
