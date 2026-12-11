@@ -1,22 +1,22 @@
-Blabber — PGP attachment decryption
+Blabber — complete emoji reactions and large single-emoji messages
 
-Fixes received classic OpenPGP attachments such as photo.jpg.pgp being displayed
-as encrypted files. Downloads are decrypted with the receiving account's keys;
-filename, MIME type and size are updated so the normal media preview can open
-the photo. Previously cached files can be decrypted locally by tapping them.
+Long-press a message to see six quick reactions and a plus button above the
+message, with the existing message actions below it. Plus opens a sheet from
+the bottom with the full supported emoji list, category headers, German/English
+search, skin tone variants and selected-reaction highlighting. The Unicode 18.0
+catalog is bundled for offline use; unsupported device glyphs are hidden.
 
-Supports binary and ASCII-armored ciphertext, unsigned peers and trusted signed
-files. Public/private key attachments retain their import flow. Invalid signatures,
-wrong keys, damaged ciphertext and excessive decompression do not publish plaintext.
-Limits: 20 MiB encrypted and 16 MiB decrypted.
+Exactly one emoji is displayed large and centered in a separate bubble, including
+family/ZWJ sequences, flags and skin tone modifiers. Ordinary text and multiple
+emojis keep the existing size. VoiceOver labels and Dynamic Type are retained.
 
-Updates the build toolchain to Go 1.27.5 after the dependency scan flagged
-GO-2026-7038 in the previously pinned Go standard library. Native cache keys
-change with the patch version so Apple builds rebuild the library.
+Forwarding uses the native iOS share sheet. Local deletion remains separate from
+message retraction and requires confirmation. Attachment previews/downloads stay
+available in the lower message menu.
 
-Validation: Go OpenPGP/OTR suite, GnuPG compressed binary attachment interoperability,
-signed/unsigned and ASCII armor regression cases; iOS bridge and preview-routing
-checks are included in the GitHub Actions Simulator suite.
+Validation includes the complete 3,963-entry catalog, German/English search and
+single-emoji boundaries, plus Simulator checks for context layout, plus-to-sheet
+navigation, skin tone selection, cancellation and large emoji layout. Sources
+and source checksums are pinned; Unicode's license is included.
 
 This is a source release; it does not contain a new installable iPhone build.
-Validation uses synthetic files only; no live messages or accounts are needed.

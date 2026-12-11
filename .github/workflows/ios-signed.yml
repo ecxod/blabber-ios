@@ -84,6 +84,10 @@ jobs:
         run: |
           swiftc -swift-version 5 SiskinIM/diagnostics/CallCandidateBuffer.swift SiskinIM/diagnostics/CallDiagnosticTrace.swift SiskinIM/diagnostics/CallDiagnosticPolicy.swift SiskinIM/diagnostics/CallDiagnostics.swift Tests/CallDiagnosticsTests.swift -o "$RUNNER_TEMP/release-diagnostic-tests"
           "$RUNNER_TEMP/release-diagnostic-tests"
+      - name: Check the complete offline emoji catalog and single-emoji boundaries
+        run: |
+          swiftc -swift-version 5 SiskinIM/reactions/EmojiCatalog.swift Tests/EmojiCatalogTests.swift -o "$RUNNER_TEMP/emoji-catalog-tests"
+          "$RUNNER_TEMP/emoji-catalog-tests" SiskinIM/reactions/EmojiCatalog.json
       - name: Test public-key attachment collections before starting a Mac
         run: |
           swiftc -swift-version 5 SiskinIM/openpgp/OpenPGPChatKey.swift Tests/AttachmentPlaybackSmoke/ChatKeyImportChecks.swift Tests/ChatKeyCollectionTests.swift -o "$RUNNER_TEMP/key-collection-tests"
@@ -264,6 +268,18 @@ jobs:
           PY
               exit 1
             }
+      - name: Check reaction context, full emoji sheet and large emoji in UIKit
+        timeout-minutes: 12
+        run: python3 Tools/check_emoji_ui.py
+      - name: Save emoji UI checks and previews
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: emoji-ui-checks
+          path: |
+            ${{ runner.temp }}/emoji-ui-checks/*.png
+            ${{ runner.temp }}/emoji-ui-checks/result.txt
+          if-no-files-found: ignore
       - name: Save build log
         if: always()
         uses: actions/upload-artifact@v7.0.2

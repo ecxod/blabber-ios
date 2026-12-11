@@ -350,6 +350,14 @@ extension ConversationLogController {
     }
     
     func shareMessageInt(paths: [IndexPath]) {
+        if paths.count == 1, let path = paths.first, let item = dataSource.getItem(at: path.row),
+           case .attachment = item.payload, let file = DownloadStore.instance.url(for: "\(item.id)") {
+            let activity = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+            activity.popoverPresentationController?.sourceView = tableView
+            activity.popoverPresentationController?.sourceRect = tableView.rectForRow(at: path)
+            navigationController?.present(activity, animated: true)
+            return
+        }
         getTextOfSelectedRows(paths: paths, withTimestamps: withTimestamps) { (texts) in
             let text = texts.joined(separator: "\n");
             let activityController = UIActivityViewController(activityItems: [text], applicationActivities: nil);
@@ -429,6 +437,8 @@ extension ConversationLogController {
                 } else {
                     return "\(prefix)\(message)"
                 }
+            case .attachment(let url, let appendix):
+                return appendix.filename ?? URL(string: url)?.lastPathComponent ?? url
             case .location(let location):
                 let prefix = withoutPrefix ? "" : "\(it.sender.nickname ?? "") ";
                 if withTimestamps {

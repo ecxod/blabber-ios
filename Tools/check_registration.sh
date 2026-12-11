@@ -28,7 +28,7 @@ cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationC
   Tests/RegistrationHarness/AccountPresenceChecks.swift SiskinIM/settings/AccountPresencePreferences.swift \
   Tests/RegistrationHarness/RosterNotesChecks.swift SiskinIM/roster/RosterNotes.swift \
   Tests/RegistrationHarness/OMEMOTrustChecks.swift SiskinIM/omemo/OMEMOTrustPolicy.swift \
-  SiskinIM/reactions/MessageReaction.swift SiskinIM/reactions/MessageReactionStore.swift \
+  SiskinIM/reactions/MessageReaction.swift SiskinIM/reactions/MessageReactionStore.swift SiskinIM/reactions/EmojiCatalog.swift \
   SiskinIM/channel/GroupCreationConfiguration.swift \
   Tests/RegistrationHarness/SecureRegistrationFlowChecks.swift \
   Tests/RegistrationHarness/CallHistorySyncChecks.swift SiskinIM/voip/CallHistoryStore.swift SiskinIM/voip/CallHistorySync.swift \

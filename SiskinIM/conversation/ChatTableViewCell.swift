@@ -159,6 +159,9 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
             attrText.fixAttributes(in: NSRange(location: 0, length: attrText.length));
 
         }
+        if let emojiText = EmojiMessagePresentation.text(for: message) {
+            attrText.setAttributedString(emojiText)
+        }
         keyBlocks = OpenPGPChatKey.blocks(in: attrText.string)
         for (index, block) in keyBlocks.enumerated() {
             if let url = URL(string: "blabber-key-import://key/\(index)") {

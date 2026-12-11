@@ -1859,3 +1859,33 @@
 
 "Blabber's push service currently accepts only XMPP.de accounts. Background messages and calls are unavailable for this account through that service." = "Blabbers Pushdienst akzeptiert derzeit nur XMPP.de-Konten. Hintergrundnachrichten und -anrufe sind für dieses Konto über diesen Dienst nicht verfügbar.";
 "Your server's call history storage limit has been reached. Pending changes are kept on this device. Increase the server limit to synchronize the complete list." = "Die Speichergrenze deines Servers für die Anrufliste ist erreicht. Ausstehende Änderungen bleiben auf diesem Gerät erhalten. Für die vollständige Synchronisierung muss die Servergrenze erhöht werden.";
+
+"Search emoji" = "Emoji suchen";
+
+"No matching emoji" = "Keine passenden Emojis";
+
+"Emoji list could not be loaded." = "Die Emoji-Liste konnte nicht geladen werden.";
+
+"Smileys & Emotion" = "Smileys & Gefühle";
+
+"People & Body" = "Menschen & Körper";
+
+"Animals & Nature" = "Tiere & Natur";
+
+"Food & Drink" = "Essen & Trinken";
+
+"Travel & Places" = "Reisen & Orte";
+
+"Activities" = "Aktivitäten";
+
+"Objects" = "Objekte";
+
+"Symbols" = "Symbole";
+
+"Flags" = "Flaggen";
+
+"Forward…" = "Weiterleiten …";
+
+"Delete locally" = "Lokal löschen";
+
+"Close menu" = "Menü schließen";

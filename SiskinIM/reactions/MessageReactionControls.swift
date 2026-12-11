@@ -55,13 +55,13 @@ final class MessageReactionStrip: UIView {
     let more = UIButton(type: .system)
     private(set) var emojiButtons: [UIButton] = []
     var onEmoji: ((String) -> Void)?
-    init(emojis: [String]) {
+    init(emojis: [String], compact: Bool = false) {
         super.init(frame: .zero)
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.showsHorizontalScrollIndicator = true
         let row = UIStackView()
-        row.axis = .horizontal; row.spacing = 2
+        row.axis = .horizontal; row.spacing = compact ? 0 : 2
         row.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(row); addSubview(scroll)
         for emoji in emojis {
@@ -73,24 +73,30 @@ final class MessageReactionStrip: UIView {
             button.layer.cornerRadius = 14
             button.addTarget(self, action: #selector(selectedEmoji(_:)), for: .touchUpInside)
             row.addArrangedSubview(button); emojiButtons.append(button)
-            button.widthAnchor.constraint(greaterThanOrEqualToConstant: 46).isActive = true
+            button.widthAnchor.constraint(greaterThanOrEqualToConstant: compact ? 44 : 46).isActive = true
             button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
         }
+        if compact {
+            row.distribution = .fillEqually
+            row.widthAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.widthAnchor).isActive = true
+        }
         more.translatesAutoresizingMaskIntoConstraints = false
-        more.setImage(UIImage(systemName: "ellipsis.circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .semibold)), for: .normal)
-        more.accessibilityLabel = NSLocalizedString("More…", comment: "reaction options")
+        more.setImage(UIImage(systemName: "plus.circle.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .semibold)), for: .normal)
+        more.accessibilityLabel = NSLocalizedString("Choose another emoji…", comment: "reaction options")
+        more.accessibilityIdentifier = "reactionChooseMoreEmoji"
         addSubview(more)
+        let inset: CGFloat = compact ? 0 : 8
         NSLayoutConstraint.activate([
-            scroll.leftAnchor.constraint(equalTo: leftAnchor, constant: 8),
+            scroll.leftAnchor.constraint(equalTo: leftAnchor, constant: inset),
             scroll.topAnchor.constraint(equalTo: topAnchor, constant: 8),
             scroll.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
-            scroll.rightAnchor.constraint(equalTo: more.leftAnchor, constant: -2),
+            scroll.rightAnchor.constraint(equalTo: more.leftAnchor, constant: compact ? 0 : -2),
             row.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
             row.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
             row.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
             row.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
             row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
-            more.rightAnchor.constraint(equalTo: rightAnchor, constant: -8),
+            more.rightAnchor.constraint(equalTo: rightAnchor, constant: -inset),
             more.centerYAnchor.constraint(equalTo: centerYAnchor),
             more.widthAnchor.constraint(equalToConstant: 44),
             more.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)

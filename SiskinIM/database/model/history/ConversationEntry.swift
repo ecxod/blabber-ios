@@ -87,6 +87,7 @@ public final class ConversationEntry: Hashable {
     }
     
     func isMergeable() -> Bool {
+        if case .message(let body, _) = payload, EmojiCatalog.shared?.singleEmoji(in: body) != nil { return false }
         if options.encryption.fingerprint == "pgp27:unsigned" { return false }
         guard options.encryption.message() == nil else { return false }
         guard !MessageReactionStore.shared.reactors(for: self).contains(where: { !$0.emojis.isEmpty }) else { return false }

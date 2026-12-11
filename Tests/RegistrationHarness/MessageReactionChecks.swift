@@ -4,6 +4,7 @@ import TigaseSQLite3
 
 enum MessageReactionChecks {
     static func run() throws {
+        precondition(MessageReaction.suggestions.count == 6, "The quick reaction bar has six emoji and a separate plus button")
         for value in ["👍", "👍🏽", "❤️", "👨‍👩‍👧‍👦", "🇩🇪", "1️⃣"] { precondition(MessageReaction.emoji(value), value) }
         for value in ["", "hello", "1", "#", "👍❤️", "<script>"] { precondition(!MessageReaction.emoji(value), value) }
         let account = BareJID("me@example.test"), peer = BareJID("friend@example.test")
