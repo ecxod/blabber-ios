@@ -57,6 +57,10 @@ final class MucMemberManagementController: UITableViewController {
     private func target(at path: IndexPath) -> MucMemberActions.Target? {
         guard affiliations.indices.contains(path.section), let values = entries[affiliations[path.section]], values.indices.contains(path.row) else { return nil }
         let entry = values[path.row]
+        if affiliations[path.section] != .outcast,
+           let occupant = room.occupants.first(where: { $0.jid?.bareJid == entry.jid.bareJid }) {
+            return .init(occupant)
+        }
         return .init(jid: entry.jid.bareJid, affiliation: affiliations[path.section].rawValue)
     }
     override func tableView(_ tableView: UITableView, cellForRowAt path: IndexPath) -> UITableViewCell {
