@@ -1889,3 +1889,93 @@
 "Delete locally" = "Lokal löschen";
 
 "Close menu" = "Menü schließen";
+
+"Apply" = "Übernehmen";
+
+"Manage group" = "Gruppe verwalten";
+
+"Members and bans" = "Mitglieder und Sperren";
+
+"Moderated group" = "Moderierte Gruppe";
+
+"Prepare encrypted group" = "Verschlüsselte Gruppe vorbereiten";
+
+"Rename group" = "Gruppe umbenennen";
+
+"Reason (optional)" = "Begründung (optional)";
+
+"No entries" = "Keine Einträge";
+
+"Group change failed" = "Gruppenänderung fehlgeschlagen";
+
+"Visitor" = "Besucher";
+
+"Make moderator" = "Zum Moderator ernennen";
+
+"Remove moderator role" = "Moderatorrolle entziehen";
+
+"Make administrator" = "Zum Administrator ernennen";
+
+"Make owner" = "Zum Owner ernennen";
+
+"Make member" = "Als Mitglied aufnehmen";
+
+"Remove membership" = "Mitgliedschaft entziehen";
+
+"Remove ban" = "Sperre aufheben";
+
+"Mute participant" = "Teilnehmer stummschalten";
+
+"Allow participant to speak" = "Schreibrecht erteilen";
+
+"Kick participant" = "Teilnehmer hinauswerfen";
+
+"Owner" = "Owner";
+
+"Administrator" = "Administrator";
+
+"Member" = "Mitglied";
+
+"Banned" = "Gesperrt";
+
+"No membership" = "Keine Mitgliedschaft";
+
+"This role applies to the participant's current visit. Administrator and owner rights persist across visits." = "Diese Rolle gilt für den aktuellen Aufenthalt. Administrator- und Owner-Rechte bleiben auch nach dem Verlassen erhalten.";
+
+"Owners have full control over this group and its administrators." = "Owner haben volle Kontrolle über diese Gruppe und ihre Administratoren.";
+
+"Your group permissions have changed. Refresh the member list." = "Deine Gruppenrechte haben sich geändert. Aktualisiere die Mitgliederliste.";
+
+"Connect as a group owner or administrator to manage memberships." = "Verbinde dich als Owner oder Administrator der Gruppe, um Mitgliedschaften zu verwalten.";
+
+"Muting requires a moderated group. An owner can enable this in group settings." = "Stummschalten erfordert eine moderierte Gruppe. Ein Owner kann dies in den Gruppeneinstellungen aktivieren.";
+
+"Enable moderation so moderators can mute participants? Visitors need permission to speak." = "Moderation aktivieren, damit Moderatoren Teilnehmer stummschalten können? Besucher benötigen ein Schreibrecht.";
+
+"Disable moderation? Muted visitors may be allowed to speak again." = "Moderation deaktivieren? Stummgeschaltete Besucher dürfen dann möglicherweise wieder schreiben.";
+
+"The group becomes invitation-only and participant addresses become visible to its members. Current participants are kept as members. Encryption protects new messages sent from this device; other devices choose their own encryption settings." = "Die Gruppe ist anschließend nur für Mitglieder zugänglich. Teilnehmeradressen sind für Mitglieder sichtbar. Aktuelle Teilnehmer werden als Mitglieder beibehalten. Die Verschlüsselung schützt neue Nachrichten von diesem Gerät; andere Geräte wählen ihre Verschlüsselung selbst.";
+
+"Memberships may already have been added. Review Members and bans before retrying." = "Möglicherweise wurden bereits Mitgliedschaften hinzugefügt. Prüfe vor einem erneuten Versuch „Mitglieder und Sperren“.";
+
+"Only a connected group owner can change these settings." = "Diese Einstellungen kann nur ein verbundener Owner der Gruppe ändern.";
+
+"The server does not offer a group name field." = "Der Server bietet kein Feld für den Gruppennamen an.";
+
+"The server does not offer moderated group settings." = "Der Server bietet keine Einstellung für moderierte Gruppen an.";
+
+"The server did not confirm the moderation setting." = "Der Server hat die Moderationseinstellung nicht bestätigt.";
+
+"Some participant addresses are hidden. The group cannot be converted without preserving its participants." = "Einige Teilnehmeradressen sind verborgen. Die Gruppe kann nicht umgestellt werden, ohne ihre Teilnehmer zu erhalten.";
+
+"The server does not offer the privacy settings required for group encryption." = "Der Server bietet die für Gruppenverschlüsselung erforderlichen Privatsphäre-Einstellungen nicht an.";
+
+"Memberships changed while preparing encryption. Refresh the member list and retry." = "Die Mitgliedschaften haben sich während der Vorbereitung geändert. Aktualisiere die Mitgliederliste und versuche es erneut.";
+
+"The server did not confirm the group's privacy settings. Encryption was not enabled." = "Der Server hat die Privatsphäre-Einstellungen der Gruppe nicht bestätigt. Die Verschlüsselung wurde nicht aktiviert.";
+
+"Encrypted group membership is unavailable." = "Die Mitgliederliste für die verschlüsselte Gruppe ist nicht verfügbar.";
+
+"Group membership is being refreshed. The message has not been sent. Please retry." = "Die Mitgliederliste wird aktualisiert. Die Nachricht wurde nicht gesendet. Bitte versuche es erneut.";
+
+"Group membership changed during encryption. The message has not been sent. Please retry." = "Die Mitgliederliste hat sich während der Verschlüsselung geändert. Die Nachricht wurde nicht gesendet. Bitte versuche es erneut.";

@@ -24,6 +24,7 @@ mkdir -p "$harness_dir/Sources/RegistrationRegression"
 cp Tests/RegistrationHarness/Package.swift "$harness_dir/Package.swift"
 cp Tests/RegistrationHarness/main.swift Tests/RegistrationHarness/GroupCreationChecks.swift \
   Tests/RegistrationHarness/MucPrivateMessageChecks.swift SiskinIM/groupchat/MucPrivateMessageRouting.swift \
+  Tests/RegistrationHarness/MucManagementChecks.swift SiskinIM/groupchat/MucManagementPolicy.swift SiskinIM/groupchat/MucManagementRequest.swift \
   Tests/RegistrationHarness/MessageReactionChecks.swift Tests/RegistrationHarness/ReactionStoreEnvironment.swift \
   Tests/RegistrationHarness/AccountPresenceChecks.swift SiskinIM/settings/AccountPresencePreferences.swift \
   Tests/RegistrationHarness/RosterNotesChecks.swift SiskinIM/roster/RosterNotes.swift \

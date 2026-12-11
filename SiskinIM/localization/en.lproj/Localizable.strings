@@ -1889,3 +1889,93 @@
 "Delete locally" = "Delete locally";
 
 "Close menu" = "Close menu";
+
+"Apply" = "Apply";
+
+"Manage group" = "Manage group";
+
+"Members and bans" = "Members and bans";
+
+"Moderated group" = "Moderated group";
+
+"Prepare encrypted group" = "Prepare encrypted group";
+
+"Rename group" = "Rename group";
+
+"Reason (optional)" = "Reason (optional)";
+
+"No entries" = "No entries";
+
+"Group change failed" = "Group change failed";
+
+"Visitor" = "Visitor";
+
+"Make moderator" = "Make moderator";
+
+"Remove moderator role" = "Remove moderator role";
+
+"Make administrator" = "Make administrator";
+
+"Make owner" = "Make owner";
+
+"Make member" = "Make member";
+
+"Remove membership" = "Remove membership";
+
+"Remove ban" = "Remove ban";
+
+"Mute participant" = "Mute participant";
+
+"Allow participant to speak" = "Allow participant to speak";
+
+"Kick participant" = "Kick participant";
+
+"Owner" = "Owner";
+
+"Administrator" = "Administrator";
+
+"Member" = "Member";
+
+"Banned" = "Banned";
+
+"No membership" = "No membership";
+
+"This role applies to the participant's current visit. Administrator and owner rights persist across visits." = "This role applies to the participant's current visit. Administrator and owner rights persist across visits.";
+
+"Owners have full control over this group and its administrators." = "Owners have full control over this group and its administrators.";
+
+"Your group permissions have changed. Refresh the member list." = "Your group permissions have changed. Refresh the member list.";
+
+"Connect as a group owner or administrator to manage memberships." = "Connect as a group owner or administrator to manage memberships.";
+
+"Muting requires a moderated group. An owner can enable this in group settings." = "Muting requires a moderated group. An owner can enable this in group settings.";
+
+"Enable moderation so moderators can mute participants? Visitors need permission to speak." = "Enable moderation so moderators can mute participants? Visitors need permission to speak.";
+
+"Disable moderation? Muted visitors may be allowed to speak again." = "Disable moderation? Muted visitors may be allowed to speak again.";
+
+"The group becomes invitation-only and participant addresses become visible to its members. Current participants are kept as members. Encryption protects new messages sent from this device; other devices choose their own encryption settings." = "The group becomes invitation-only and participant addresses become visible to its members. Current participants are kept as members. Encryption protects new messages sent from this device; other devices choose their own encryption settings.";
+
+"Memberships may already have been added. Review Members and bans before retrying." = "Memberships may already have been added. Review Members and bans before retrying.";
+
+"Only a connected group owner can change these settings." = "Only a connected group owner can change these settings.";
+
+"The server does not offer a group name field." = "The server does not offer a group name field.";
+
+"The server does not offer moderated group settings." = "The server does not offer moderated group settings.";
+
+"The server did not confirm the moderation setting." = "The server did not confirm the moderation setting.";
+
+"Some participant addresses are hidden. The group cannot be converted without preserving its participants." = "Some participant addresses are hidden. The group cannot be converted without preserving its participants.";
+
+"The server does not offer the privacy settings required for group encryption." = "The server does not offer the privacy settings required for group encryption.";
+
+"Memberships changed while preparing encryption. Refresh the member list and retry." = "Memberships changed while preparing encryption. Refresh the member list and retry.";
+
+"The server did not confirm the group's privacy settings. Encryption was not enabled." = "The server did not confirm the group's privacy settings. Encryption was not enabled.";
+
+"Encrypted group membership is unavailable." = "Encrypted group membership is unavailable.";
+
+"Group membership is being refreshed. The message has not been sent. Please retry." = "Group membership is being refreshed. The message has not been sent. Please retry.";
+
+"Group membership changed during encryption. The message has not been sent. Please retry." = "Group membership changed during encryption. The message has not been sent. Please retry.";

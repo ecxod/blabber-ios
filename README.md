@@ -69,6 +69,28 @@ Catalog sources and checksums are pinned in `Tools/generate_emoji_catalog.py`;
 run that script to regenerate the bundled data. Unicode's license is bundled
 beside the catalog. No emoji catalog or search terms are fetched at runtime.
 
+## Group ownership and moderation
+
+Group owners can edit the server-side name, avatar and subject through **Manage
+group**. Owners can prepare an existing room for OMEMO or OpenPGP: the room becomes
+hidden, members-only and non-anonymous, current participants keep membership,
+and the server's privacy settings and complete membership list are checked before
+the device's outgoing encryption is selected. Other devices choose their own
+message encryption; this does not retroactively encrypt history.
+
+The participant list offers role and affiliation actions according to current
+XEP-0045 privileges. Owners can appoint administrators/owners; owners and admins
+can assign moderators and manage permanent memberships/bans, including offline
+users. Moderators can kick and control voice within their authority. Banning
+requires owner/admin affiliation, and muting requires a moderated room. An owner
+can enable moderation in group settings. Actions recheck permissions and occupant
+identity at confirmation; the server remains authoritative.
+
+Encrypted sends require a complete, current member snapshot. Offline members
+remain recipients. Membership changes invalidate snapshots and obsolete requests
+cannot restore removed recipients; an in-flight encryption is checked again before
+sending. A retryable failed message is kept while membership is unavailable.
+
 ## Development
 
 On macOS with Xcode installed:

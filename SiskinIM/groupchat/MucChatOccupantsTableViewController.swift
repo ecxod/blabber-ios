@@ -120,6 +120,12 @@ class MucChatOccupantsTableViewController: UITableViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
         tableView.reloadData()
+        if [.owner, .admin].contains(room.affiliation) {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(title: NSLocalizedString("Members and bans", comment: "MUC management"), style: .plain, target: self, action: #selector(manageMembers))
+        } else { navigationItem.rightBarButtonItem = nil }
+    }
+    @objc private func manageMembers() {
+        navigationController?.pushViewController(MucMemberManagementController(room: room), animated: true)
     }
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated);
@@ -213,59 +219,50 @@ class MucChatOccupantsTableViewController: UITableViewController {
         let occupant = groups[indexPath.section].participants[indexPath.row];
 
         if let fn = mentionOccupant {
-            fn(occupant.nickname);
+            fn(occupant.nickname)
+            navigationController?.popViewController(animated: true)
+            return
         }
-        self.navigationController?.popViewController(animated: true);
+        let target = MucMemberActions.Target(occupant)
+        let alert = UIAlertController(title: occupant.nickname, message: MucManagementPolicy.affiliationTitle(occupant.affiliation.rawValue), preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Private message", comment: ""), style: .default) { [weak self] _ in self?.privateMessage(to: occupant) })
+        for action in MucMemberActions.policy(room: room, target: target).actions {
+            alert.addAction(UIAlertAction(title: action.title, style: action.destructive ? .destructive : .default) { [weak self] _ in
+                guard let self = self else { return }
+                MucMemberActions.confirm(action, room: self.room, target: target, host: self)
+            })
+        }
+        if room.role == .moderator && !room.roomFeatures.contains(.moderated) {
+            alert.message = (alert.message ?? "") + "\n\n" + NSLocalizedString("Muting requires a moderated group. An owner can enable this in group settings.", comment: "MUC muting prerequisite")
+        }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert.popoverPresentationController?.sourceView = tableView
+        alert.popoverPresentationController?.sourceRect = tableView.rectForRow(at: indexPath)
+        present(alert, animated: true)
     }
-    
+
+    private func privateMessage(to participant: MucOccupant) {
+        let details = String.localizedStringWithFormat(NSLocalizedString("Enter message to send to: %@", comment: ""), participant.nickname)
+            + "\n\n" + NSLocalizedString("This MUC private message is relayed through the room without end-to-end encryption.", comment: "")
+        let alert = UIAlertController(title: NSLocalizedString("Private message", comment: ""), message: details, preferredStyle: .alert)
+        alert.addTextField(configurationHandler: nil)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Send", comment: ""), style: .default) { [weak self, weak alert] _ in
+            guard let self = self, let text = alert?.textFields?.first?.text else { return }
+            self.room.sendPrivateMessage(to: participant, text: text)
+        })
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        present(alert, animated: true)
+    }
+
     override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
-        guard room.state == .joined else {
-            return nil;
+        guard room.state == .joined else { return nil }
+        let participant = groups[indexPath.section].participants[indexPath.row]
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            guard let self = self else { return nil }
+            var actions = MucMemberActions.menu(room: self.room, target: .init(participant), host: self)
+            actions.insert(UIAction(title: NSLocalizedString("Private message", comment: "")) { [weak self] _ in self?.privateMessage(to: participant) }, at: 0)
+            return UIMenu(title: participant.nickname, children: actions)
         }
-        
-        let participant = groups[indexPath.section].participants[indexPath.row];
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil, actionProvider: { suggestedActions in
-            var actions: [UIAction] = [];
-            actions.append(UIAction(title: NSLocalizedString("Private message", comment: "action label"), handler: { action in
-                let details = String.localizedStringWithFormat(NSLocalizedString("Enter message to send to: %@", comment: "alert body"), participant.nickname)
-                    + "\n\n" + NSLocalizedString("This MUC private message is relayed through the room without end-to-end encryption.", comment: "MUC PM encryption status")
-                let alert = UIAlertController(title: NSLocalizedString("Private message", comment: "action label"), message: details, preferredStyle: .alert);
-                alert.addTextField(configurationHandler: nil);
-                alert.addAction(UIAlertAction(title: NSLocalizedString("Send", comment: "button label"), style: .default, handler: { action in
-                    guard let text = alert.textFields?.first?.text else {
-                        return;
-                    }
-                    self.room.sendPrivateMessage(to: participant, text: text);
-                }));
-                alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
-                self.present(alert, animated: true, completion: nil);
-            }));
-            if let jid = participant.jid, self.room.affiliation == MucAffiliation.admin {
-                actions.append(UIAction(title: NSLocalizedString("Ban user", comment: "action label"), handler: { action in
-                    guard let mucModule = self.room.context?.module(.muc) else {
-                        return;
-                    }
-                    let alert = UIAlertController(title: NSLocalizedString("Banning user", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Do you want to ban user %@?", comment: "alert body"), participant.nickname), preferredStyle: .alert);
-                    alert.addAction(UIAlertAction(title: "Yes", style: .destructive, handler: { action in
-                        mucModule.setRoomAffiliations(to: self.room, changedAffiliations: [MucModule.RoomAffiliation(jid: jid, affiliation: .outcast)], completionHandler: { result in
-                            switch result {
-                            case .success(_):
-                                break;
-                            case .failure(let error):
-                                DispatchQueue.main.async {
-                                    let alert = UIAlertController(title: String.localizedStringWithFormat(NSLocalizedString("Banning user %@ failed", comment: "alert title"), participant.nickname), message: String.localizedStringWithFormat(NSLocalizedString("Server returned an error: %@", comment: "alert body"), error.localizedDescription), preferredStyle: .alert);
-                                    alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .cancel, handler: nil));
-                                    self.present(alert, animated: true, completion: nil);
-                                }
-                            }
-                        });
-                    }))
-                    alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
-                    self.present(alert, animated: true, completion: nil);
-                }));
-            }
-            return UIMenu(title: "", children: actions);
-        });
     }
 
     /*

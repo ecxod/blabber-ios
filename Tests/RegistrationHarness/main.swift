@@ -7,6 +7,7 @@ try CallHistorySyncChecks.run();
 GroupCreationChecks.run();
 MucPrivateMessageChecks.run();
 try MessageReactionChecks.run();
+MucManagementChecks.run();
 OMEMOTrustChecks.run();
 AccountPresenceChecks.run();
 RosterNotesChecks.run();
