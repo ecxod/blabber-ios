@@ -78,8 +78,11 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
     private func waitForCatalog(_ picker: EmojiPickerViewController, attempts: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             let count = (0..<picker.numberOfSections(in: picker.collectionView)).reduce(0) { $0 + picker.collectionView(picker.collectionView, numberOfItemsInSection: $1) }
-            if count == 0 && attempts > 0 { self.waitForCatalog(picker, attempts: attempts - 1); return }
+            let navigation = picker.navigationController
+            let transitioning = navigation?.isBeingPresented == true || navigation?.transitionCoordinator != nil
+            if (count == 0 || transitioning) && attempts > 0 { self.waitForCatalog(picker, attempts: attempts - 1); return }
             do {
+                try self.check(!transitioning, "Wait until the sheet presentation has completed before selecting")
                 try self.check(count > 1000, "The full supported catalog must replace the eight suggestions")
                 try self.check(picker.navigationController?.modalPresentationStyle == .pageSheet, "The full picker must be a bottom sheet")
                 picker.collectionView.layoutIfNeeded()
@@ -103,6 +106,20 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
             } catch { self.finish("FAIL: " + error.localizedDescription) }
         }
     }
+    private func cancelAfterPresentation(attempts: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            guard let navigation = self.host.presentedViewController else { self.finish("FAIL: Cancel picker was not presented"); return }
+            if navigation.isBeingPresented || navigation.transitionCoordinator != nil {
+                if attempts > 0 { self.cancelAfterPresentation(attempts: attempts - 1) }
+                else { self.finish("FAIL: Cancel picker transition did not complete") }
+                return
+            }
+            navigation.dismiss(animated: false) {
+                self.finish(self.chosen == ["👍🏽"] ? "PASS: six reactions, plus, lower actions, complete bottom sheet, search, skin tone choice, large emoji and cancellation" : "FAIL: Unexpected callback")
+            }
+        }
+    }
+
     private func showLargeMessage() {
         do {
             try check(chosen == ["👍🏽"], "A choice must call back exactly once with the complete sequence")
@@ -129,11 +146,7 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
             capture("single-emoji")
             // Canceling the full picker must not send an extra reaction.
             EmojiPickerViewController.show(from: host, selected: []) { _ in self.finish("FAIL: Cancel sent a reaction") }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                self.host.presentedViewController?.dismiss(animated: false) {
-                    self.finish(self.chosen == ["👍🏽"] ? "PASS: six reactions, plus, lower actions, complete bottom sheet, search, skin tone choice, large emoji and cancellation" : "FAIL: Unexpected callback")
-                }
-            }
+            self.cancelAfterPresentation(attempts: 100)
         } catch { finish("FAIL: " + error.localizedDescription) }
     }
 }
