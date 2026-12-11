@@ -67,6 +67,7 @@ pool = [pair for pair in candidates if version(pair)[0] == 18] or candidates
 runtime, device = max(pool, key=lambda pair: (pair[1]['state'] == 'Booted', 'SE' in pair[1]['name'], version(pair)))
 identifier = device['udid']
 started_here = device['state'] != 'Booted'
+launcher = None
 try:
     if started_here:
         run(['xcrun', 'simctl', 'erase', identifier])
@@ -76,13 +77,20 @@ try:
     data = Path(subprocess.check_output(['xcrun', 'simctl', 'get_app_container', identifier, bundle, 'data'], text=True).strip())
     result = data / 'Documents/result.txt'
     result.unlink(missing_ok=True)
-    run(['xcrun', 'simctl', 'launch', '--terminate-running-process', identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE'])
+    with (output / 'launch.log').open('w') as log:
+        launcher = subprocess.Popen(['xcrun', 'simctl', 'launch', '--console', '--terminate-running-process', identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE'], stdout=log, stderr=subprocess.STDOUT)
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline and not result.exists():
         time.sleep(0.25)
     for path in (data / 'Documents').glob('*.png'):
         shutil.copy2(path, output / path.name)
+    progress = data / 'Documents/progress.txt'
+    if progress.exists():
+        shutil.copy2(progress, output / 'progress.txt')
     if not result.exists():
+        if progress.exists():
+            print('Last emoji UI stage:', progress.read_text())
+        print((output / 'launch.log').read_text(errors='replace')[-6000:])
         raise SystemExit('Emoji UI checks did not finish within 90 seconds')
     message = result.read_text()
     (output / 'result.txt').write_text(message)
@@ -90,5 +98,8 @@ try:
     if not message.startswith('PASS:'):
         raise SystemExit(1)
 finally:
+    if launcher is not None and launcher.poll() is None:
+        launcher.terminate()
+        launcher.wait(timeout=15)
     if started_here:
         subprocess.run(['xcrun', 'simctl', 'shutdown', identifier], timeout=45)
