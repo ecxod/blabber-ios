@@ -250,6 +250,37 @@ Der öffentliche Link bleibt https://testflight.apple.com/join/ZX2MUDMG;
 externe Installation dieser Version erfordert noch Apples Beta-Freigabe.
 Ein App-Store-Release wurde nicht eingereicht.
 
+App-Store-Vorbereitung 7.7.0 (144)
+--------------------------------
+
+Am 12. Dezember 2026 wurde die reguläre App-Store-Version 7.7.0 im neuen
+Eintrag ``6844179039`` vorbereitet und dem gültigen Build 144 zugeordnet.
+Der Store-Name lautet auf Deutsch und Englisch ``Blabber XMPP Client``, damit
+beide Wörter der gewünschten Suche „xmpp client“ im Namen vorkommen. Texte,
+Untertitel und ergänzende Keywords sind in beiden Sprachen gespeichert und
+zurückgelesen worden. Die öffentliche Suchplatzierung ist erst nach der
+Freigabe prüfbar und wird nicht garantiert.
+
+Der Preis ist 0 €, der Vertrieb ist in 173 Store-Ländern eingerichtet.
+Die bisherigen Ausnahmen Frankreich und Festland-China wegen ausstehender
+Dokumentation bleiben bestehen. Review-Kontakt und vorhandener Demo-Zugang
+sind hinterlegt; Zugangsdaten stehen ausschließlich außerhalb von Git.
+Die vorhandenen sechs Screenshots vom 6. Dezember wurden auf Nutzerwunsch
+wiederverwendet und für beide Lokalisierungen neu hochgeladen. Apple bestätigt
+für alle zwölf Assets ``COMPLETE``. Die signierte IPA bleibt unverändert.
+
+Die abschließende Apple-Validierung blockiert ausschließlich an
+``STATE_ERROR.APP_DATA_USAGES_REQUIRED``: Die Antworten unter App-Datenschutz
+müssen im neuen Eintrag im Browser veröffentlicht werden. Der Entwurf wurde
+deshalb noch nicht zur regulären Prüfung eingereicht. Nach Freigabe ist die
+Veröffentlichung automatisch vorgesehen (``AFTER_APPROVAL``).
+Die Support- und Datenschutzseite wurde für fremde XMPP-Konten, neue
+Kontolöschung und getrennte App-Installation aktualisiert und live geprüft.
+
+Store-Texte, Screenshot-Prüfsummen und die vorbereitete Datenschutz-Ausfüllhilfe
+liegen unter ``Documentation/app-store/7.7.0/``. Der bisherige App-Eintrag
+wurde weder entfernt noch umbenannt.
+
 Referenzen
 ----------
 

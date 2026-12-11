@@ -1,0 +1,31 @@
+{
+  "app_id": "6844179039",
+  "bundle_id": "de.xmpp.blabber",
+  "version": "7.7.0",
+  "build": "144",
+  "release_type": "AFTER_APPROVAL",
+  "localizations": {
+    "de-DE": {
+      "name": "Blabber XMPP Client",
+      "subtitle": "Chats, Gruppen und Videoanrufe",
+      "description": "Blabber ist ein kostenloser Open-Source-XMPP-Client und Messenger für iPhone und iPad. Schreibe Einzel- und Gruppennachrichten, teile Fotos, Videos, Sprachnachrichten und Dateien und telefoniere per Audio oder Video.\n\nDEINE GESPRÄCHE\n• Einzel- und Gruppenchats über XMPP\n• Audio- und Videoanrufe mit Anrufliste\n• Fotos, Videos, Sprachnachrichten, Dateien und Skizzen teilen\n• Nachrichten suchen, beantworten und weiterleiten\n• Reaktionen mit vollständiger Emoji-Auswahl und Suche\n• Große Einzel-Emojis und Notizen im Selbstchat\n• Öffentliche Gruppen finden und Lesezeichen verwalten\n\nDEINE GRUPPEN\nOwner können Gruppenbild, Namen und Thema ändern sowie Rollen und Mitgliedschaften verwalten. Moderatoren können innerhalb ihrer Rechte Teilnehmer hinauswerfen und Schreibrechte steuern. Dauerhafte Sperren benötigen Admin- oder Owner-Rechte; Schreibrechte lassen sich in moderierten Gruppen entziehen.\n\nDEINE SCHLÜSSEL\nNutze OMEMO oder OpenPGP für Ende-zu-Ende-verschlüsselte Nachrichten. Blabber unterstützt OpenPGP/OX und klassisches XMPP-OpenPGP einschließlich empfangener verschlüsselter Bilder. Importiere, ordne und sichere eigene Schlüssel sowie öffentliche Schlüssel deiner Kontakte. Die verfügbaren Verfahren hängen vom Client und den Schlüsseln deiner Kontakte ab. OTRv2/v3 steht zusätzlich für direkte Live-Chats bereit; Gruppen und Anhänge unterstützt OTR nicht.\n\nDEIN KONTO\nMelde dich mit einem XMPP.de-Konto oder einem Konto auf einem anderen kompatiblen XMPP-Server an. Mehrere Konten, Profil und Avatar, Status, Serverinformationen sowie helle und dunkle Darstellung sind enthalten. Push-Benachrichtigungen und eingehende Anrufe im Hintergrund benötigen derzeit ein XMPP.de-Konto. Die Unterstützung einzelner Funktionen hängt vom gewählten Server ab.\n\nBlabber enthält keine Werbung und kein Sentry-SDK und versendet keine automatischen Anrufdiagnosen. Der Quellcode ist unter der GPLv3 auf GitHub verfügbar.\n\nFragen oder Feedback? c@zp1.net\nSupport und Datenschutz: https://xmpp.de/blabber-ios.html",
+      "keywords": "jabber,messenger,OMEMO,OpenPGP,PGP,OTR,emoji,verschlüsselt,telefonieren",
+      "supportUrl": "https://xmpp.de/blabber-ios.html#support",
+      "marketingUrl": "https://xmpp.de/blabber-ios.html",
+      "privacyPolicyUrl": "https://xmpp.de/blabber-ios.html#privacy",
+      "privacyChoicesUrl": "https://xmpp.de/blabber-ios.html#support",
+      "promotionalText": "Kostenloser Open-Source-XMPP-Messenger: Chats, Gruppen, Audio- und Videoanrufe, Emoji-Reaktionen sowie OMEMO und OpenPGP auf iPhone und iPad."
+    },
+    "en-US": {
+      "name": "Blabber XMPP Client",
+      "subtitle": "Chat, groups and video calls",
+      "description": "Blabber is a free, open-source XMPP client and messenger for iPhone and iPad. Chat privately or in groups, share photos, videos, voice messages and files, and make audio or video calls.\n\nYOUR CONVERSATIONS\n• One-to-one and group chats over XMPP\n• Audio and video calls with call history\n• Share photos, videos, voice messages, files and sketches\n• Search, reply to and forward messages\n• Reactions with a complete, searchable emoji picker\n• Large single-emoji messages and notes in a self-chat\n• Find public rooms and manage group bookmarks\n\nYOUR GROUPS\nOwners can change the group avatar, name and subject and manage roles and memberships. Moderators can kick participants and control voice within their authority. Permanent bans require administrator or owner rights; muting requires a moderated room.\n\nYOUR KEYS\nUse OMEMO or OpenPGP for end-to-end encrypted messages. Blabber supports OpenPGP/OX and classic XMPP OpenPGP, including received encrypted photos. Import, assign and back up your own keys and your contacts' public keys. Available encryption depends on your contacts' clients and keys. OTRv2/v3 is also available for direct live chats; OTR does not support groups or attachments.\n\nYOUR ACCOUNT\nSign in with an XMPP.de account or an account on another compatible XMPP server. Multiple accounts, profile and avatar, status, server information, and light and dark appearance are included. Push notifications and background incoming calls currently require an XMPP.de account. Individual features also depend on your chosen server.\n\nBlabber has no advertising, Sentry SDK or automatic call diagnostic reporting. Its GPLv3 source code is available on GitHub.\n\nQuestions or feedback? c@zp1.net\nSupport and privacy: https://xmpp.de/blabber-ios.html",
+      "keywords": "jabber,messenger,OMEMO,OpenPGP,PGP,OTR,emoji,encrypted,private,voice",
+      "supportUrl": "https://xmpp.de/blabber-ios.html#support-en",
+      "marketingUrl": "https://xmpp.de/blabber-ios.html",
+      "privacyPolicyUrl": "https://xmpp.de/blabber-ios.html#privacy-en",
+      "privacyChoicesUrl": "https://xmpp.de/blabber-ios.html#support-en",
+      "promotionalText": "Free, open-source XMPP messenger: private and group chats, audio/video calls, emoji reactions, OMEMO and OpenPGP on iPhone and iPad."
+    }
+  }
+}

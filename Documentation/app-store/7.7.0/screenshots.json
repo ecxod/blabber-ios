@@ -1,0 +1,46 @@
+{
+  "source_release": "https://github.com/ecxod/blabber-ios/releases/tag/store-assets-20261206-10",
+  "reuse_requested_by_user": true,
+  "locales": [
+    "de-DE",
+    "en-US"
+  ],
+  "images": [
+    {
+      "file": "ipad-calls.png",
+      "width": 2064,
+      "height": 2752,
+      "sha256": "49998a20d8af77b3f47523bdabf2cd248feb62f053e9f20820b48c88c38dc4ef"
+    },
+    {
+      "file": "ipad-chats.png",
+      "width": 2064,
+      "height": 2752,
+      "sha256": "49998a20d8af77b3f47523bdabf2cd248feb62f053e9f20820b48c88c38dc4ef"
+    },
+    {
+      "file": "ipad-conversation.png",
+      "width": 2064,
+      "height": 2752,
+      "sha256": "0e020e9dae349022279f267726f7f99f558b46c897c21b75a0fc579241efca5c"
+    },
+    {
+      "file": "iphone-calls.png",
+      "width": 1284,
+      "height": 2778,
+      "sha256": "e4e751955a2491aa5b1c15922ac4d80fa55656c79aef4b1e38c29882bc1fbac1"
+    },
+    {
+      "file": "iphone-chats.png",
+      "width": 1284,
+      "height": 2778,
+      "sha256": "d13b607b1788e37cabf6deb5827a7978a77548846e103dc546b881ae64d56612"
+    },
+    {
+      "file": "iphone-conversation.png",
+      "width": 1284,
+      "height": 2778,
+      "sha256": "7f107b3e54f59e4d1b9780aa561b7d0d86f3f2c8c7b9f1461e8f4ffe6480680e"
+    }
+  ]
+}
