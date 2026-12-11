@@ -52,6 +52,23 @@ an assigned, trusted key for the actual sender. Damaged files and unavailable
 keys leave the attachment in the retryable error state. Limits are 20 MiB for
 the encrypted download and 16 MiB for the decrypted/decompressed file.
 
+## Emoji reactions and messages
+
+Long-press a message on iOS 14 or newer for six quick reactions and a **+** above
+its preview, with message actions below it. **+** opens an offline emoji sheet
+with categories, German/English search and skin tone variants. It bundles the
+complete Unicode 18.0 catalog and offers sequences supported by the device's
+emoji font. The old reaction details screen also opens the same picker.
+
+Messages containing exactly one emoji (including a family, flag or skin tone
+sequence) appear large in their own bubble. Mixed text and multiple emojis keep
+the normal message style. Forwarding uses the iOS share sheet; **Delete locally**
+removes the message only from this installation, with confirmation.
+
+Catalog sources and checksums are pinned in `Tools/generate_emoji_catalog.py`;
+run that script to regenerate the bundled data. Unicode's license is bundled
+beside the catalog. No emoji catalog or search terms are fetched at runtime.
+
 ## Development
 
 On macOS with Xcode installed:

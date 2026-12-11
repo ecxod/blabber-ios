@@ -337,6 +337,12 @@
 		D5013E4AB649696D5DA9F3D9 /* OTRWirePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7177808AC5AC088FF01F840C /* OTRWirePolicy.swift */; };
 		68E18EC5D31F7B3CAFF1B5F9 /* OTRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 388E280892F25029B5EC36A9 /* OTRService.swift */; };
 		1137271DFACAE7A0C6DBF5BB /* OTRSessionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC309FC5E5104A3AC45101 /* OTRSessionViewController.swift */; };
+		0A1301D9C3215365C955F2A2 /* EmojiCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF40B3643DF4205351421C90; };
+		E7C56727A070928A791B5194 /* EmojiPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5493634C0669B1D2DD071283; };
+		3D5DCD1B40BA876A6B2FB82E /* EmojiCatalog.json in Resources */ = {isa = PBXBuildFile; fileRef = 7D4DD1DD25F479ABEF484CB9; };
+		D9F7D9C261841AEA3A30C69E /* Unicode-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 74B4CBA0BDF6B335924B7208; };
+		0184051BD10F6AC92CB4FF79 /* EmojiMessagePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5830F361415445A33EB665; };
+		B1309B53BB44154BA9272471 /* MessageReactionContextController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 166A2121A1B331F7E910679F; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -783,6 +789,12 @@
 		7177808AC5AC088FF01F840C /* OTRWirePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTRWirePolicy.swift; sourceTree = "<group>"; };
 		388E280892F25029B5EC36A9 /* OTRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTRService.swift; sourceTree = "<group>"; };
 		EEAC309FC5E5104A3AC45101 /* OTRSessionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OTRSessionViewController.swift; sourceTree = "<group>"; };
+		AF40B3643DF4205351421C90 /* EmojiCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiCatalog.swift; sourceTree = "<group>"; };
+		5493634C0669B1D2DD071283 /* EmojiPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPickerViewController.swift; sourceTree = "<group>"; };
+		7D4DD1DD25F479ABEF484CB9 /* EmojiCatalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = EmojiCatalog.json; sourceTree = "<group>"; };
+		74B4CBA0BDF6B335924B7208 /* Unicode-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Unicode-LICENSE.txt; sourceTree = "<group>"; };
+		5C5830F361415445A33EB665 /* EmojiMessagePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiMessagePresentation.swift; sourceTree = "<group>"; };
+		166A2121A1B331F7E910679F /* MessageReactionContextController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageReactionContextController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -845,6 +857,11 @@
 				90A66B4417193CFACC76E5EA /* MessageReaction.swift */,
 				B722210797D431367207F950 /* MessageReactionStore.swift */,
 				65600A805D67BB08F7CEFF87 /* MessageReactionControls.swift */,
+				166A2121A1B331F7E910679F /* MessageReactionContextController.swift */,
+				74B4CBA0BDF6B335924B7208 /* Unicode-LICENSE.txt */,
+				7D4DD1DD25F479ABEF484CB9 /* EmojiCatalog.json */,
+				5493634C0669B1D2DD071283 /* EmojiPickerViewController.swift */,
+				AF40B3643DF4205351421C90 /* EmojiCatalog.swift */,
 				60F0610E54756A1E6D3572E8 /* MessageReactionsViewController.swift */,
 			);
 			path = reactions;
@@ -925,6 +942,7 @@
 				FECEF29923B7BBD3007EC323 /* BaseChatTableViewCell.swift */,
 				FE74D50F234A4E1F001A925B /* ChatTableViewSystemCell.swift */,
 				FE507A001CDB7B3B001A015C /* ChatTableViewCell.swift */,
+				5C5830F361415445A33EB665 /* EmojiMessagePresentation.swift */,
 				FE7D293523BB5E0A001A877D /* LinkPreviewChatTableViewCell.swift */,
 				FECEF29C23B7C36F007EC323 /* AttachmentChatTableViewCell.swift */,
 				BA12C0DE2026120500000022 /* AttachmentTapInteraction.swift */,
@@ -1701,6 +1719,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				9C2480EF1CAF94B931C075F9 /* OpenPGP-Licenses.txt in Resources */,
+				D9F7D9C261841AEA3A30C69E /* Unicode-LICENSE.txt in Resources */,
+				3D5DCD1B40BA876A6B2FB82E /* EmojiCatalog.json in Resources */,
 				5EA2C400000000000000000A /* message-search-index.sql in Resources */,
 				464D169DA8F24CB7B46E8D43 /* MainApp PrivacyInfo.xcprivacy in Resources */,
 				FEE2D19126866503007AEE74 /* db-schema-13.sql in Resources */,
@@ -1841,6 +1861,10 @@
 				0CFD4C9C4B4FFB95347B8D4B /* OpenPGPKeyConflictPresenter.swift in Sources */,
 				BDDB6DDD34337E49E4BBB0CC /* CallDiagnosticPolicy.swift in Sources */,
 				C923429D0073A26F8FE0ACA3 /* MessageReactionControls.swift in Sources */,
+				B1309B53BB44154BA9272471 /* MessageReactionContextController.swift in Sources */,
+				0184051BD10F6AC92CB4FF79 /* EmojiMessagePresentation.swift in Sources */,
+				E7C56727A070928A791B5194 /* EmojiPickerViewController.swift in Sources */,
+				0A1301D9C3215365C955F2A2 /* EmojiCatalog.swift in Sources */,
 				9A59AE93EDC45D321DBA1178 /* AccountProfileViewController.swift in Sources */,
 				E3B2A34C889B28E2140F06DC /* AccountPresencePreferences.swift in Sources */,
 				3D0DFC0814817AF27429CFAB /* OpenPGPLegacyService.swift in Sources */,

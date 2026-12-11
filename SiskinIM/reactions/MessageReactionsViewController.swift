@@ -104,21 +104,24 @@ final class MessageReactionsViewController: UITableViewController {
     }
     @objc private func chooseCustom() {
         guard !sending else { return }
-            let alert = UIAlertController(title: NSLocalizedString("Choose an emoji", comment: "reaction custom picker"), message: nil, preferredStyle: .alert)
-            alert.addTextField { field in
-                field.placeholder = "🙂"
-                field.autocorrectionType = .no
-                field.accessibilityLabel = NSLocalizedString("Emoji", comment: "reaction input")
-            }
-            alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-            alert.addAction(UIAlertAction(title: NSLocalizedString("Add", comment: ""), style: .default) { [weak self, weak alert] _ in
-                let value = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                guard MessageReaction.emoji(value) else {
-                    self?.showError(NSLocalizedString("Please enter a single emoji.", comment: "reaction invalid input")); return
+        EmojiPickerViewController.show(from: self, selected: own) { [weak self] emoji in self?.toggle(emoji) }
+    }
+
+    /// The quick reaction menu opens the complete picker directly.
+    static func showEmojiPicker(item: ConversationEntry, from host: UIViewController) {
+        let own = MessageReactionStore.shared.reactors(for: item).first { $0.mine }?.emojis ?? []
+        EmojiPickerViewController.show(from: host, selected: own) { [weak host] emoji in
+            var values = MessageReactionStore.shared.reactors(for: item).first { $0.mine }?.emojis ?? []
+            if values.contains(emoji) { values.removeAll { $0 == emoji } } else { values.append(emoji) }
+            MessageReactionStore.shared.send(emojis: values, for: item) { result in
+                DispatchQueue.main.async {
+                    guard case .failure(let error) = result, let host = host, host.presentedViewController == nil else { return }
+                    let alert = UIAlertController(title: NSLocalizedString("Reaction could not be sent", comment: "reaction error"), message: error.localizedDescription, preferredStyle: .alert)
+                    alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
+                    host.present(alert, animated: true)
                 }
-                self?.toggle(value)
-            })
-            present(alert, animated: true)
+            }
+        }
     }
     private func toggle(_ emoji: String) {
         var values = own
@@ -146,36 +149,27 @@ final class MessageReactionsViewController: UITableViewController {
     }
 }
 
-/// Public UIKit popover APIs keep the quick picker floating on iPhone/iPad.
-final class MessageReactionPopover: UIViewController, UIPopoverPresentationControllerDelegate {
+/// Chat-specific sending is kept outside the reusable context layout.
+@available(iOS 14.0, *)
+final class MessageReactionPopover: MessageReactionContextController {
     private let item: ConversationEntry
-    private let strip = MessageReactionStrip(emojis: MessageReaction.suggestions)
     private weak var host: UIViewController?
     private var sending = false
-    var messageActions: UIMenu?
-    init(item: ConversationEntry, host: UIViewController) {
+    init(item: ConversationEntry, host: UIViewController, sourceRect: CGRect, snapshot: UIView) {
         self.item = item; self.host = host
-        super.init(nibName: nil, bundle: nil)
-        modalPresentationStyle = .popover
-        preferredContentSize = CGSize(width: min(420, host.view.bounds.width - 24), height: max(64, UIFont.preferredFont(forTextStyle: .title2).lineHeight + 32))
+        super.init(emojis: MessageReaction.suggestions, sourceRect: sourceRect, snapshot: snapshot)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    override func loadView() { view = strip; view.backgroundColor = .secondarySystemGroupedBackground }
     override func viewDidLoad() {
         super.viewDidLoad()
         let own = MessageReactionStore.shared.reactors(for: item).first { $0.mine }?.emojis ?? []
         strip.update(selected: own)
         strip.onEmoji = { [weak self] emoji in self?.toggle(emoji) }
-        if #available(iOS 14.0, *) {
-            var children: [UIMenuElement] = [UIAction(title: NSLocalizedString("Choose another emoji…", comment: "reaction picker"), image: UIImage(systemName: "face.smiling")) { [weak self] _ in self?.details() }]
-            if let menu = messageActions { children.append(contentsOf: menu.children) }
-            strip.more.menu = UIMenu(title: "", children: children)
-            strip.more.showsMenuAsPrimaryAction = true
-        } else { strip.more.addTarget(self, action: #selector(details), for: .touchUpInside) }
+        strip.more.addTarget(self, action: #selector(chooseEmoji), for: .touchUpInside)
     }
-    @objc private func details() {
+    @objc private func chooseEmoji() {
         guard let host = host else { return }
-        dismiss(animated: true) { MessageReactionsViewController.show(item: self.item, from: host) }
+        dismiss(animated: true) { MessageReactionsViewController.showEmojiPicker(item: self.item, from: host) }
     }
     private func toggle(_ emoji: String) {
         guard !sending else { return }
@@ -199,5 +193,4 @@ final class MessageReactionPopover: UIViewController, UIPopoverPresentationContr
             }
         }
     }
-    func adaptivePresentationStyle(for controller: UIPresentationController) -> UIModalPresentationStyle { .none }
 }

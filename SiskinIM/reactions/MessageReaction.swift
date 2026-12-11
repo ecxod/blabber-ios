@@ -4,7 +4,7 @@ import Martin
 /// XEP-0444 replaces the sender's entire set, including the empty set.
 enum MessageReaction {
     static let namespace = "urn:xmpp:reactions:0"
-    static let suggestions = ["👍", "❤️", "😂", "🎉", "😮", "😢", "🙏", "👎"]
+    static let suggestions = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
     struct Update: Equatable {
         let target: String
         let emojis: [String]
@@ -12,6 +12,7 @@ enum MessageReaction {
 
     static func emoji(_ value: String) -> Bool {
         guard value.count == 1, value.utf8.count <= 64 else { return false }
+        if EmojiCatalog.shared?.contains(value) == true { return true }
         // Exclude plain ASCII digits, # and *, while retaining keycaps, flags,
         // skin tones and ZWJ sequences as one extended grapheme cluster.
         return value.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0.value == 0x20E3 || $0.value == 0xFE0F }

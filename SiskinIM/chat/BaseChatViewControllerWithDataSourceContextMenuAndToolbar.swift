@@ -26,7 +26,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
 
     fileprivate weak var timestampsSwitch: UIBarButtonItem? = nil;
     
-    var contextActions: [ContextAction] = [.showMap, .copy, .reply, .share, .report, .correct, .retract, .moderate, .deleteFailed, .more];
+    var contextActions: [ContextAction] = [.showMap, .reply, .share, .copy, .deleteLocal, .report, .correct, .retract, .moderate, .deleteFailed, .more];
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
@@ -71,6 +71,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         return presentedViewController == nil && MessageReactionStore.shared.target(for: item) != nil
     }
 
+    @available(iOS 14.0, *)
     @objc private func showQuickReactions(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began, let table = conversationLogController?.tableView,
               let path = table.indexPathForRow(at: gesture.location(in: table)),
@@ -78,22 +79,21 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
               let cell = table.cellForRow(at: path) as? BaseChatTableViewCell,
               let bubble = cell.messageBubble, presentedViewController == nil,
               MessageReactionStore.shared.target(for: item) != nil else { return }
-        let picker = MessageReactionPopover(item: item, host: self)
+        let sourceRect = bubble.convert(bubble.bounds, to: nil)
+        let picker = MessageReactionPopover(item: item, host: self, sourceRect: sourceRect,
+            snapshot: bubble.snapshotView(afterScreenUpdates: false) ?? UIView())
         let perform: (@escaping () -> Void) -> Void = { [weak picker] action in
             picker?.dismiss(animated: true, completion: action)
         }
+        var actions = prepareContextMenu(for: path, includeReactions: false, perform: perform)?.children ?? []
         if let attachment = cell as? AttachmentChatTableViewCell {
-            picker.messageActions = attachment.prepareContextMenu(includeReactions: false, perform: perform)
-        } else {
-            picker.messageActions = prepareContextMenu(for: path, includeReactions: false, perform: perform)
+            let fileActions = attachment.prepareContextMenu(includeReactions: false, perform: perform).children.filter {
+                [NSLocalizedString("Preview", comment: ""), NSLocalizedString("Download", comment: "")].contains($0.title)
+            }
+            actions.append(contentsOf: fileActions)
         }
-        guard let popover = picker.popoverPresentationController else { return }
-        // The conversation table is inverted. Convert to its visible parent so
-        // UIKit positions the strip in upright screen coordinates.
-        popover.sourceView = self.view
-        popover.sourceRect = bubble.convert(bubble.bounds, to: self.view)
-        popover.permittedArrowDirections = [.up, .down]
-        popover.delegate = picker
+        picker.messageActions = UIMenu(title: "", children: actions)
+        view.endEditing(true)
         UISelectionFeedbackGenerator().selectionChanged()
         present(picker, animated: true)
     }
@@ -164,12 +164,15 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
     
     public func executeContext(action: ContextAction, forItem item: ConversationEntry, at indexPath: IndexPath) {
         switch action {
+        case .deleteLocal:
+            DBChatHistoryStore.instance.remove(item: item)
         case .deleteFailed:
             if item.state.isError && item.state.direction == .outgoing { DBChatHistoryStore.instance.remove(item: item) }
         case .showMap:
             self.conversationLogController?.showMap(item: item);
         case .copy:
-            self.conversationLogController?.copyMessageInt(paths: [indexPath]);
+            if case .attachment(let url, _) = item.payload { UIPasteboard.general.string = url }
+            else { self.conversationLogController?.copyMessageInt(paths: [indexPath]) }
         case .reply:
             // something to do..
             self.conversationLogController?.getTextOfSelectedRows(paths: [indexPath], withTimestamps: false, handler: { [weak self] texts in
@@ -215,6 +218,12 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
     
     public func canExecuteContext(action: ContextAction, forItem item: ConversationEntry, at indexPath: IndexPath) -> Bool {
         switch action {
+        case .deleteLocal:
+            if item.state.isError && item.state.direction == .outgoing { return false }
+            switch item.payload {
+            case .message, .attachment, .location: return true
+            default: return false
+            }
         case .deleteFailed: return item.state.isError && item.state.direction == .outgoing
         case .showMap:
             guard case .location(_) = item.payload else {
@@ -228,6 +237,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         case .report:
             return false;
         case .share:
+            if case .attachment = item.payload { return DownloadStore.instance.url(for: "\(item.id)") != nil }
             return true;
         case .correct:
             if item.options.encryption.fingerprint?.hasPrefix("pgp27:") == true { return false }
@@ -259,9 +269,11 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         case more
         case showMap
         case deleteFailed
+        case deleteLocal
         
         var title: String {
             switch self {
+            case .deleteLocal: return NSLocalizedString("Delete locally", comment: "delete message only on this device")
             case .deleteFailed: return NSLocalizedString("Delete failed message", comment: "delete local error bubble")
             case .showMap:
                 return NSLocalizedString("Show map", comment: "context action label");
@@ -272,7 +284,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
             case .report:
                 return NSLocalizedString("Report & block…", comment: "context action label")
             case .share:
-                return NSLocalizedString("Share…", comment: "context action label");
+                return NSLocalizedString("Forward…", comment: "forward using the system share sheet");
             case .correct:
                 return NSLocalizedString("Correct…", comment: "context action label");
             case .retract:
@@ -286,6 +298,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         
         var image: UIImage? {
             switch self {
+            case .deleteLocal: return BlabberIconStyle.image(systemName: "trash")
             case .deleteFailed: return BlabberIconStyle.image(systemName: "trash")
             case .showMap:
                 return BlabberIconStyle.image(systemName: "map")
@@ -310,7 +323,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         
         var isDesctructive: Bool {
             switch self {
-            case .retract, .moderate, .deleteFailed:
+            case .retract, .moderate, .deleteFailed, .deleteLocal:
                 return true;
             default:
                 return false;
