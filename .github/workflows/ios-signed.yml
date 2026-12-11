@@ -246,10 +246,8 @@ jobs:
           tar -xzf "$RUNNER_TEMP/prepared-sdks/apple-sdks.tgz" -C Frameworks
       - name: Test server discovery and borrowed account lifecycle without a network connection
         run: bash Tools/check_registration.sh --offline
-      - name: Test native Swift-C-Go OTR sessions and fail-closed sending
+      - name: Test native Swift-C-Go OTR sessions and OpenPGP attachment decryption
         run: bash Tools/check_otr_bridge.sh
-      - name: Verify native OpenPGP and attachment previews in UIKit
-        run: python3 Tools/check_attachment_playback.py
       - name: Build app and extensions for iOS Simulator
         run: |
           set -o pipefail
