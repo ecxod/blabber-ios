@@ -85,25 +85,33 @@ class MucChatOccupantsTableViewController: UITableViewController {
         }
     }
     
-    private var dispatcher = QueueDispatcher(label: "MucChatOccupantsTableViewController");
-    
     var room: Room! {
         didSet {
-            cancellables.removeAll();
-            room.occupantsPublisher.throttle(for: 0.1, scheduler: self.dispatcher.queue, latest: true).sink(receiveValue: { [weak self] value in
-                self?.update(participants: value);
-            }).store(in: &cancellables);
+            cancellables.removeAll()
+            presenceObservers.removeAll()
+            room.occupantsPublisher.throttle(for: 0.1, scheduler: DispatchQueue.main, latest: true).sink { [weak self] participants in
+                guard let self = self else { return }
+                let identities = Set(participants.map(ObjectIdentifier.init))
+                self.presenceObservers = self.presenceObservers.filter { identities.contains($0.key) }
+                for participant in participants where self.presenceObservers[ObjectIdentifier(participant)] == nil {
+                    self.presenceObservers[ObjectIdentifier(participant)] = participant.$presence.map { presence in
+                        let item = presence.findChild(name: "x", xmlns: "http://jabber.org/protocol/muc#user")?.findChild(name: "item")
+                        return (item?.getAttribute("role") ?? "none") + "|" + (item?.getAttribute("affiliation") ?? "none")
+                    }.removeDuplicates().dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
+                        guard let self = self else { return }
+                        self.update(participants: self.room.occupants)
+                    }
+                }
+                self.update(participants: participants)
+            }.store(in: &cancellables)
+            room.$affiliation.combineLatest(room.statePublisher).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateManagementButton() }.store(in: &cancellables)
         }
     }
-    
+
     var mentionOccupant: ((String)->Void)? = nil;
     
     private var cancellables: Set<AnyCancellable> = [];
-    private let allGroups: [MucRole: ParticipantsGroup] = [
-        .moderator: ParticipantsGroup(role: .moderator),
-        .participant: ParticipantsGroup(role: .participant),
-        .visitor: ParticipantsGroup(role: .visitor)
-    ];
+    private var presenceObservers: [ObjectIdentifier: AnyCancellable] = [:]
     private var groups: [ParticipantsGroup] = [
     ];
     private let allRoles: [MucRole] = [.moderator, .participant, .visitor];
@@ -120,8 +128,12 @@ class MucChatOccupantsTableViewController: UITableViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
         tableView.reloadData()
-        if [.owner, .admin].contains(room.affiliation) {
+        updateManagementButton()
+    }
+    private func updateManagementButton() {
+        if room.state == .joined, room.context?.isConnected == true, [MucAffiliation.owner, .admin].contains(room.affiliation) {
             navigationItem.rightBarButtonItem = UIBarButtonItem(title: NSLocalizedString("Members and bans", comment: "MUC management"), style: .plain, target: self, action: #selector(manageMembers))
+            navigationItem.rightBarButtonItem?.accessibilityIdentifier = "groupMembersAndBans"
         } else { navigationItem.rightBarButtonItem = nil }
     }
     @objc private func manageMembers() {
@@ -132,54 +144,12 @@ class MucChatOccupantsTableViewController: UITableViewController {
     }
     
     private func update(participants: [MucOccupant]) {
-        let oldGroups = self.groups;
-        let newGroups = allRoles.map({ role in ParticipantsGroup(role: role, participants: participants.filter({ $0.role == role }).sorted(by: { (i1,i2) -> Bool in i1.nickname.lowercased() < i2.nickname.lowercased() })) }).filter({ !$0.participants.isEmpty });
-
-        let allChanges = newGroups.calculateChanges(from: oldGroups);
-//
-        let allChanges2 = newGroups.compactMap({ newGroup -> (ParticipantsGroup,ParticipantsGroup)? in
-            guard let oldGroup = oldGroups.first(where: { $0.role == newGroup.role }) else {
-                return nil;
-            }
-            return (oldGroup, newGroup);
-        }).map({ (old, new) in
-            return new.participants.calculateChanges(from: old.participants);
-        })
-
-        
-//        let oldParticipants = self.participants;
-//        let newParticipants = participants.sorted(by: { (i1,i2) -> Bool in i1.nickname.lowercased() < i2.nickname.lowercased() });
-//        let changes = newParticipants.calculateChanges(from: oldParticipants);
-            
-        DispatchQueue.main.sync {
-            //self.groups = newGroups;
-
-            self.groups = newGroups.map({ newGroup in
-                let group = allGroups[newGroup.role]!;
-                group.participants = newGroup.participants;
-                return group;
-            })
-            
-            self.tableView?.beginUpdates();
-
-            if !allChanges.removed.isEmpty {
-                tableView.deleteSections(allChanges.removed, with: .fade);
-            }
-            
-            for (idx, changes) in allChanges2.enumerated() {
-                self.tableView.deleteRows(at: changes.removed.map({ [idx, $0 ]}), with: .fade);
-                self.tableView.insertRows(at: changes.inserted.map({ [idx, $0 ]}), with: .fade);
-            }
-
-            if !allChanges.inserted.isEmpty {
-                tableView.insertSections(allChanges.inserted, with: .fade);
-            }
-
-//            self.tableView?.deleteRows(at: changes.removed.map({ IndexPath(row: $0, section: 0)}), with: .fade);
-//            self.tableView?.insertRows(at: changes.inserted.map({ IndexPath(row: $0, section: 0)}), with: .fade);
-            self.tableView?.endUpdates();
-            self.tableView?.isHidden = false;
-        }
+        // A role change can add/remove whole sections. Reload one coherent
+        // snapshot instead of mixing old section indexes with new role groups.
+        groups = allRoles.map { role in
+            ParticipantsGroup(role: role, participants: participants.filter { $0.role == role }.sorted { $0.nickname.localizedCaseInsensitiveCompare($1.nickname) == .orderedAscending })
+        }.filter { !$0.participants.isEmpty }
+        tableView.reloadData()
     }
 
     // MARK: - Table view data source

@@ -300,6 +300,7 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         if let bookmarks = room.context?.module(.pepBookmarks) {
             bookmarks.$currentBookmarks.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshEditMenu() }.store(in: &cancellables)
         }
+        room.statePublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshEditMenu() }.store(in: &cancellables)
         refreshEditMenu()
     }
 

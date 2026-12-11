@@ -34,6 +34,8 @@ enum MucManagementRequest {
               let listed: BooleanField = form.getField(named: "muc#roomconfig_publicroom") else { return false }
         let visibility: Field? = form.getField(named: "muc#roomconfig_whois")
         guard visibility is ListSingleField || visibility is TextSingleField else { return false }
+        let choices = visibility?.element.getChildren(name: "option").compactMap { $0.findChild(name: "value")?.value } ?? []
+        guard choices.isEmpty || choices.contains("anyone") else { return false }
         members.value = true
         listed.value = false
         if let field = visibility as? ListSingleField { field.value = "anyone" }

@@ -39,6 +39,12 @@ enum MucManagementChecks {
         form.removeField(named: "muc#roomconfig_whois")
         members.value = false; listed.value = true
         precondition(!MucManagementRequest.prepareEncryption(form) && !members.value && listed.value, "Missing server fields must not produce a partial privacy change")
+        let restricted = ListSingleField(name: "muc#roomconfig_whois")
+        let option = Element(name: "option")
+        option.addChild(Element(name: "value", cdata: "moderators"))
+        restricted.element.addChild(option)
+        form.addField(restricted)
+        precondition(!MucManagementRequest.prepareEncryption(form) && !members.value && listed.value, "Do not add memberships when the server does not offer non-anonymous mode")
         print("MUC admin IQs and privacy forms passed: role/affiliation distinction, anonymous targets and preservation of existing room settings")
     }
 }

@@ -89,10 +89,10 @@ enum MucGroupConfiguration {
                     guard current.allSatisfy({ $0.jid != nil || $0.nickname == room.nickname }) else {
                         throw failure("Some participant addresses are hidden. The group cannot be converted without preserving its participants.")
                     }
-                    let missing = current.filter { occupant in
+                    let missing = Set(current.filter { occupant in
                         guard let jid = occupant.jid?.bareJid else { return false }
                         return !members.contains(jid) && occupant.affiliation == .none
-                    }.compactMap { $0.jid?.bareJid }
+                    }.compactMap { $0.jid?.bareJid })
                     guard current.filter({ $0.affiliation != .none }).compactMap({ $0.jid?.bareJid }).allSatisfy({ members.contains($0) }) else {
                         throw failure("Memberships changed while preparing encryption. Refresh the member list and retry.")
                     }
