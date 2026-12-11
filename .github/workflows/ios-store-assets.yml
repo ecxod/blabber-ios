@@ -52,7 +52,7 @@ jobs:
 
   screenshots:
     needs: preflight
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 35
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
