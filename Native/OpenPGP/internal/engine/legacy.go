@@ -116,11 +116,23 @@ func encryptLegacy(r Request) (Response, error) {
 	}
 	return Response{Data: encoded.Bytes(), Fingerprint: strings.ToUpper(secret.GetFingerprint()), Signed: true}, nil
 }
+
+// Attachments have a separate binary result and bounded decompression budget.
+const MaxLegacyAttachment = 16 * 1024 * 1024
+const MaxLegacyAttachmentCiphertext = 20 * 1024 * 1024
+
 func decryptLegacy(r Request) (Response, error) {
-	if !validJID(r.Sender) || !validJID(r.Recipient) || len(r.Data) > MaxMessage*2 || len(r.SecretKeys) == 0 || len(r.SecretKeys) > 256 {
+	return decryptLegacyPayload(r, false)
+}
+func decryptLegacyPayload(r Request, attachment bool) (Response, error) {
+	maxPlain, maxCipher := MaxMessage, MaxMessage*2
+	if attachment {
+		maxPlain, maxCipher = MaxLegacyAttachment, MaxLegacyAttachmentCiphertext
+	}
+	if !validJID(r.Sender) || !validJID(r.Recipient) || len(r.Data) > maxCipher || len(r.SecretKeys) == 0 || len(r.SecretKeys) > 256 {
 		return Response{}, errors.New("Invalid classic OpenPGP ciphertext")
 	}
-	builder := pgp().Decryption().MaxDecompressedMessageSize(MaxMessage)
+	builder := pgp().Decryption().MaxDecompressedMessageSize(int64(maxPlain))
 	for _, data := range r.SecretKeys {
 		key, err := unlocked(data, "")
 		if err != nil {
@@ -151,7 +163,7 @@ func decryptLegacy(r Request) (Response, error) {
 		return Response{}, err
 	}
 	defer handle.ClearPrivateParams()
-	result, err := handle.Decrypt(r.Data, crypto.Bytes)
+	result, err := handle.Decrypt(r.Data, crypto.Auto)
 	if err != nil {
 		return Response{}, errors.New("Classic OpenPGP decryption failed")
 	}
@@ -166,7 +178,7 @@ func decryptLegacy(r Request) (Response, error) {
 	}
 	plain := result.Bytes()
 	defer clear(plain)
-	if !utf8.Valid(plain) || len(plain) > MaxMessage {
+	if (!attachment && !utf8.Valid(plain)) || len(plain) > maxPlain {
 		return Response{}, errors.New("Invalid classic OpenPGP text")
 	}
 	// A replayed OX envelope must not bypass its authenticated recipient and
@@ -184,7 +196,13 @@ func decryptLegacy(r Request) (Response, error) {
 			break
 		}
 	}
-	response := Response{Body: string(plain), Signed: signed}
+	response := Response{Signed: signed}
+	if attachment {
+		// plain is wiped on return; the response must own its binary bytes.
+		response.Data = append([]byte{}, plain...)
+	} else {
+		response.Body = string(plain)
+	}
 	if signed {
 		response.Fingerprint = strings.ToUpper(result.SignedByKey().GetFingerprint())
 	}

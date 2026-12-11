@@ -62,6 +62,20 @@ class DownloadManager: DeploymentSessionDelegate {
             
             itemDownloadInProgress.append(item.id);
             
+            // Recover files cached by older builds without fetching them again.
+            if let cached = DownloadStore.instance.url(for: "\(item.id)"),
+               OpenPGPLegacyPayload.isEncryptedAttachment(filename: cached.lastPathComponent),
+               !OpenPGPChatKey.isCandidate(file: cached) {
+                DispatchQueue.global(qos: .userInitiated).async {
+                    do { try self.storeDownload(cached, filename: cached.lastPathComponent, mimeType: nil, item: item) }
+                    catch {
+                        DBChatHistoryStore.instance.updateItem(for: item.conversation, id: item.id, updateAppendix: { $0.state = .error })
+                    }
+                    self.dispatcher.async { self.itemDownloadInProgress.removeAll { $0 == item.id } }
+                }
+                return true
+            }
+
             if let hash = Digest.sha1.digest(toHex: inUrl.data(using: .utf8)!), var params = SettingsStore.sharedDefaults.dictionary(forKey: "upload-\(hash)"), let filename = params["name"] as? String {
                 var jids: [BareJID] = (params["jids"] as? [String])?.map({ BareJID($0) }) ?? [];
 
@@ -113,7 +127,10 @@ class DownloadManager: DeploymentSessionDelegate {
             retrieveHeaders(session: downloadSession, url: url, completionHandler: { headersResult in
                 switch headersResult {
                 case .success(let suggestedFilename, let expectedSize, let mimeType):
-                    let isTooBig = expectedSize > maxSize;
+                    let isPGP = OpenPGPLegacyPayload.isEncryptedAttachment(filename: suggestedFilename, mimeType: mimeType)
+                        || OpenPGPLegacyPayload.isEncryptedAttachment(filename: url.lastPathComponent)
+                    let limit = isPGP ? min(maxSize, Int64(OpenPGPLegacyPayload.maxAttachmentCiphertext)) : maxSize
+                    let isTooBig = expectedSize > limit;
                     
                     DBChatHistoryStore.instance.updateItem(for: item.conversation, id: item.id, updateAppendix: { appendix in
                         appendix.filesize = Int(expectedSize);
@@ -133,7 +150,7 @@ class DownloadManager: DeploymentSessionDelegate {
                         return;
                     }
                                         
-                    self.download(session: self.downloadSession, url: url, expectedSize: expectedSize, completionHandler: { result in
+                    self.download(session: self.downloadSession, url: url, expectedSize: isPGP ? limit : expectedSize, completionHandler: { result in
                         switch result {
                         case .success((let downloadedUrl, let filename)):
                             var dataConsumer: Cipher.TempFileConsumer?;
@@ -163,11 +180,13 @@ class DownloadManager: DeploymentSessionDelegate {
                                 }
                                 dataConsumer?.close();
                             }
-                            //let id = UUID().uuidString;
-                            _ = DownloadStore.instance.store(dataConsumer?.url ?? downloadedUrl, filename: filename, with: "\(item.id)");
-                            DBChatHistoryStore.instance.updateItem(for: item.conversation, id: item.id, updateAppendix: { appendix in
-                                appendix.state = .downloaded;
-                            });
+                            do {
+                                try self.storeDownload(dataConsumer?.url ?? downloadedUrl, filename: filename,
+                                    mimeType: mimeType, originalFilename: OpenPGPLegacyPayload.isEncryptedAttachment(filename: suggestedFilename) ? suggestedFilename : url.lastPathComponent, item: item)
+                            } catch {
+                                // Never publish ciphertext or partial plaintext as a downloaded photo.
+                                DBChatHistoryStore.instance.updateItem(for: item.conversation, id: item.id, updateAppendix: { $0.state = .error })
+                            }
                             self.dispatcher.sync {
                                 self.itemDownloadInProgress = self.itemDownloadInProgress.filter({ (id) -> Bool in
                                     return item.id != id;
@@ -209,6 +228,49 @@ class DownloadManager: DeploymentSessionDelegate {
         }
     }
     
+    private func storeDownload(_ source: URL, filename: String, mimeType: String?, originalFilename: String? = nil, item: ConversationEntry) throws {
+        let encryptedName = [filename, originalFilename].compactMap { $0 }.first {
+            OpenPGPLegacyPayload.isEncryptedAttachment(filename: $0)
+        }
+        let isPGP = (encryptedName != nil || OpenPGPLegacyPayload.isEncryptedAttachment(filename: nil, mimeType: mimeType))
+            && !OpenPGPChatKey.isCandidate(file: source, mimeType: mimeType)
+        var name = URL(fileURLWithPath: filename).lastPathComponent
+        var local = source
+        var temporary: URL?
+        var plainSize: Int?
+        var plainMime: String?
+        defer { if let temporary = temporary { try? FileManager.default.removeItem(at: temporary) } }
+        if isPGP {
+            let data = try OpenPGPLegacyService.shared.decryptAttachment(file: source, item: item)
+            name = OpenPGPLegacyPayload.decryptedFilename(encryptedName ?? filename)
+            if name == "\(item.id)" { name = "attachment-" + name }
+            let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            temporary = temp
+            try data.write(to: temp, options: [.atomic, .completeFileProtection])
+            local = temp
+            plainSize = data.count
+            let ext = URL(fileURLWithPath: name).pathExtension
+            if let uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, ext as CFString, nil)?.takeRetainedValue(),
+               let mime = UTTypeCopyPreferredTagWithClass(uti, kUTTagClassMIMEType)?.takeRetainedValue() {
+                plainMime = mime as String
+            }
+        }
+        let stored = DownloadStore.instance.store(local, filename: name, with: "\(item.id)")
+        guard FileManager.default.fileExists(atPath: stored.path),
+              DownloadStore.instance.url(for: "\(item.id)") == stored else { throw CocoaError(.fileWriteUnknown) }
+        if isPGP, source != stored, source.deletingLastPathComponent() == stored.deletingLastPathComponent() {
+            try? FileManager.default.removeItem(at: source)
+        }
+        DBChatHistoryStore.instance.updateItem(for: item.conversation, id: item.id, updateAppendix: { appendix in
+            if isPGP {
+                appendix.filename = name
+                appendix.filesize = plainSize
+                appendix.mimetype = plainMime ?? "application/octet-stream"
+            }
+            appendix.state = .downloaded
+        })
+    }
+
     func download(session: URLSession, url: URL, expectedSize: Int64, completionHandler: @escaping (Result<(URL,String), DownloadError>)->Void) {
         guard DeploymentPolicy.allowsHTTP(url) else {
             completionHandler(.failure(.networkError(error: DeploymentPolicy.Violation.service)));

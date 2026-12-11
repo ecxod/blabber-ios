@@ -84,6 +84,14 @@ class DownloadStore {
         }
         
         try? FileManager.default.copyItem(at: source, to: fileDir.appendingPathComponent(filename));
+        // A decrypted attachment has a different filename than its cached ciphertext.
+        let link = fileDir.appendingPathComponent(id)
+        let destination = fileDir.appendingPathComponent(filename)
+        if FileManager.default.fileExists(atPath: destination.path),
+           let previous = try? FileManager.default.destinationOfSymbolicLink(atPath: link.path),
+           URL(fileURLWithPath: previous).lastPathComponent != filename {
+            try? FileManager.default.removeItem(at: link)
+        }
         if !FileManager.default.fileExists(atPath: fileDir.appendingPathComponent(id).path) {
             try! FileManager.default.createSymbolicLink(at: fileDir.appendingPathComponent(id), withDestinationURL: fileDir.appendingPathComponent(filename));
         }

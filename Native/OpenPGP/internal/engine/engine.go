@@ -168,6 +168,8 @@ func Process(r Request) (Response, error) {
 		return encryptLegacy(r)
 	case "decryptLegacy":
 		return decryptLegacy(r)
+	case "decryptLegacyAttachment":
+		return decryptLegacyPayload(r, true)
 	case "signLegacyPresence":
 		return signLegacyPresence(r)
 	case "generate":

@@ -39,6 +39,19 @@ APNs credentials. Device/TestFlight distribution still requires signing with our
 Apple Developer account. The upstream App Store app uses a different app identity
 and push service; it is not this fork.
 
+## Classic OpenPGP attachments
+
+Incoming `.pgp` / `.gpg` attachments (including `photo.jpg.pgp`) are decrypted
+with the receiving account's stored private keys before being cached or previewed.
+The original filename extension and media type are restored for the normal image,
+audio or video preview. Tap an encrypted file cached by an older build to decrypt
+it locally. OpenPGP key attachments still open the key import screen.
+
+Unsigned classic files are supported; embedded signatures must validate against
+an assigned, trusted key for the actual sender. Damaged files and unavailable
+keys leave the attachment in the retryable error state. Limits are 20 MiB for
+the encrypted download and 16 MiB for the decrypted/decompressed file.
+
 ## Development
 
 On macOS with Xcode installed:

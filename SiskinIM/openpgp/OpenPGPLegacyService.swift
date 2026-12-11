@@ -99,6 +99,34 @@ final class OpenPGPLegacyService {
         return try OpenPGPCrypto.execute(.init(operation: "decryptLegacy", sender: identity.stringValue, recipient: destination.stringValue, secretKeys: store.secrets(account: account.stringValue), publicKeys: keys.map { .init(jid: identity.stringValue, data: $0.data) }, data: data, verificationTime: Int64(timestamp.timeIntervalSince1970)))
     }
 
+    /// Use only this account's private keys, and only the actual author's
+    /// assigned public keys. Unsigned files are supported like legacy text.
+    func decryptAttachment(file: URL, item: ConversationEntry) throws -> Data {
+        guard let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              size <= OpenPGPLegacyPayload.maxAttachmentCiphertext else {
+            throw OpenPGPCrypto.Failure("OpenPGP attachment is too large")
+        }
+        let identity: BareJID?
+        if item.state.direction == .outgoing { identity = item.conversation.account }
+        else {
+            switch item.sender {
+            case .buddy: identity = item.conversation.jid
+            case .occupant(_, let jid), .participant(_, _, let jid): identity = jid
+            default: identity = nil
+            }
+        }
+        // An unknown group author can still send unsigned encrypted files.
+        // No room/contact key is substituted for an unknown author's signature.
+        let sender = identity?.stringValue ?? item.conversation.jid.stringValue
+        let keys = identity.map { store.keys(account: item.conversation.account.stringValue, jid: $0.stringValue).filter { $0.trusted } } ?? []
+        let result = try OpenPGPCrypto.execute(.init(operation: "decryptLegacyAttachment", sender: sender,
+            recipient: item.conversation.account.stringValue,
+            secretKeys: store.secrets(account: item.conversation.account.stringValue),
+            publicKeys: keys.map { .init(jid: sender, data: $0.data) }, data: Data(contentsOf: file)))
+        guard let data = result.data else { throw OpenPGPCrypto.Failure("OpenPGP attachment decryption failed") }
+        return data
+    }
+
     func presenceSignature(account: BareJID, status: String?) -> Element? {
         guard let key = try? store.activeSecret(account: account.stringValue),
               let result = try? OpenPGPCrypto.execute(.init(operation: "signLegacyPresence", account: account.stringValue, key: key, data: Data((status ?? "").utf8))),
