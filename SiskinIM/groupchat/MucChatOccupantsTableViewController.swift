@@ -85,25 +85,33 @@ class MucChatOccupantsTableViewController: UITableViewController {
         }
     }
     
-    private var dispatcher = QueueDispatcher(label: "MucChatOccupantsTableViewController");
-    
     var room: Room! {
         didSet {
-            cancellables.removeAll();
-            room.occupantsPublisher.throttle(for: 0.1, scheduler: self.dispatcher.queue, latest: true).sink(receiveValue: { [weak self] value in
-                self?.update(participants: value);
-            }).store(in: &cancellables);
+            cancellables.removeAll()
+            presenceObservers.removeAll()
+            room.occupantsPublisher.throttle(for: 0.1, scheduler: DispatchQueue.main, latest: true).sink { [weak self] participants in
+                guard let self = self else { return }
+                let identities = Set(participants.map(ObjectIdentifier.init))
+                self.presenceObservers = self.presenceObservers.filter { identities.contains($0.key) }
+                for participant in participants where self.presenceObservers[ObjectIdentifier(participant)] == nil {
+                    self.presenceObservers[ObjectIdentifier(participant)] = participant.$presence.map { presence in
+                        let item = presence.findChild(name: "x", xmlns: "http://jabber.org/protocol/muc#user")?.findChild(name: "item")
+                        return (item?.getAttribute("role") ?? "none") + "|" + (item?.getAttribute("affiliation") ?? "none")
+                    }.removeDuplicates().dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
+                        guard let self = self else { return }
+                        self.update(participants: self.room.occupants)
+                    }
+                }
+                self.update(participants: participants)
+            }.store(in: &cancellables)
+            room.$affiliation.combineLatest(room.statePublisher).receive(on: DispatchQueue.main).sink { [weak self] _ in self?.updateManagementButton() }.store(in: &cancellables)
         }
     }
-    
+
     var mentionOccupant: ((String)->Void)? = nil;
     
     private var cancellables: Set<AnyCancellable> = [];
-    private let allGroups: [MucRole: ParticipantsGroup] = [
-        .moderator: ParticipantsGroup(role: .moderator),
-        .participant: ParticipantsGroup(role: .participant),
-        .visitor: ParticipantsGroup(role: .visitor)
-    ];
+    private var presenceObservers: [ObjectIdentifier: AnyCancellable] = [:]
     private var groups: [ParticipantsGroup] = [
     ];
     private let allRoles: [MucRole] = [.moderator, .participant, .visitor];
@@ -120,60 +128,28 @@ class MucChatOccupantsTableViewController: UITableViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
         tableView.reloadData()
+        updateManagementButton()
+    }
+    private func updateManagementButton() {
+        if room.state == .joined, room.context?.isConnected == true, [MucAffiliation.owner, .admin].contains(room.affiliation) {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(title: NSLocalizedString("Members and bans", comment: "MUC management"), style: .plain, target: self, action: #selector(manageMembers))
+            navigationItem.rightBarButtonItem?.accessibilityIdentifier = "groupMembersAndBans"
+        } else { navigationItem.rightBarButtonItem = nil }
+    }
+    @objc private func manageMembers() {
+        navigationController?.pushViewController(MucMemberManagementController(room: room), animated: true)
     }
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated);
     }
     
     private func update(participants: [MucOccupant]) {
-        let oldGroups = self.groups;
-        let newGroups = allRoles.map({ role in ParticipantsGroup(role: role, participants: participants.filter({ $0.role == role }).sorted(by: { (i1,i2) -> Bool in i1.nickname.lowercased() < i2.nickname.lowercased() })) }).filter({ !$0.participants.isEmpty });
-
-        let allChanges = newGroups.calculateChanges(from: oldGroups);
-//
-        let allChanges2 = newGroups.compactMap({ newGroup -> (ParticipantsGroup,ParticipantsGroup)? in
-            guard let oldGroup = oldGroups.first(where: { $0.role == newGroup.role }) else {
-                return nil;
-            }
-            return (oldGroup, newGroup);
-        }).map({ (old, new) in
-            return new.participants.calculateChanges(from: old.participants);
-        })
-
-        
-//        let oldParticipants = self.participants;
-//        let newParticipants = participants.sorted(by: { (i1,i2) -> Bool in i1.nickname.lowercased() < i2.nickname.lowercased() });
-//        let changes = newParticipants.calculateChanges(from: oldParticipants);
-            
-        DispatchQueue.main.sync {
-            //self.groups = newGroups;
-
-            self.groups = newGroups.map({ newGroup in
-                let group = allGroups[newGroup.role]!;
-                group.participants = newGroup.participants;
-                return group;
-            })
-            
-            self.tableView?.beginUpdates();
-
-            if !allChanges.removed.isEmpty {
-                tableView.deleteSections(allChanges.removed, with: .fade);
-            }
-            
-            for (idx, changes) in allChanges2.enumerated() {
-                self.tableView.deleteRows(at: changes.removed.map({ [idx, $0 ]}), with: .fade);
-                self.tableView.insertRows(at: changes.inserted.map({ [idx, $0 ]}), with: .fade);
-            }
-
-            if !allChanges.inserted.isEmpty {
-                tableView.insertSections(allChanges.inserted, with: .fade);
-            }
-
-//            self.tableView?.deleteRows(at: changes.removed.map({ IndexPath(row: $0, section: 0)}), with: .fade);
-//            self.tableView?.insertRows(at: changes.inserted.map({ IndexPath(row: $0, section: 0)}), with: .fade);
-            self.tableView?.endUpdates();
-            self.tableView?.isHidden = false;
-        }
+        // A role change can add/remove whole sections. Reload one coherent
+        // snapshot instead of mixing old section indexes with new role groups.
+        groups = allRoles.map { role in
+            ParticipantsGroup(role: role, participants: participants.filter { $0.role == role }.sorted { $0.nickname.localizedCaseInsensitiveCompare($1.nickname) == .orderedAscending })
+        }.filter { !$0.participants.isEmpty }
+        tableView.reloadData()
     }
 
     // MARK: - Table view data source
@@ -213,59 +189,50 @@ class MucChatOccupantsTableViewController: UITableViewController {
         let occupant = groups[indexPath.section].participants[indexPath.row];
 
         if let fn = mentionOccupant {
-            fn(occupant.nickname);
+            fn(occupant.nickname)
+            navigationController?.popViewController(animated: true)
+            return
         }
-        self.navigationController?.popViewController(animated: true);
+        let target = MucMemberActions.Target(occupant)
+        let alert = UIAlertController(title: occupant.nickname, message: MucManagementPolicy.affiliationTitle(occupant.affiliation.rawValue), preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Private message", comment: ""), style: .default) { [weak self] _ in self?.privateMessage(to: occupant) })
+        for action in MucMemberActions.policy(room: room, target: target).actions {
+            alert.addAction(UIAlertAction(title: action.title, style: action.destructive ? .destructive : .default) { [weak self] _ in
+                guard let self = self else { return }
+                MucMemberActions.confirm(action, room: self.room, target: target, host: self)
+            })
+        }
+        if room.role == .moderator && !room.roomFeatures.contains(.moderated) {
+            alert.message = (alert.message ?? "") + "\n\n" + NSLocalizedString("Muting requires a moderated group. An owner can enable this in group settings.", comment: "MUC muting prerequisite")
+        }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert.popoverPresentationController?.sourceView = tableView
+        alert.popoverPresentationController?.sourceRect = tableView.rectForRow(at: indexPath)
+        present(alert, animated: true)
     }
-    
+
+    private func privateMessage(to participant: MucOccupant) {
+        let details = String.localizedStringWithFormat(NSLocalizedString("Enter message to send to: %@", comment: ""), participant.nickname)
+            + "\n\n" + NSLocalizedString("This MUC private message is relayed through the room without end-to-end encryption.", comment: "")
+        let alert = UIAlertController(title: NSLocalizedString("Private message", comment: ""), message: details, preferredStyle: .alert)
+        alert.addTextField(configurationHandler: nil)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Send", comment: ""), style: .default) { [weak self, weak alert] _ in
+            guard let self = self, let text = alert?.textFields?.first?.text else { return }
+            self.room.sendPrivateMessage(to: participant, text: text)
+        })
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        present(alert, animated: true)
+    }
+
     override func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
-        guard room.state == .joined else {
-            return nil;
+        guard room.state == .joined else { return nil }
+        let participant = groups[indexPath.section].participants[indexPath.row]
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+            guard let self = self else { return nil }
+            var actions = MucMemberActions.menu(room: self.room, target: .init(participant), host: self)
+            actions.insert(UIAction(title: NSLocalizedString("Private message", comment: "")) { [weak self] _ in self?.privateMessage(to: participant) }, at: 0)
+            return UIMenu(title: participant.nickname, children: actions)
         }
-        
-        let participant = groups[indexPath.section].participants[indexPath.row];
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil, actionProvider: { suggestedActions in
-            var actions: [UIAction] = [];
-            actions.append(UIAction(title: NSLocalizedString("Private message", comment: "action label"), handler: { action in
-                let details = String.localizedStringWithFormat(NSLocalizedString("Enter message to send to: %@", comment: "alert body"), participant.nickname)
-                    + "\n\n" + NSLocalizedString("This MUC private message is relayed through the room without end-to-end encryption.", comment: "MUC PM encryption status")
-                let alert = UIAlertController(title: NSLocalizedString("Private message", comment: "action label"), message: details, preferredStyle: .alert);
-                alert.addTextField(configurationHandler: nil);
-                alert.addAction(UIAlertAction(title: NSLocalizedString("Send", comment: "button label"), style: .default, handler: { action in
-                    guard let text = alert.textFields?.first?.text else {
-                        return;
-                    }
-                    self.room.sendPrivateMessage(to: participant, text: text);
-                }));
-                alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
-                self.present(alert, animated: true, completion: nil);
-            }));
-            if let jid = participant.jid, self.room.affiliation == MucAffiliation.admin {
-                actions.append(UIAction(title: NSLocalizedString("Ban user", comment: "action label"), handler: { action in
-                    guard let mucModule = self.room.context?.module(.muc) else {
-                        return;
-                    }
-                    let alert = UIAlertController(title: NSLocalizedString("Banning user", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Do you want to ban user %@?", comment: "alert body"), participant.nickname), preferredStyle: .alert);
-                    alert.addAction(UIAlertAction(title: "Yes", style: .destructive, handler: { action in
-                        mucModule.setRoomAffiliations(to: self.room, changedAffiliations: [MucModule.RoomAffiliation(jid: jid, affiliation: .outcast)], completionHandler: { result in
-                            switch result {
-                            case .success(_):
-                                break;
-                            case .failure(let error):
-                                DispatchQueue.main.async {
-                                    let alert = UIAlertController(title: String.localizedStringWithFormat(NSLocalizedString("Banning user %@ failed", comment: "alert title"), participant.nickname), message: String.localizedStringWithFormat(NSLocalizedString("Server returned an error: %@", comment: "alert body"), error.localizedDescription), preferredStyle: .alert);
-                                    alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "button label"), style: .cancel, handler: nil));
-                                    self.present(alert, animated: true, completion: nil);
-                                }
-                            }
-                        });
-                    }))
-                    alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
-                    self.present(alert, animated: true, completion: nil);
-                }));
-            }
-            return UIMenu(title: "", children: actions);
-        });
     }
 
     /*

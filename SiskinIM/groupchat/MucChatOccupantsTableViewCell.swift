@@ -71,7 +71,13 @@ class MucChatOccupantsTableViewCell: UITableViewCell {
                 
                 occupant.$presence.map({ $0.show }).receive(on: DispatchQueue.main).assign(to: \.status, on: avatarStatusView).store(in: &cancellables);
 //                occupant.$presence.map(XMucUserElement.extract(from: )).map({ $0?.role ?? .none }).map({ "\(nickname) \(MucChatOccupantsTableViewCell.roleToEmoji($0))" }).receive(on: DispatchQueue.main).assign(to: \.text, on: nicknameLabel).store(in: &cancellables);
-                occupant.$presence.map({ $0.status }).receive(on: DispatchQueue.main).assign(to: \.text, on: statusLabel).store(in: &cancellables);
+                statusLabel.numberOfLines = 0
+                occupant.$presence.map { presence -> String in
+                    let item = presence.findChild(name: "x", xmlns: "http://jabber.org/protocol/muc#user")?.findChild(name: "item")
+                    let affiliation = MucManagementPolicy.affiliationTitle(item?.getAttribute("affiliation") ?? "none")
+                    let role = item?.getAttribute("role") == "visitor" ? NSLocalizedString("Visitor", comment: "MUC role") : nil
+                    return [affiliation, role, presence.status].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                }.receive(on: DispatchQueue.main).assign(to: \.text, on: statusLabel).store(in: &cancellables);
             }
         }
     }

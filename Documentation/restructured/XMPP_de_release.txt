@@ -1,22 +1,31 @@
-Blabber — complete emoji reactions and large single-emoji messages
+Blabber — group owner controls, roles and moderation
 
-Long-press a message to see six quick reactions and a plus button above the
-message, with the existing message actions below it. Plus opens a sheet from
-the bottom with the full supported emoji list, category headers, German/English
-search, skin tone variants and selected-reaction highlighting. The Unicode 18.0
-catalog is bundled for offline use; unsupported device glyphs are hidden.
+Adds owner controls for the server-side group name, avatar and subject. A visible
+Manage group button opens configuration and member management. Avatar changes
+preserve the remaining vCard data; renaming preserves unrelated room form fields.
 
-Exactly one emoji is displayed large and centered in a separate bubble, including
-family/ZWJ sequences, flags and skin tone modifiers. Ordinary text and multiple
-emojis keep the existing size. VoiceOver labels and Dynamic Type are retained.
+Owners can appoint owners/administrators and prepare a group for OMEMO or OpenPGP.
+Preparation preserves current participants as members, makes the room hidden,
+members-only and non-anonymous, and verifies the server's privacy features and
+complete membership list. It selects outgoing encryption for this device; other
+devices retain their own choice and older history is unchanged.
 
-Forwarding uses the native iOS share sheet. Local deletion remains separate from
-message retraction and requires confirmation. Attachment previews/downloads stay
-available in the lower message menu.
+Participant actions distinguish temporary moderator/voice roles from permanent
+affiliations. Owner/admin member management includes offline members, ban removal
+and membership changes. Moderators can kick and control voice within their
+permissions; banning requires admin/owner rights. Owners can enable room
+moderation, which is required for muting visitors effectively. Role, affiliation
+and target identity are rechecked before sending changes; failures stay visible.
 
-Validation includes the complete 3,963-entry catalog, German/English search and
-single-emoji boundaries, plus Simulator checks for context layout, plus-to-sheet
-navigation, skin tone selection, cancellation and large emoji layout. Sources
-and source checksums are pinned; Unicode's license is included.
+Complete membership snapshots retain offline recipients and reject stale/partial
+responses. Membership changes invalidate encryption recipients, and in-flight
+OMEMO/OpenPGP sends recheck the recipient set before dispatch. Failed sends are
+retained for retry instead of being silently dropped.
+
+Includes the preceding full emoji picker, six-reaction-plus context layout and
+large single-emoji messages. Validation covers privilege boundaries, snapshot
+invalidation, role/affiliation IQs, preservation of existing room configuration,
+UIKit emoji interaction and the full iOS Simulator build. No live rooms were
+modified for testing.
 
 This is a source release; it does not contain a new installable iPhone build.

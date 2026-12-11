@@ -106,35 +106,16 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
     @Published
     public var roomFeatures: Set<Feature> = [] {
         didSet {
-            if self.roomFeatures.contains(.membersOnly) && self.roomFeatures.contains(.nonAnonymous) {
-                if let mucModule = context?.module(.muc) {
-                    var members: [JID] = [];
-                    let group = DispatchGroup();
-                    for affiliation: MucAffiliation in [.member, .admin, .owner] {
-                        group.enter();
-                        mucModule.getRoomAffiliations(from: self, with: affiliation, completionHandler: { result in
-                            switch result {
-                            case .success(let affs):
-                                members.append(contentsOf: affs.map({ $0.jid }));
-                            case .failure(_):
-                                break;
-                            }
-                            group.leave();
-                        });
-                    }
-                    group.notify(queue: DispatchQueue.global(), execute: { [weak self] in
-                        self?.dispatcher.async {
-                            self?._members = members;
-                        }
-                    })
-                }
-            }
+            if roomFeatures.contains(.membersOnly) && roomFeatures.contains(.nonAnonymous) {
+                refreshEncryptionMembers()
+            } else { membershipSnapshot.invalidate() }
         }
     }
-        
+
     public enum Feature: String {
         case membersOnly = "muc_membersonly"
         case nonAnonymous = "muc_nonanonymous"
+        case moderated = "muc_moderated"
         case messageModeration = "urn:xmpp:message-moderate:0"
     }
     
@@ -171,13 +152,48 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
     }
     
     private static let nonMembersAffiliations: Set<MucAffiliation> = [.none, .outcast];
-    private var _members: [JID]?;
-    public var members: [JID]? {
-        return dispatcher.sync {
-            return _members;
+    private let membershipSnapshot = MucMembershipSnapshot()
+    private var membershipRefresh: DispatchWorkItem?
+    private var membershipObservers: [ObjectIdentifier: AnyCancellable] = [:]
+    public var members: [JID]? { membershipSnapshot.values?.map { JID($0) } }
+
+    func refreshEncryptionMembers(completion: @escaping (Result<[BareJID], Error>) -> Void = { _ in }) {
+        let request = membershipSnapshot.invalidate()
+        guard roomFeatures.contains(.membersOnly), roomFeatures.contains(.nonAnonymous),
+              let muc = context?.module(.muc) else {
+            completion(.failure(OpenPGPCrypto.Failure(NSLocalizedString("Encrypted group membership is unavailable.", comment: "MUC membership")))); return
+        }
+        let affiliations: [MucAffiliation] = [.member, .admin, .owner]
+        func fetch(_ index: Int, _ lists: [[String]]) {
+            guard index < affiliations.count else {
+                guard self.membershipSnapshot.commit(request, lists: lists, account: self.account.stringValue),
+                      let members = self.membershipSnapshot.values else {
+                    completion(.failure(OpenPGPCrypto.Failure(NSLocalizedString("The server did not return a complete room member list.", comment: "MUC membership")))); return
+                }
+                completion(.success(members.map { BareJID($0) })); return
+            }
+            muc.getRoomAffiliations(from: self, with: affiliations[index]) { result in
+                switch result {
+                case .success(let entries): fetch(index + 1, lists + [entries.map { $0.jid.bareJid.stringValue }])
+                case .failure(let error): completion(.failure(error))
+                }
+            }
+        }
+        fetch(0, [])
+    }
+
+    private func scheduleMembershipRefresh() {
+        guard roomFeatures.contains(.membersOnly), roomFeatures.contains(.nonAnonymous) else { return }
+        membershipSnapshot.invalidate()
+        dispatcher.async { [weak self] in
+            guard let self = self else { return }
+            self.membershipRefresh?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.refreshEncryptionMembers() }
+            self.membershipRefresh = work
+            self.dispatcher.queue.asyncAfter(deadline: .now() + 0.2, execute: work)
         }
     }
-    
+
     public var occupants: [MucOccupant] {
         return dispatcher.sync {
             return self.occupantsStore.occupants;
@@ -194,15 +210,11 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         let occupant = MucOccupant(nickname: nickname, presence: presence, for: self);
         dispatcher.async(flags: .barrier) {
             self.occupantsStore.add(occupant: occupant);
-            if let jid = occupant.jid {
-                if !Room.nonMembersAffiliations.contains(occupant.affiliation) {
-                    if !(self._members?.contains(jid) ?? false) {
-                        self._members?.append(jid);
-                    }
-                } else {
-                    self._members = self._members?.filter({ $0 != jid });
-                }
-            }
+            self.membershipObservers[ObjectIdentifier(occupant)] = occupant.$presence.map { presence in
+                let item = presence.findChild(name: "x", xmlns: "http://jabber.org/protocol/muc#user")?.findChild(name: "item")
+                return (item?.getAttribute("affiliation") ?? "none") + "|" + (item?.getAttribute("jid") ?? "")
+            }.removeDuplicates().dropFirst().sink { [weak self] _ in self?.scheduleMembershipRefresh() }
+            self.scheduleMembershipRefresh()
         }
         return occupant;
     }
@@ -210,12 +222,13 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
     public func remove(occupant: MucOccupant) {
         dispatcher.async(flags: .barrier) {
             self.occupantsStore.remove(occupant: occupant);
-            if let jid = occupant.jid {
-                self._members = self._members?.filter({ $0 != jid });
-            }
+            self.membershipObservers.removeValue(forKey: ObjectIdentifier(occupant))
+            // A departure is not a revoked membership. Re-read all affiliations
+            // so offline members remain recipients and banned users are removed.
+            self.scheduleMembershipRefresh()
         }
     }
-    
+
     public func addTemp(nickname: String, occupant: MucOccupant) {
         dispatcher.async(flags: .barrier) {
             self.occupantsStore.addTemp(nickname: nickname, occupant: occupant);
@@ -246,7 +259,9 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             self.state = state;
             if state != .joined && state != .requested {
                 self.occupantsStore.removeAll();
-                self._members = nil;
+                self.membershipSnapshot.invalidate()
+                self.membershipRefresh?.cancel()
+                self.membershipObservers.removeAll()
             }
         }
     }
@@ -279,13 +294,19 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         if encryption == .omemo {
             guard features.contains(.omemo), let omemoModule = context?.modulesManager.module(.omemo) else { return };
             guard let members = self.members else {
-                return;
+                omemoFailure(OpenPGPCrypto.Failure(NSLocalizedString("Group membership is being refreshed. The message has not been sent. Please retry.", comment: "MUC membership refresh")), message: message, data: text, attachment: nil, original: nil)
+                refreshEncryptionMembers()
+                return
             }
             OMEMOMessageEncryption.encode(message: message, context: omemoModule.context!, recipients: members.map({ $0.bareJid }), completionHandler: { result in
                 switch result {
                 case .failure(let error):
                     self.omemoFailure(error, message: message, data: text, attachment: nil, original: nil);
                 case .successMessage(let message, let fingerprint):
+                    guard self.membershipSnapshot.matches(members.map { $0.bareJid.stringValue }) else {
+                        self.omemoFailure(OpenPGPCrypto.Failure(NSLocalizedString("Group membership changed during encryption. The message has not been sent. Please retry.", comment: "MUC membership race")), message: message, data: text, attachment: nil, original: nil)
+                        return
+                    }
                     super.send(message: message, completionHandler: nil);
                     if #available(iOS 15.0, *) {
                         let sender = INPerson(personHandle: INPersonHandle(value: self.account.stringValue, type: .unknown), nameComponents: nil, displayName: self.nickname, image: AvatarManager.instance.avatar(for: self.account, on: self.account)?.inImage(), contactIdentifier: nil, customIdentifier: self.account.stringValue, isMe: true, suggestionType: .instantMessageAddress);
@@ -375,14 +396,21 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
                 return;
             };
             guard let members = self.members else {
-                completionHandler?();
-                return;
+                omemoFailure(OpenPGPCrypto.Failure(NSLocalizedString("Group membership is being refreshed. The message has not been sent. Please retry.", comment: "MUC membership refresh")), message: message, data: uploadedUrl, attachment: appendix, original: originalUrl)
+                refreshEncryptionMembers()
+                completionHandler?()
+                return
             }
             OMEMOMessageEncryption.encode(message: message, context: omemoModule.context!, recipients: members.map({ $0.bareJid }), completionHandler: { result in
                 switch result {
                 case .failure(let error):
                     self.omemoFailure(error, message: message, data: uploadedUrl, attachment: appendix, original: originalUrl);
                 case .successMessage(let message, let fingerprint):
+                    guard self.membershipSnapshot.matches(members.map { $0.bareJid.stringValue }) else {
+                        self.omemoFailure(OpenPGPCrypto.Failure(NSLocalizedString("Group membership changed during encryption. The message has not been sent. Please retry.", comment: "MUC membership race")), message: message, data: uploadedUrl, attachment: appendix, original: originalUrl)
+                        completionHandler?()
+                        return
+                    }
                     super.send(message: message, completionHandler: nil);
                     if #available(iOS 15.0, *) {
                         let sender = INPerson(personHandle: INPersonHandle(value: self.account.stringValue, type: .unknown), nameComponents: nil, displayName: self.nickname, image: AvatarManager.instance.avatar(for: self.account, on: self.account)?.inImage(), contactIdentifier: nil, customIdentifier: self.account.stringValue, isMe: true, suggestionType: .instantMessageAddress);
@@ -420,7 +448,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
     }
     
     private func omemoFailure(_ error: Error, message: Message, data: String, attachment: ChatAttachmentAppendix?, original: URL?) {
-        let explanation = NSLocalizedString("OMEMO could not encrypt for every selected device. The message has not been sent.", comment: "OMEMO send failure")
+        let explanation = error is OpenPGPCrypto.Failure ? error.localizedDescription : NSLocalizedString("OMEMO could not encrypt for every selected device. The message has not been sent.", comment: "OMEMO send failure")
         // Retain failed group messages and attachments, rather than silently
         // dropping the user's text when a device bundle is unavailable.
         DBChatHistoryStore.instance.appendItem(for: self, state: .outgoing_error(.displayed, errorMessage: explanation), sender: .occupant(nickname: self.nickname, jid: nil), type: attachment == nil ? .message : .attachment, timestamp: Date(), stanzaId: message.id, serverMsgId: nil, remoteMsgId: nil, data: data, appendix: attachment, options: .init(recipient: .none, encryption: .none, isMarkable: false), linkPreviewAction: .none, completionHandler: { id in
@@ -462,6 +490,10 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
             switch result {
             case .failure(let error): failed(error);
             case .success(let sealed):
+                guard self.membershipSnapshot.matches(members.map { $0.stringValue }) else {
+                    failed(OpenPGPCrypto.Failure(NSLocalizedString("Group membership changed during encryption. The message has not been sent. Please retry.", comment: "MUC membership race")))
+                    return
+                }
                 super.send(message: sealed, completionHandler: { result in
                     switch result {
                     case .failure(let error): failed(error); return;
@@ -487,7 +519,7 @@ public class Room: ConversationBaseWithOptions<RoomOptions>, RoomProtocol, Conve
         func fetch(_ index: Int, _ members: [BareJID]) {
             guard index < affiliations.count else {
                 let all = Array(Set(members));
-                guard all.contains(self.account) else { completion(.failure(OpenPGPCrypto.Failure("The server did not return a complete room member list."))); return };
+                guard all.contains(self.account) else { completion(.failure(OpenPGPCrypto.Failure(NSLocalizedString("The server did not return a complete room member list.", comment: "MUC membership")))); return };
                 completion(.success(all)); return;
             };
             muc.getRoomAffiliations(from: self, with: affiliations[index], completionHandler: { result in

@@ -42,6 +42,7 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
     
     private var cancellables: Set<AnyCancellable> = [];
     private let identityFooter = UIView();
+    private let manageGroupButton = UIButton(type: .system)
     private let groupJIDText = UITextView();
     private let ownerJIDsText = UITextView();
     private let moderatorJIDsText = UITextView();
@@ -135,6 +136,13 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
             stack.topAnchor.constraint(equalTo: identityFooter.topAnchor, constant: 16),
             stack.bottomAnchor.constraint(equalTo: identityFooter.bottomAnchor, constant: -20)
         ]);
+        manageGroupButton.setTitle(NSLocalizedString("Manage group", comment: "MUC owner controls"), for: .normal)
+        manageGroupButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        manageGroupButton.accessibilityIdentifier = "groupManagement"
+        manageGroupButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
+        manageGroupButton.addTarget(self, action: #selector(manageGroup), for: .touchUpInside)
+        manageGroupButton.isHidden = true
+        stack.addArrangedSubview(manageGroupButton)
         let nameColors = UIButton(type: .system)
         nameColors.setTitle(NSLocalizedString("My name colors", comment: "group name settings"), for: .normal)
         nameColors.titleLabel?.font = .preferredFont(forTextStyle: .headline)
@@ -166,6 +174,12 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         };
         identityFooter.frame = CGRect(x: 0, y: 0, width: tableView.bounds.width, height: 1);
         tableView.tableFooterView = identityFooter;
+    }
+
+    @objc private func manageGroup() {
+        guard room.state == .joined, room.context?.isConnected == true else { return }
+        if room.affiliation == .owner, let button = navigationItem.rightBarButtonItem { editClicked(button) }
+        else if room.affiliation == .admin { navigationController?.pushViewController(MucMemberManagementController(room: room), animated: true) }
     }
 
     @objc private func editMyNameColors() {
@@ -280,28 +294,37 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
             self?.fetchOwnerJIDs();
         }).store(in: &cancellables);
 
+        room.$affiliation.combineLatest(room.$role, $canEditVCard).receive(on: DispatchQueue.main).sink { [weak self] _ in
+            self?.refreshEditMenu()
+        }.store(in: &cancellables)
+        if let bookmarks = room.context?.module(.pepBookmarks) {
+            bookmarks.$currentBookmarks.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshEditMenu() }.store(in: &cancellables)
+        }
+        room.statePublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshEditMenu() }.store(in: &cancellables)
+        refreshEditMenu()
+    }
+
+    private var canManageGroup: Bool { room.state == .joined && room.context?.isConnected == true && room.affiliation == .owner }
+    private var canChangeSubject: Bool { room.state == .joined && room.context?.isConnected == true && (room.role == .moderator || [.owner, .admin].contains(room.affiliation)) }
+
+    private func refreshEditMenu() {
+        manageGroupButton.isHidden = !([MucAffiliation.owner, .admin].contains(room.affiliation) && room.state == .joined && room.context?.isConnected == true)
+        view.setNeedsLayout()
         if #available(iOS 14.0, *) {
-            if let pepBookmarksModule = room.context?.module(.pepBookmarks) {
-                room.$affiliation.map({ $0 == .admin || $0 == .owner }).combineLatest($canEditVCard, pepBookmarksModule.$currentBookmarks).receive(on: DispatchQueue.main).sink(receiveValue: { [weak self] (value, canEditVCard, bookmarks) in
-                    guard let that = self else {
-                        return;
-                    }
-                    
-                    that.navigationItem.rightBarButtonItem?.target = nil;
-                    that.navigationItem.rightBarButtonItem?.action = nil;
-                    that.navigationItem.rightBarButtonItem?.primaryAction = nil
-                    that.navigationItem.rightBarButtonItem?.menu = that.prepareEditContextMenu(isOwner: value, canEditVCard: canEditVCard, bookmarks: bookmarks);
-                }).store(in: &cancellables);
-            }
+            navigationItem.rightBarButtonItem?.target = nil
+            navigationItem.rightBarButtonItem?.action = nil
+            navigationItem.rightBarButtonItem?.primaryAction = nil
+            navigationItem.rightBarButtonItem?.menu = prepareEditContextMenu(isOwner: canManageGroup,
+                canEditVCard: canManageGroup, bookmarks: room.context?.module(.pepBookmarks).currentBookmarks)
         }
     }
-    
+
     @available(iOS 14.0, *)
-    private func prepareEditContextMenu(isOwner: Bool, canEditVCard: Bool, bookmarks: Bookmarks) -> UIMenu {
+    private func prepareEditContextMenu(isOwner: Bool, canEditVCard: Bool, bookmarks: Bookmarks?) -> UIMenu {
         var actions: [UIMenuElement] = [];
         
         if let pepBookmarksModule = room.context?.module(.pepBookmarks), let room = self.room, room.context?.isConnected ?? false {
-            if let bookmark = bookmarks.conference(for: JID(room.jid)) {
+            if let bookmark = bookmarks?.conference(for: JID(room.jid)) {
                 actions.append(UIAction(title: NSLocalizedString("Remove bookmark", comment: "button label"), image: BlabberIconStyle.image(systemName: "bookmark.slash"), handler: { action in
                     pepBookmarksModule.remove(bookmark: bookmark);
                 }));
@@ -312,9 +335,16 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
             }
         }
 
-        actions.append(UIAction(title: NSLocalizedString("Rename chat", comment: "button label"), handler: { action in
-            self.renameChat();
-        }));
+        if isOwner {
+            actions.append(UIAction(title: NSLocalizedString("Rename group", comment: "button label"), handler: { _ in self.renameChat() }))
+            actions.append(UIAction(title: NSLocalizedString("Prepare encrypted group", comment: "MUC encryption preparation"), image: UIImage(systemName: "lock.shield")) { _ in self.chooseEncryptedGroup() })
+            actions.append(UIAction(title: NSLocalizedString("Moderated group", comment: "MUC moderation setting"), image: UIImage(systemName: "hand.raised")) { _ in self.changeModeration() })
+        }
+        if [.owner, .admin].contains(room.affiliation) {
+            actions.append(UIAction(title: NSLocalizedString("Members and bans", comment: "MUC management"), image: UIImage(systemName: "person.2")) { _ in
+                self.navigationController?.pushViewController(MucMemberManagementController(room: self.room), animated: true)
+            })
+        }
         
         if canEditVCard {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -333,9 +363,9 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
             }
         }
         
-        actions.append(UIAction(title: NSLocalizedString("Change subject", comment: "button label"), handler: { action in
-            self.changeSubject();
-        }));
+        if canChangeSubject {
+            actions.append(UIAction(title: NSLocalizedString("Change subject", comment: "button label"), handler: { _ in self.changeSubject() }))
+        }
         
         return UIMenu(title: "", children: actions);
     }
@@ -541,10 +571,17 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
                 }))
             }
         }
-        alertController.addAction(UIAlertAction(title: NSLocalizedString("Rename chat", comment: "button label"), style: .default, handler: { (action) in
-            self.renameChat();
-        }));
-        if canEditVCard {
+        if canManageGroup {
+            alertController.addAction(UIAlertAction(title: NSLocalizedString("Rename group", comment: ""), style: .default) { _ in self.renameChat() })
+            alertController.addAction(UIAlertAction(title: NSLocalizedString("Prepare encrypted group", comment: ""), style: .default) { _ in self.chooseEncryptedGroup() })
+            alertController.addAction(UIAlertAction(title: NSLocalizedString("Moderated group", comment: ""), style: .default) { _ in self.changeModeration() })
+        }
+        if [.owner, .admin].contains(room.affiliation) {
+            alertController.addAction(UIAlertAction(title: NSLocalizedString("Members and bans", comment: ""), style: .default) { _ in
+                self.navigationController?.pushViewController(MucMemberManagementController(room: self.room), animated: true)
+            })
+        }
+        if canManageGroup {
             alertController.addAction(UIAlertAction(title: NSLocalizedString("Change avatar", comment: "button label"), style: .default, handler: { (action) in
                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
                     let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet);
@@ -562,15 +599,16 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
                 }
             }));
         }
-        alertController.addAction(UIAlertAction(title: NSLocalizedString("Change subject", comment: "button label"), style: .default, handler: { (action) in
-            self.changeSubject();
-        }));
+        if canChangeSubject {
+            alertController.addAction(UIAlertAction(title: NSLocalizedString("Change subject", comment: ""), style: .default) { _ in self.changeSubject() })
+        }
         alertController.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
         alertController.popoverPresentationController?.barButtonItem = sender;
         self.present(alertController, animated: true, completion: nil);
     }
     
     private func selectPhoto(_ source: UIImagePickerController.SourceType) {
+        guard canManageGroup else { return }
         let picker = UIImagePickerController();
         picker.delegate = self;
         picker.allowsEditing = true;
@@ -578,9 +616,12 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
         present(picker, animated: true, completion: nil);
     }
     
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { picker.dismiss(animated: true) }
+
     func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
-        guard var photo = (info[UIImagePickerController.InfoKey.editedImage] as? UIImage) else {
-            return;
+        guard canManageGroup, var photo = (info[UIImagePickerController.InfoKey.editedImage] as? UIImage) ?? (info[UIImagePickerController.InfoKey.originalImage] as? UIImage) else {
+            picker.dismiss(animated: true)
+            return
         }
         
         self.showIndicator();
@@ -609,73 +650,91 @@ class MucChatSettingsViewController: UITableViewController, UIImagePickerControl
             return;
         }
         
-        let vcard = VCard();
-        vcard.photos = [VCard.Photo(uri: nil, type: "image/jpeg", binval: data.base64EncodedString(), types: [.home])];
-        vcardTempModule.publishVCard(vcard, to: room.roomJid, completionHandler: { result in
-            switch result {
-            case .success(_):
+        func publish(_ vcard: VCard) {
+            guard self.canManageGroup else { self.hideIndicator(); return }
+            vcard.photos = [VCard.Photo(uri: nil, type: "image/jpeg", binval: data.base64EncodedString(), types: [.home])]
+            vcardTempModule.publishVCard(vcard, to: self.room.roomJid) { result in
                 DispatchQueue.main.async {
-                    self.roomAvatarView.image = self.squared(image: photo);
-                    self.hideIndicator();
-                }
-            case .failure(let errorCondition):
-                DispatchQueue.main.async {
-                    self.hideIndicator();
-                    self.showError(title: NSLocalizedString("Error", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Could not set group chat avatar. The server responded with an error: %@", comment: "alert body"), errorCondition.localizedDescription));
+                    self.hideIndicator()
+                    switch result {
+                    case .success:
+                        DBVCardStore.instance.updateVCard(for: self.room.roomJid, on: self.room.account, vcard: vcard)
+                        self.roomAvatarView.image = self.squared(image: photo)
+                    case .failure(let error):
+                        self.showError(title: NSLocalizedString("Error", comment: ""), message: error.localizedDescription)
+                    }
                 }
             }
-        });
-    }
-    
-    private func renameChat() {
-        let controller = UIAlertController(title: NSLocalizedString("Rename chat", comment: "alert title"), message: NSLocalizedString("Enter new name for group chat", comment: "alert body"), preferredStyle: .alert);
-        controller.addTextField { (textField) in
-            textField.text = self.room.name ?? "";
         }
-        let nameField = controller.textFields![0];
-        controller.addAction(UIAlertAction(title: NSLocalizedString("Rename", comment: "button label"), style: .default, handler: { (action) in
-            let newName = nameField.text;
-            guard let mucModule = self.room.context?.module(.muc) else {
-                return;
-            }
-            self.showIndicator();
-            mucModule.getRoomConfiguration(roomJid: JID(self.room.jid), completionHandler: { result in
+        vcardTempModule.retrieveVCard(from: JID(room.jid)) { result in
+            DispatchQueue.main.async {
                 switch result {
-                case .success(let form):
-                    (form.getField(named: "muc#roomconfig_roomname") as? TextSingleField)?.value = newName;
-                    mucModule.setRoomConfiguration(roomJid: JID(self.room.jid), configuration: form, completionHandler: { result in
-                        DispatchQueue.main.async {
-                            self.hideIndicator();
-                            switch result {
-                            case .success(_):
-                                self.roomNameField.text = nameField.text;
-                            case .failure(let error):
-                                self.showError(title: NSLocalizedString("Error", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Could not rename group chat. The server responded with an error: %@", comment: "alert body"), error.localizedDescription))
-                            }
-                        }
-                    });
+                case .success(let vcard): publish(vcard)
                 case .failure(let error):
-                    self.hideIndicator();
-                    self.showError(title: NSLocalizedString("Error", comment: "alert title"), message: String.localizedStringWithFormat(NSLocalizedString("Could not rename group chat. The server responded with an error: %@", comment: "alert body"), error.localizedDescription))
+                    if error.errorCondition == .item_not_found { publish(VCard()) }
+                    else { self.hideIndicator(); self.showError(title: NSLocalizedString("Error", comment: ""), message: error.localizedDescription) }
                 }
-            });
-        }))
-        controller.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
-        self.present(controller, animated: true, completion: nil);
+            }
+        }
     }
-    
+
+    private func renameChat() {
+        guard canManageGroup else { return }
+        let alert = UIAlertController(title: NSLocalizedString("Rename group", comment: ""), message: NSLocalizedString("Enter new name for group chat", comment: ""), preferredStyle: .alert)
+        alert.addTextField { $0.text = self.room.name; $0.accessibilityIdentifier = "groupServerName" }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Save", comment: ""), style: .default) { [weak self, weak alert] _ in
+            guard let self = self, let name = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return }
+            self.showIndicator()
+            MucGroupConfiguration.rename(room: self.room, name: name, completion: self.configurationFinished)
+        })
+        present(alert, animated: true)
+    }
+    private func configurationFinished(_ result: Result<Void, Error>) {
+        DispatchQueue.main.async {
+            self.hideIndicator()
+            self.refreshEditMenu()
+            if case .failure(let error) = result { self.showError(title: NSLocalizedString("Group change failed", comment: ""), message: error.localizedDescription) }
+        }
+    }
+    private func changeModeration() {
+        guard canManageGroup else { return }
+        let enabled = !room.roomFeatures.contains(.moderated)
+        let alert = UIAlertController(title: NSLocalizedString("Moderated group", comment: ""), message: NSLocalizedString(enabled ? "Enable moderation so moderators can mute participants? Visitors need permission to speak." : "Disable moderation? Muted visitors may be allowed to speak again.", comment: "MUC moderation confirmation"), preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Apply", comment: ""), style: .default) { _ in
+            self.showIndicator()
+            MucGroupConfiguration.moderate(room: self.room, enabled: enabled, completion: self.configurationFinished)
+        })
+        present(alert, animated: true)
+    }
+    private func chooseEncryptedGroup() {
+        guard canManageGroup else { return }
+        let message = NSLocalizedString("The group becomes invitation-only and participant addresses become visible to its members. Current participants are kept as members. Encryption protects new messages sent from this device; other devices choose their own encryption settings.", comment: "MUC encryption scope and privacy")
+        let alert = UIAlertController(title: NSLocalizedString("Prepare encrypted group", comment: ""), message: message, preferredStyle: .alert)
+        for mode: ChatEncryption in [.omemo, .openpgp] {
+            alert.addAction(UIAlertAction(title: mode.description, style: .default) { _ in
+                self.showIndicator()
+                MucGroupConfiguration.prepareEncryption(room: self.room, mode: mode, completion: self.configurationFinished)
+            })
+        }
+        alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        present(alert, animated: true)
+    }
+
     private func changeSubject() {
+        guard canChangeSubject else { return }
         let controller = UIAlertController(title: NSLocalizedString("Change subject", comment: "alert title"), message: NSLocalizedString("Enter new subject for group chat", comment: "alert body"), preferredStyle: .alert);
         controller.addTextField { (textField) in
             textField.text = self.room.subject ?? "";
         }
         let subjectField = controller.textFields![0];
         controller.addAction(UIAlertAction(title: NSLocalizedString("Change", comment: "button label"), style: .default, handler: { [weak self] (action) in
-            guard let room = self?.room, let mucModule = self?.room.context?.module(.muc) else {
+            guard let self = self, self.canChangeSubject, let room = self.room, let mucModule = self.room.context?.module(.muc) else {
                 return;
             }
             mucModule.setRoomSubject(roomJid: room.roomJid, newSubject: subjectField.text);
-            self?.roomSubjectField.text = subjectField.text;
+            // The subject publisher updates after the server echoes the change.
         }));
         controller.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: "button label"), style: .cancel, handler: nil));
         self.present(controller, animated: true, completion: nil);

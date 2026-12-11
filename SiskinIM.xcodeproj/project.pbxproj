@@ -343,6 +343,12 @@
 		D9F7D9C261841AEA3A30C69E /* Unicode-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 74B4CBA0BDF6B335924B7208; };
 		0184051BD10F6AC92CB4FF79 /* EmojiMessagePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C5830F361415445A33EB665; };
 		B1309B53BB44154BA9272471 /* MessageReactionContextController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 166A2121A1B331F7E910679F; };
+		F600045B44676443A933107E /* MucManagementPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6987DB346DE3A13C721D849E; };
+		E4B250EB4F1FDDF26F62B755 /* MucManagementRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = E29A7434ADDA47F25206C9F1; };
+		52F2EF20B50838D2651722D1 /* MucMembershipSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA3B35EDC08ADBE997F9441D; };
+		2322431F20D7447C33A00952 /* MucMemberActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1138E7133D8949C6CF116E54; };
+		ECA694A046D8ADAAC6A5F496 /* MucMemberManagementController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ED500FEF0F03F93237BD337; };
+		F44F5F0672219FDC0BE7DBEC /* MucGroupConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C739BEDB79E2134F6E3347B; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -795,6 +801,12 @@
 		74B4CBA0BDF6B335924B7208 /* Unicode-LICENSE.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Unicode-LICENSE.txt; sourceTree = "<group>"; };
 		5C5830F361415445A33EB665 /* EmojiMessagePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiMessagePresentation.swift; sourceTree = "<group>"; };
 		166A2121A1B331F7E910679F /* MessageReactionContextController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageReactionContextController.swift; sourceTree = "<group>"; };
+		6987DB346DE3A13C721D849E /* MucManagementPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucManagementPolicy.swift; sourceTree = "<group>"; };
+		E29A7434ADDA47F25206C9F1 /* MucManagementRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucManagementRequest.swift; sourceTree = "<group>"; };
+		AA3B35EDC08ADBE997F9441D /* MucMembershipSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucMembershipSnapshot.swift; sourceTree = "<group>"; };
+		1138E7133D8949C6CF116E54 /* MucMemberActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucMemberActions.swift; sourceTree = "<group>"; };
+		2ED500FEF0F03F93237BD337 /* MucMemberManagementController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucMemberManagementController.swift; sourceTree = "<group>"; };
+		3C739BEDB79E2134F6E3347B /* MucGroupConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucGroupConfiguration.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1436,6 +1448,12 @@
 				FEAC717A1CECE70100ABABEF /* MucChatOccupantsTableViewCell.swift */,
 				FE8DD9C4221B153A0090F5AA /* InviteViewController.swift */,
 				FEE9608922F191980009B191 /* MucChatSettingsViewController.swift */,
+				3C739BEDB79E2134F6E3347B /* MucGroupConfiguration.swift */,
+				2ED500FEF0F03F93237BD337 /* MucMemberManagementController.swift */,
+				1138E7133D8949C6CF116E54 /* MucMemberActions.swift */,
+				AA3B35EDC08ADBE997F9441D /* MucMembershipSnapshot.swift */,
+				E29A7434ADDA47F25206C9F1 /* MucManagementRequest.swift */,
+				6987DB346DE3A13C721D849E /* MucManagementPolicy.swift */,
 			);
 			path = groupchat;
 			sourceTree = "<group>";
@@ -1965,6 +1983,12 @@
 				FE8DD9C5221B153A0090F5AA /* InviteViewController.swift in Sources */,
 				FEB5EC9D1F6AE448007FE0E7 /* BaseChatViewControllerWithDataSourceContextMenuAndToolbar.swift in Sources */,
 				FEE9608A22F191980009B191 /* MucChatSettingsViewController.swift in Sources */,
+				F44F5F0672219FDC0BE7DBEC /* MucGroupConfiguration.swift in Sources */,
+				ECA694A046D8ADAAC6A5F496 /* MucMemberManagementController.swift in Sources */,
+				2322431F20D7447C33A00952 /* MucMemberActions.swift in Sources */,
+				52F2EF20B50838D2651722D1 /* MucMembershipSnapshot.swift in Sources */,
+				E4B250EB4F1FDDF26F62B755 /* MucManagementRequest.swift in Sources */,
+				F600045B44676443A933107E /* MucManagementPolicy.swift in Sources */,
 				FE3E38822427BF8600D3A8E8 /* ChannelSelectAccountAndComponentController.swift in Sources */,
 				FE0E30FE253714050030F8C5 /* MediaHelper.swift in Sources */,
 				FE11D35426623D6800CC883F /* ConversationInvitation.swift in Sources */,
