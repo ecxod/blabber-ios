@@ -3,6 +3,7 @@ import UIKit
 final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     private var chosen: [String] = []
+    private var executedActions: [String] = []
     private let host = UIViewController()
     private let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
 
@@ -41,7 +42,7 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
             snapshot.addSubview(text)
             let context = MessageReactionContextController(emojis: ["👍", "❤️", "😂", "😮", "😢", "🙏"], sourceRect: CGRect(x: 40, y: 230, width: 220, height: 72), snapshot: snapshot)
             context.messageActions = UIMenu(title: "", children: ["Antworten", "Weiterleiten", "Kopieren", "Lokal löschen"].map { title in
-                UIAction(title: title) { _ in self.chosen.append("action:" + title) }
+                UIAction(title: title, image: UIImage(systemName: title == "Lokal löschen" ? "trash" : "arrowshape.turn.up.left"), attributes: title == "Lokal löschen" ? [.destructive] : []) { _ in self.executedActions.append(title) }
             })
             context.strip.more.addAction(UIAction { _ in
                 context.dismiss(animated: false) { self.showPicker() }
@@ -57,6 +58,9 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
                     try self.check(context.strip.more.image(for: .normal) != nil, "The plus button must be visible")
                     try self.check(context.strip.emojiButtons.allSatisfy { $0.bounds.width >= 44 && $0.bounds.height >= 44 }, "Quick choices need usable touch targets")
                     self.capture("reaction-context")
+                    let stack = menu.subviews.compactMap { $0 as? UIStackView }.first!
+                    (stack.arrangedSubviews.first as? UIButton)?.sendActions(for: .touchUpInside)
+                    try self.check(self.executedActions == ["Antworten"], "The lower menu must invoke the original action exactly once")
                     context.strip.more.sendActions(for: .touchUpInside)
                 } catch { self.finish("FAIL: " + error.localizedDescription) }
             }
@@ -77,7 +81,7 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
             if count == 0 && attempts > 0 { self.waitForCatalog(picker, attempts: attempts - 1); return }
             do {
                 try self.check(count > 1000, "The full supported catalog must replace the eight suggestions")
-                try self.check(picker.modalPresentationStyle != .popover, "The full picker must be a bottom sheet")
+                try self.check(picker.navigationController?.modalPresentationStyle == .pageSheet, "The full picker must be a bottom sheet")
                 picker.collectionView.layoutIfNeeded()
                 self.capture("emoji-picker")
                 self.window?.overrideUserInterfaceStyle = .dark
@@ -88,6 +92,10 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
                 picker.updateSearchResults(for: search)
                 let matches = (0..<picker.numberOfSections(in: picker.collectionView)).reduce(0) { $0 + picker.collectionView(picker.collectionView, numberOfItemsInSection: $1) }
                 try self.check(matches > 5 && matches < count, "German search must filter the actual grid")
+                search.searchBar.text = "👍"
+                picker.updateSearchResults(for: search)
+                let selected = picker.collectionView(picker.collectionView, cellForItemAt: IndexPath(item: 0, section: 0))
+                try self.check(selected.accessibilityTraits.contains(.selected), "The existing own reaction must be marked selected")
                 search.searchBar.text = "👍🏽"
                 picker.updateSearchResults(for: search)
                 try self.check(picker.numberOfSections(in: picker.collectionView) == 1 && picker.collectionView(picker.collectionView, numberOfItemsInSection: 0) == 1, "Skin tone variants must be individually selectable")

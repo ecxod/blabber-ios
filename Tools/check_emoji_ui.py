@@ -50,6 +50,11 @@ run(['xcodebuild', '-project', project, '-scheme', 'AttachmentPlaybackSmoke',
     '-derivedDataPath', output / 'derived', 'ARCHS=' + platform.machine(), 'ONLY_ACTIVE_ARCH=YES',
     'DEVELOPMENT_TEAM=', 'CODE_SIGN_IDENTITY=-', 'PRODUCT_BUNDLE_IDENTIFIER=' + bundle, 'build'], timeout=240)
 app = output / 'derived/Build/Products/Debug-iphonesimulator/AttachmentPlaybackSmoke.app'
+# Use the production German UI strings in the preview fixture as well.
+localization = app / 'de.lproj'
+localization.mkdir(exist_ok=True)
+shutil.copy2(root / 'SiskinIM/localization/de.lproj/Localizable.strings', localization / 'Localizable.strings')
+run(['codesign', '--force', '--deep', '--sign', '-', app])
 run(['codesign', '--verify', '--deep', '--strict', app])
 devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))['devices']
 candidates = [(runtime, d) for runtime, entries in devices.items() for d in entries
