@@ -355,6 +355,20 @@ jobs:
         run: |
           set -o pipefail
           bash Tools/check_registration.sh 2>&1 | tee "$RUNNER_TEMP/registration.log"
+      - name: Verify full emoji selection, message actions and large emoji in UIKit
+        timeout-minutes: 12
+        run: python3 Tools/check_emoji_ui.py
+      - name: Save signed-build emoji UI previews
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: signed-emoji-ui-checks
+          path: |
+            ${{ runner.temp }}/emoji-ui-checks/*.png
+            ${{ runner.temp }}/emoji-ui-checks/result.txt
+            ${{ runner.temp }}/emoji-ui-checks/progress.txt
+            ${{ runner.temp }}/emoji-ui-checks/launch.log
+          if-no-files-found: ignore
       - name: Verify native OpenPGP Keychain and attachment playback in UIKit
         timeout-minutes: 14
         run: |

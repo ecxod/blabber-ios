@@ -1,42 +1,35 @@
-Blabber 7.6.0 — account controls, server compatibility and synchronized calls.
+Blabber 7.7.0 — full emoji reactions, large emoji messages and group management.
 
-Status, availability, status message and Server features now belong to each
-account's properties. The compatibility report explains missing or limited
-features in everyday language. A PGP fingerprint below OMEMO opens OpenPGP keys
-and backups. Deleting an account from its server requires an explicit danger-zone
-confirmation and the complete account JID; a failed server request keeps the
-local account.
+Long-press a message for six quick reactions and a plus button above the bubble,
+with reply, forward/share, copy and local deletion below it. Plus opens a bottom
+sheet with the full supported emoji list, categories, German/English search,
+skin tone variants and selected reactions. The list works offline.
 
-Adds OTRv2/v3 for direct live chats, with fingerprints and verification. OTR does
-not support group chats, attachments or replaying a session from the server
-archive. Independent libotr interoperability tests cover both protocol versions.
-Individual third-party clients still need device testing.
+Messages containing exactly one emoji appear large and centered. Families,
+flags and skin tone sequences count as one emoji. Mixed text and multiple emoji
+keep their usual size.
 
-Call history, read status and removal from the visible lists synchronize between
-Blabber devices through private account storage. Pending offline changes are
-kept. Deletion markers and the private change journal prevent old devices from
-restoring removed entries. The journal remains stored; server storage limits
-still apply and are shown when synchronization cannot complete.
+Group owners can change the server-side name, avatar and subject, appoint
+administrators/owners and manage persistent memberships and bans. Moderators can
+kick participants and control voice within their rights; banning requires
+administrator/owner rights. Owners can enable room moderation for muting.
+The membership list also includes offline users and supports removing bans.
 
-Both Create new account and Add existing account offer XMPP.de or another
-server. Other servers use DNS/SRV suggestions with editable host, port, TLS and
-resource settings. A compatibility report appears before local account saving.
-Registration waits for TLS before requesting forms, preauthorization or sending
-passwords. The main app and share extension also require TLS on reconnects.
-A newly created server account remains on the server if adding it is cancelled.
-Blabber's push service currently supports only XMPP.de accounts; background
-notifications and incoming calls on other servers are marked unavailable.
+Owners can prepare an existing group for OMEMO or OpenPGP, retaining current
+participants as members and verifying the room's privacy and member list. The
+selected encryption applies to new outgoing messages from this device. Other
+devices retain their own choice; older history is unchanged. Membership changes
+refresh encryption recipients, retaining offline members and rejecting stale
+recipient lists. Failed sends remain available for retry.
 
-Please test both account setup paths, status per account, PGP/OMEMO/OTR screens,
-call history on two devices, offline changes, messages, attachments, notifications
-and voice/video calls. Test the destructive server-account deletion only with a
-separate test account whose stored server data may be permanently lost.
+Fixes received PGP files such as photo.jpg.pgp: decrypt with the receiving
+account's keys, restore filename/media information and display the normal photo
+preview. The decryption is independent of the image format and also accepts
+.gpg files. Tap a previously cached encrypted file to decrypt it locally.
 
-This updates the new de.xmpp.blabber application. It installs separately from the
-old de.xmpp.siskin app; existing data and private keys from that old installation
-are not automatically transferred. Keep that installation and back up private
-OpenPGP keys before migration. Existing users of de.xmpp.blabber receive the
-normal app update. Automatic call diagnostics and Sentry remain disabled.
+Please test reaction selection/removal, emoji search, single-emoji sizing,
+owner settings and moderation with several accounts, encrypted groups with
+offline members, and received PGP images between different clients. Real device
+checks remain useful for camera/library access, background notifications and calls.
 
 TestFlight distribution remains subject to Apple's processing and beta review.
-This upload does not submit an App Store release.
