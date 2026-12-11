@@ -248,6 +248,8 @@ jobs:
         run: bash Tools/check_registration.sh --offline
       - name: Test native Swift-C-Go OTR sessions and fail-closed sending
         run: bash Tools/check_otr_bridge.sh
+      - name: Verify native OpenPGP and attachment previews in UIKit
+        run: python3 Tools/check_attachment_playback.py
       - name: Build app and extensions for iOS Simulator
         run: |
           set -o pipefail

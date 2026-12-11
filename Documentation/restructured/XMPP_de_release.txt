@@ -19,5 +19,4 @@ signed/unsigned and ASCII armor regression cases; iOS bridge and preview-routing
 checks are included in the GitHub Actions Simulator suite.
 
 This is a source release; it does not contain a new installable iPhone build.
-The reported original photo from f@xmpp.de to c@xmpp.de has not been available
-for an on-device reproduction.
+Validation uses synthetic files only; no live messages or accounts are needed.

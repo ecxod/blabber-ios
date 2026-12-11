@@ -18,7 +18,11 @@ enum LegacyOpenPGPChecks {
         try check(!OpenPGPLegacyPayload.isEncryptedAttachment(filename: "foto.jpg", mimeType: "image/jpeg"), "Leave ordinary photos alone")
         try check(OpenPGPLegacyPayload.decryptedFilename("../../foto.jpg.pgp") == "foto.jpg", "Restore safe photo filename")
         try check(OpenPGPLegacyPayload.decryptedFilename("voice.ogg.gpg") == "voice.ogg", "Restore other binary attachment names")
-        try check(AttachmentMediaKind.detect(mimeType: nil, filename: OpenPGPLegacyPayload.decryptedFilename("foto.jpg.pgp")) == .image, "Decrypted photo must select the image preview")
+        for ext in ["jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "tiff", "tif", "bmp", "avif", "dng"] {
+            let name = "foto." + ext + ".pgp"
+            try check(OpenPGPLegacyPayload.isEncryptedAttachment(filename: name), "Recognize encrypted photo: " + name)
+            try check(AttachmentMediaKind.detect(mimeType: nil, filename: OpenPGPLegacyPayload.decryptedFilename(name)) == .image, "Decrypted photo must select the image preview: " + name)
+        }
         let store = OpenPGPKeyStore.shared
         let ownAccount = "legacy-alice@example.test"
         let otherOwnDevice = try OpenPGPCrypto.execute(.init(operation: "generate", account: ownAccount))
