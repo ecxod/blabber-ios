@@ -12,9 +12,12 @@ struct OpenPGPAttachmentBridgeTests {
         let sealed = try OpenPGPCrypto.execute(.init(operation: "encryptLegacy", account: sender, recipient: recipient, key: alice.secretKey!, publicKeys: keys, body: text))
         let result = try OpenPGPCrypto.execute(.init(operation: "decryptLegacyAttachment", sender: sender, recipient: recipient, secretKeys: [bob.secretKey!], publicKeys: keys, data: sealed.data!))
         precondition(result.data == Data(text.utf8) && result.body == nil && result.signed == true && result.fingerprint == alice.fingerprint, "Swift/C/Go bridge changed the attachment bytes or signature")
+        // Classic senders also encrypt a copy to their own key. Use a third,
+        // unrelated account to verify rejection, rather than the sender's key.
+        let unrelated = try OpenPGPCrypto.execute(.init(operation: "generate", account: "unrelated@example.test"))
         var rejected = false
         do {
-            _ = try OpenPGPCrypto.execute(.init(operation: "decryptLegacyAttachment", sender: sender, recipient: recipient, secretKeys: [alice.secretKey!], publicKeys: keys, data: sealed.data!))
+            _ = try OpenPGPCrypto.execute(.init(operation: "decryptLegacyAttachment", sender: sender, recipient: recipient, secretKeys: [unrelated.secretKey!], publicKeys: keys, data: sealed.data!))
         } catch { rejected = true }
         precondition(rejected, "Attachment decrypted with another account's private key")
         for ext in ["jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "tiff", "tif", "bmp", "avif", "dng"] {
