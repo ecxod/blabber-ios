@@ -10,6 +10,10 @@ files. Public/private key attachments retain their import flow. Invalid signatur
 wrong keys, damaged ciphertext and excessive decompression do not publish plaintext.
 Limits: 20 MiB encrypted and 16 MiB decrypted.
 
+Updates the build toolchain to Go 1.27.5 after the dependency scan flagged
+GO-2026-7038 in the previously pinned Go standard library. Native cache keys
+change with the patch version so Apple builds rebuild the library.
+
 Validation: Go OpenPGP/OTR suite, GnuPG compressed binary attachment interoperability,
 signed/unsigned and ASCII armor regression cases; iOS bridge and preview-routing
 checks are included in the GitHub Actions Simulator suite.

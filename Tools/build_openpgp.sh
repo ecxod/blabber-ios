@@ -2,7 +2,7 @@
 # Invoked only by a user-authorized Apple build. No downloaded binary crypto SDK.
 set -euo pipefail
 root_dir=$(cd "$(dirname "$0")/.." && pwd)
-command -v go >/dev/null || { echo 'Go 1.27.4 is required for the local OpenPGP library'; exit 1; }
+command -v go >/dev/null || { echo 'Go 1.27.5 is required for the local OpenPGP library'; exit 1; }
 build_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/blabber-openpgp-native"
 mkdir -p "$build_dir/headers"
 cat > "$build_dir/headers/BlabberOpenPGP.h" <<'HEADER'
