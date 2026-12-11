@@ -9,6 +9,10 @@ on:
         description: 'Green ios-build-* tag for the new de.xmpp.blabber app'
         required: true
         type: string
+      simulator_app_run:
+        description: 'Optional completed run with a signature-verified matching simulator app'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -56,7 +60,7 @@ jobs:
     timeout-minutes: 35
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      SCREENSHOT_REUSE_APP: "0"
+      SCREENSHOT_REUSE_APP: ${{ inputs.simulator_app_run != '' && '1' || '0' }}
       VALIDATED_BUILD_REF: ${{ inputs.validated_build_ref || vars.STORE_VALIDATED_BUILD_REF }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -88,6 +92,34 @@ jobs:
           tar -xzf "$RUNNER_TEMP/prepared-sdks/apple-sdks.tgz" -C Frameworks
           xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages"
+      - name: Recover the matching completed simulator app after infrastructure failure
+        if: env.SCREENSHOT_REUSE_APP == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIMULATOR_APP_RUN: ${{ inputs.simulator_app_run }}
+        run: |
+          python3 - <<'PYRECOVER'
+          import json, os, re, subprocess
+          from pathlib import Path
+          run = os.environ['SIMULATOR_APP_RUN']
+          if not re.fullmatch(r'[0-9]+', run):
+              raise SystemExit('A numeric Actions run ID is required')
+          repo = os.environ['GITHUB_REPOSITORY']
+          previous = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/actions/runs/{run}']))
+          if previous['status'] != 'completed':
+              raise SystemExit('Recovery requires a completed screenshot run')
+          changed = set(subprocess.check_output(['git', 'diff', '--name-only', previous['head_sha'], 'HEAD'], text=True).splitlines())
+          allowed = {'Tools/capture_app_store_screenshots.py', '.github/workflows/ios-store-assets.yml'}
+          if changed - allowed:
+              raise SystemExit('The recovered application sources differ: ' + ', '.join(sorted(changed - allowed)))
+          folder = Path(os.environ['RUNNER_TEMP']) / 'store-recovery'
+          folder.mkdir()
+          subprocess.run(['gh', 'run', 'download', run, '--repo', repo, '--name', 'store-simulator-app', '--dir', str(folder)], check=True)
+          destination = Path(os.environ['RUNNER_TEMP']) / 'store-simulator/Build/Products/Debug-iphonesimulator'
+          destination.mkdir(parents=True)
+          subprocess.run(['tar', '-xzf', str(folder / 'store-simulator-app.tgz'), '-C', str(destination)], check=True)
+          subprocess.run(['codesign', '--verify', '--deep', '--strict', str(destination / 'Siskin.app')], check=True)
+          PYRECOVER
       - name: Capture actual iPhone and iPad app views
         run: |
           set -o pipefail

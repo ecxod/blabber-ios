@@ -76,16 +76,21 @@ if not available:
 runtime = max(stable or available, key=lambda r: tuple(map(int, r['version'].split('.'))))['identifier']
 types = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devicetypes', '--json']))['devicetypes']
 # Create disposable devices instead of assuming older models are pre-created.
-for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
+devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', 'available', '--json']))['devices'].get(runtime, [])
+for family, wanted in [('iphone', ['iPhone 16 Plus', 'iPhone 14 Plus', 'iPhone 13 Pro Max']),
                        ('ipad', ['iPad Pro 13-inch (M4)', 'iPad Pro (12.9-inch) (6th generation)'])]:
     kind = next((t for name in wanted for t in types if t['name'] == name), None)
     if kind is None:
         raise SystemExit('Missing supported App Store simulator type: ' + family)
-    identifier = subprocess.check_output(['xcrun', 'simctl', 'create', 'Blabber Store ' + family, kind['identifier'], runtime], text=True).strip()
-    device = {'name': kind['name']}
+    existing = next((d for name in wanted for d in devices if d['name'] == name), None)
+    created_here = existing is None
+    identifier = (subprocess.check_output(['xcrun', 'simctl', 'create', 'Blabber Store ' + family, kind['identifier'], runtime], text=True).strip()
+                  if created_here else existing['udid'])
+    device = {'name': kind['name'] if created_here else existing['name']}
     print('Store screenshots:', family, runtime, device['name'], flush=True)
     try:
-        run(['xcrun', 'simctl', 'boot', identifier])
+        if created_here or existing['state'] != 'Booted':
+            run(['xcrun', 'simctl', 'boot', identifier])
         run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'], timeout=300)
         run(['xcrun', 'simctl', 'status_bar', identifier, 'override', '--time', '9:41', '--dataNetwork', 'wifi', '--wifiMode', 'active', '--wifiBars', '3', '--batteryState', 'charged', '--batteryLevel', '100'])
         install_test_app(identifier, app, bundle)
@@ -98,7 +103,7 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
             ready.unlink(missing_ok=True)
             log_path = output / (family + '-' + scene + '.console.log')
             with log_path.open('w') as console:
-                launched = subprocess.Popen(['xcrun', 'simctl', 'launch', '--console', identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE', scene], stdout=console, stderr=subprocess.STDOUT)
+                launched = subprocess.Popen(['xcrun', 'simctl', 'launch', '--console', '--terminate-running-process', identifier, bundle, '-AppleLanguages', '(de)', '-AppleLocale', 'de_DE', scene], stdout=console, stderr=subprocess.STDOUT)
                 deadline = time.monotonic() + 150
                 while not ready.exists() and time.monotonic() < deadline and launched.poll() is None:
                     time.sleep(1)
@@ -128,5 +133,6 @@ for family, wanted in [('iphone', ['iPhone 14 Plus', 'iPhone 13 Pro Max']),
                 launched.terminate()
     finally:
         subprocess.run(['xcrun', 'simctl', 'shutdown', identifier], timeout=45, capture_output=True)
-        run(['xcrun', 'simctl', 'delete', identifier], timeout=45)
+        if created_here:
+            run(['xcrun', 'simctl', 'delete', identifier], timeout=45)
 print('Store screenshots captured from actual UIKit views without a live account', flush=True)
