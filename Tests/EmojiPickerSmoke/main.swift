@@ -19,6 +19,9 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
     private func check(_ condition: Bool, _ message: String) throws {
         if !condition { throw NSError(domain: "EmojiSmoke", code: 1, userInfo: [NSLocalizedDescriptionKey: message]) }
     }
+    private func progress(_ stage: String) {
+        try? stage.write(to: documents.appendingPathComponent("progress.txt"), atomically: true, encoding: .utf8)
+    }
     private func finish(_ message: String) {
         try? message.write(to: documents.appendingPathComponent("result.txt"), atomically: true, encoding: .utf8)
     }
@@ -28,6 +31,7 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
         try? image.pngData()?.write(to: documents.appendingPathComponent(name + ".png"))
     }
     private func run() {
+        progress("context and renderer")
         do {
             try check(EmojiCatalog.shared?.groups.count == 9, "The catalog must be in the actual app bundle")
             for emoji in ["👍", "👍🏽", "❤️", "🇩🇪", "👨‍👩‍👧‍👦"] {
@@ -67,6 +71,7 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
         } catch { finish("FAIL: " + error.localizedDescription) }
     }
     private func showPicker() {
+        progress("presenting picker")
         EmojiPickerViewController.show(from: host, selected: ["👍"]) { value in
             self.chosen.append(value)
             self.showLargeMessage()
@@ -102,6 +107,7 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
                 search.searchBar.text = "👍🏽"
                 picker.updateSearchResults(for: search)
                 try self.check(picker.numberOfSections(in: picker.collectionView) == 1 && picker.collectionView(picker.collectionView, numberOfItemsInSection: 0) == 1, "Skin tone variants must be individually selectable")
+                self.progress("selecting skin tone after completed presentation")
                 picker.collectionView(picker.collectionView, didSelectItemAt: IndexPath(item: 0, section: 0))
             } catch { self.finish("FAIL: " + error.localizedDescription) }
         }
@@ -121,6 +127,7 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
     }
 
     private func showLargeMessage() {
+        progress("selection callback and large emoji")
         do {
             try check(chosen == ["👍🏽"], "A choice must call back exactly once with the complete sequence")
             let bubble = UIView(frame: CGRect(x: 90, y: 200, width: 160, height: 155))
@@ -146,6 +153,7 @@ final class EmojiSmokeApp: UIResponder, UIApplicationDelegate {
             capture("single-emoji")
             // Canceling the full picker must not send an extra reaction.
             EmojiPickerViewController.show(from: host, selected: []) { _ in self.finish("FAIL: Cancel sent a reaction") }
+            progress("cancel picker")
             self.cancelAfterPresentation(attempts: 100)
         } catch { finish("FAIL: " + error.localizedDescription) }
     }

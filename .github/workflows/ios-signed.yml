@@ -263,6 +263,8 @@ jobs:
           path: |
             ${{ runner.temp }}/emoji-ui-checks/*.png
             ${{ runner.temp }}/emoji-ui-checks/result.txt
+            ${{ runner.temp }}/emoji-ui-checks/progress.txt
+            ${{ runner.temp }}/emoji-ui-checks/launch.log
           if-no-files-found: ignore
       - name: Build app and extensions for iOS Simulator
         run: |
