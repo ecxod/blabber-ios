@@ -252,6 +252,18 @@ jobs:
         run: bash Tools/check_registration.sh --offline
       - name: Test native Swift-C-Go OTR sessions and OpenPGP attachment decryption
         run: bash Tools/check_otr_bridge.sh
+      - name: Check reaction context, full emoji sheet and large emoji in UIKit
+        timeout-minutes: 12
+        run: python3 Tools/check_emoji_ui.py
+      - name: Save emoji UI checks and previews
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: emoji-ui-checks
+          path: |
+            ${{ runner.temp }}/emoji-ui-checks/*.png
+            ${{ runner.temp }}/emoji-ui-checks/result.txt
+          if-no-files-found: ignore
       - name: Build app and extensions for iOS Simulator
         run: |
           set -o pipefail
@@ -268,18 +280,6 @@ jobs:
           PY
               exit 1
             }
-      - name: Check reaction context, full emoji sheet and large emoji in UIKit
-        timeout-minutes: 12
-        run: python3 Tools/check_emoji_ui.py
-      - name: Save emoji UI checks and previews
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: emoji-ui-checks
-          path: |
-            ${{ runner.temp }}/emoji-ui-checks/*.png
-            ${{ runner.temp }}/emoji-ui-checks/result.txt
-          if-no-files-found: ignore
       - name: Save build log
         if: always()
         uses: actions/upload-artifact@v7.0.2
