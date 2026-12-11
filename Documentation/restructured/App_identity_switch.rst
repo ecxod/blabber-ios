@@ -206,6 +206,50 @@ Version setzt Apples Freigabe voraus. Ein App-Store-Release wurde nicht
 eingereicht. Die bereits dokumentierten künftigen SDK- und Deployment-Vorgaben
 für April 2027 erscheinen weiterhin als nicht blockierende Upload-Warnungen.
 
+TestFlight 7.7.0 (144)
+---------------------
+
+Am 11. Dezember 2026 wurde Version 7.7.0, Build 144, aus Commit
+``ffe631bc021dbf6feb0b37741f322cc29c0d4f2a`` signiert gebaut.
+Der vollständig erfolgreiche Actions-Lauf ist
+https://github.com/ecxod/blabber-ios/actions/runs/48881837570; IPA und
+SHA-256-Prüfsumme liegen im Release
+https://github.com/ecxod/blabber-ios/releases/tag/ios-build-20261211-2.
+Die lokale Upload-Datei wurde gegen den GitHub-Artefakt-Digest und die
+veröffentlichte IPA-Prüfsumme geprüft:
+``53b9a802df7d19a3120fb0f9e51adb24b72a5342f9e47c477a21b8dd2a22c992``.
+
+Die Version ergänzt die vollständige Offline-Emoji-Auswahl mit Kategorien,
+Suche und Hautfarben, sechs schnelle Reaktionen und Plus oberhalb der
+Nachrichtenblase sowie die Nachrichtenaktionen darunter. Genau ein Emoji
+wird groß dargestellt; Familien, Flaggen und Modifikatoren zählen als Einheit.
+Empfangene PGP-Anhänge wie ``foto.jpg.pgp`` werden unabhängig vom Bildformat
+entschlüsselt und mit dem ursprünglichen Dateinamen und Medientyp angezeigt.
+
+Owner können Gruppenbild, Namen und Thema verwalten sowie Rollen und
+dauerhafte Mitgliedschaften einschließlich Offline-Mitgliedern und Sperren
+ändern. Moderatoren können innerhalb ihrer Rechte Teilnehmer hinauswerfen
+und Schreibrechte entziehen; Bannen erfordert Admin-/Owner-Rechte. Die
+Vorbereitung einer Gruppe für OMEMO/OpenPGP erhält aktuelle Teilnehmer als
+Mitglieder und prüft Raumkonfiguration und vollständige Empfängerliste.
+Die Verschlüsselungswahl gilt für neue ausgehende Nachrichten dieses Geräts.
+
+Erfolgreich waren die Backend- und unabhängigen libotr-Tests, die nativen
+Registrierungs-/TLS- und Gruppen-IQ/Formularprüfungen, die echte UIKit-Auswahl
+mit hellen/dunklen Screenshots sowie die PGP-Schlüsselbund- und Medienprüfungen.
+Das signierte Archiv und der IPA-Export enthalten App und beide Erweiterungen.
+Live-Gruppen wurden für Tests nicht verändert; Gruppenrechte und Zustellung
+sollten zusätzlich zwischen echten Geräten und unterschiedlichen Clients
+geprüft werden.
+
+Apple bestätigt ``VALID`` für ``de.xmpp.blabber``. Build 144 ist beiden
+bestehenden Testergruppen zugeordnet; deutsche und englische Testhinweise sind
+gespeichert. Intern lautet der bestätigte Status ``IN_BETA_TESTING``. Die
+externe Beta wurde eingereicht und steht auf ``WAITING_FOR_BETA_REVIEW``.
+Der öffentliche Link bleibt https://testflight.apple.com/join/ZX2MUDMG;
+externe Installation dieser Version erfordert noch Apples Beta-Freigabe.
+Ein App-Store-Release wurde nicht eingereicht.
+
 Referenzen
 ----------
 
