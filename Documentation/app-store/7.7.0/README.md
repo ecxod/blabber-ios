@@ -19,13 +19,18 @@ Die reguläre App-Store-Version **7.7.0** ist im neuen App-Eintrag **Blabber XMP
 | Veröffentlichung | Nach Apple-Freigabe (`AFTER_APPROVAL`) |
 | Support / Datenschutz | [aktualisierte zweisprachige Seite](https://xmpp.de/blabber-ios.html) |
 | Screenshots | Alle sechs Bilder für beide Lokalisierungen übertragen; Apple meldet 12 × `COMPLETE` |
-| Reguläre Einreichung | Noch nicht eingereicht: Apple blockiert ausschließlich an fehlenden veröffentlichten Datenschutzantworten |
+| Reguläre Einreichung | Eingereicht: `WAITING_FOR_REVIEW`; Apple hat die Prüfung noch nicht begonnen |
+| Öffentlich im deutschen Store | Bisheriger Eintrag `6843147928`: Version `7.5.0`, Build `74` |
 
 Die vorhandenen sechs Screenshots vom 6. Dezember werden auf ausdrücklichen Nutzerwunsch erneut verwendet: jeweils Chats, Unterhaltung und Anrufe für iPhone und iPad. Sie stammen aus tatsächlichen App-Ansichten mit fiktiven Offline-Konten; es wird nicht behauptet, sie seien neu mit Build 144 aufgenommen. Die gleichen deutschen Ansichten sind in beiden Store-Lokalisierungen hinterlegt. Herkunft: [veröffentlichte Screenshot-Dateien](https://github.com/ecxod/blabber-ios/releases/tag/store-assets-20261206-10). `screenshots.json` hält Maße und Prüfsummen fest. Die veröffentlichte IPA bleibt unverändert.
 
-**Noch erforderlich:** Im [neuen App-Eintrag](https://appstoreconnect.apple.com/apps/6844179039) unter **App-Datenschutz** die Datenangaben veröffentlichen. Die [Ausfüllhilfe](privacy-in-app-store-connect.md) ist vorbereitet. Apple meldet bei der abschließenden Einreichungsprüfung nur noch `STATE_ERROR.APP_DATA_USAGES_REQUIRED`; die Screenshot-Anforderungen sind erfüllt. Die vorliegende API bietet dafür keinen veröffentlichten Endpunkt; eine verbundene Browsersitzung steht nicht zur Verfügung.
+**Aktueller Prüfstand:** Apple bestätigt für Version 7.7.0 (144) und die reguläre Einreichung `b697c2dc-7060-4bc8-87ad-82ae50b1b529` den Status **WAITING_FOR_REVIEW**. Der bisherige Datenschutz-Hinderungsgrund blockiert die Einreichung nicht mehr. Es ist kein weiterer Einreichungsversuch erforderlich.
 
-Der vorbereitete Review-Entwurf gehört ausschließlich zum neuen Eintrag. Der bisherige App-Store-Eintrag wird nicht entfernt oder geändert. Lokale Verläufe und Schlüssel werden zwischen den beiden App-Identitäten nicht automatisch übertragen; die Supportseite erklärt die Sicherung vor einem Umstieg.
+Die öffentliche Apple-Abfrage für Deutschland liefert weiterhin **Blabber 7.5.0 (74)** mit Bundle `de.xmpp.siskin`. Der neue Eintrag `de.xmpp.blabber` ist noch nicht öffentlich abrufbar. Die TestFlight-Änderungen von 7.7.0 sind deshalb im derzeitigen öffentlichen Store-Download noch nicht enthalten. Die eingereichte Version ist ausdrücklich Build 144; Veröffentlichung ist nach Apples Freigabe vorgesehen.
+
+Die installierte Version steht in der App unter **Chats → Zahnrad → Über die App**.
+
+Die eingereichte Version gehört ausschließlich zum neuen Eintrag. Der bisherige App-Store-Eintrag wird nicht entfernt oder geändert. Lokale Verläufe und Schlüssel werden zwischen den beiden App-Identitäten nicht automatisch übertragen; die Supportseite erklärt die Sicherung vor einem Umstieg.
 
 ## Auffindbarkeit für „xmpp client“
 

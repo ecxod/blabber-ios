@@ -269,11 +269,17 @@ Die vorhandenen sechs Screenshots vom 6. Dezember wurden auf Nutzerwunsch
 wiederverwendet und für beide Lokalisierungen neu hochgeladen. Apple bestätigt
 für alle zwölf Assets ``COMPLETE``. Die signierte IPA bleibt unverändert.
 
-Die abschließende Apple-Validierung blockiert ausschließlich an
-``STATE_ERROR.APP_DATA_USAGES_REQUIRED``: Die Antworten unter App-Datenschutz
-müssen im neuen Eintrag im Browser veröffentlicht werden. Der Entwurf wurde
-deshalb noch nicht zur regulären Prüfung eingereicht. Nach Freigabe ist die
+Zunächst blockierte die Apple-Validierung an
+``STATE_ERROR.APP_DATA_USAGES_REQUIRED``. Die erneute Statusprüfung am
+12. Dezember bestätigt inzwischen für Version 7.7.0 (144) und die reguläre
+Einreichung ``b697c2dc-7060-4bc8-87ad-82ae50b1b529`` den Status
+``WAITING_FOR_REVIEW``. Der Datenschutz-Hinderungsgrund ist damit erledigt;
+eine erneute Einreichung ist nicht nötig. Nach Freigabe ist die
 Veröffentlichung automatisch vorgesehen (``AFTER_APPROVAL``).
+Die öffentliche Apple-Abfrage für Deutschland liefert noch den bisherigen
+Eintrag ``6843147928`` mit Version 7.5.0, Build 74; der neue Eintrag ist noch
+nicht öffentlich abrufbar. Die installierte Version lässt sich in der App
+unter Chats → Zahnrad → Über die App prüfen.
 Die Support- und Datenschutzseite wurde für fremde XMPP-Konten, neue
 Kontolöschung und getrennte App-Installation aktualisiert und live geprüft.
 

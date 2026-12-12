@@ -1,5 +1,7 @@
 # App-Datenschutz für Blabber iOS 7.7.0 (144)
 
+**Aktualisierter Stand vom 12. Dezember 2026:** Die reguläre Einreichung steht inzwischen auf `WAITING_FOR_REVIEW`. Der frühere Datenschutz-Hinderungsgrund ist erledigt; die folgende Ausfüllhilfe bleibt als Dokumentation erhalten.
+
 App: **Blabber XMPP Client**, ID **6844179039**, Bundle **de.xmpp.blabber**.
 
 Die Apple-Validierung der vorbereiteten Einreichung meldet `STATE_ERROR.APP_DATA_USAGES_REQUIRED`: Antworten müssen im neuen App-Eintrag veröffentlicht werden. Der hinterlegte Datenschutz-Link und das Datenschutzmanifest ersetzen diese Veröffentlichung nicht.
