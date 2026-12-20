@@ -116,12 +116,20 @@ class CallManager: NSObject, CXProviderDelegate {
 //        delegate?.callStateChanged(self);
 //    }
     
-    func reportIncomingCall(_ call: CallBase, completionHandler: @escaping(Result<Void,Error>)->Void) {
+    func reportIncomingCall(_ call: CallBase, source: IncomingCallDelivery.Source = .liveConnection,
+                            completionHandler: @escaping(Result<Void,Error>)->Void) {
         DispatchQueue.main.async {
-            guard self.activeCalls.allSatisfy({ !call.isEqual($0) }) else {
-                completionHandler(.failure(XMPPError.conflict("Call already registered!")));
-                return;
-            }
+            let existing = self.activeCalls.first(where: { call.isEqual($0) })
+            if IncomingCallDelivery.completeExisting(uuid: existing?.uuid, source: source,
+                reportPush: { uuid, finished in
+                    // Apple requires duplicate pushes to be reported with the
+                    // existing UUID. Rejection as an existing call is expected;
+                    // it must not decline the already ringing/connected session.
+                    let update = self.incomingCallUpdate(existing ?? call)
+                    self.provider.reportNewIncomingCall(with: uuid, update: update) { _ in
+                        DispatchQueue.main.async { finished() }
+                    }
+                }, completion: { completionHandler(.success(Void())) }) { return }
             if #available(iOS 15.0, *) {
                 let sender = INPerson(personHandle: INPersonHandle(value: call.jid.stringValue, type: .unknown), nameComponents: nil, displayName: call.name, image: AvatarManager.instance.avatar(for: call.jid, on: call.account)?.inImage(), contactIdentifier: nil, customIdentifier: call.jid.stringValue, isMe: false, suggestionType: .instantMessageAddress);
                 let intent = INStartCallIntent(callRecordFilter: nil, callRecordToCallBack: nil, audioRoute: .unknown, destinationType: .unknown, contacts: [sender], callCapability: AVCaptureDevice.authorizationStatus(for: .video) == .authorized && call.media.contains(.video) ? .videoCall : .audioCall)
@@ -138,10 +146,7 @@ class CallManager: NSObject, CXProviderDelegate {
             #if targetEnvironment(simulator)
             call.accept(offerMedia: call.media, completionHandler: completionHandler);
             #else
-            let update = CXCallUpdate();
-            update.remoteHandle = call.remoteHandle;
-            update.localizedCallerName = call.name;
-            update.hasVideo = AVCaptureDevice.authorizationStatus(for: .video) == .authorized && call.media.contains(.video);
+            let update = self.incomingCallUpdate(call)
                     
             self.logger.debug("reporting incoming call: \(call.uuid)")
             self.provider.reportNewIncomingCall(with: call.uuid, update: update, completion: { err in
@@ -171,6 +176,14 @@ class CallManager: NSObject, CXProviderDelegate {
         }
     }
     
+    private func incomingCallUpdate(_ call: CallBase) -> CXCallUpdate {
+        let update = CXCallUpdate()
+        update.remoteHandle = call.remoteHandle
+        update.localizedCallerName = call.name
+        update.hasVideo = AVCaptureDevice.authorizationStatus(for: .video) == .authorized && call.media.contains(.video)
+        return update
+    }
+
     func reportOutgoingCall(_ call: CallBase, completionHandler: @escaping(Result<Void,Error>)->Void) {
         DispatchQueue.main.async {
             guard self.activeCalls.allSatisfy({ !call.isEqual($0) }) else {
@@ -1251,12 +1264,13 @@ extension CallManager: PKPushRegistryDelegate {
                             if let sender = payload.sender, let client = XmppService.instance.getClient(for: account) {
                                 // we require `media` to be present (even empty) in incoming push for jingle session initiation
                                 if let media = payload.media {
-                                    let session = JingleManager.instance.open(for: client, with: sender, sid: payload.sid, role: .responder, initiationType: .message);
                                     let trace = CallDiagnosticTrace(incoming: true, video: media.contains(.video), account: account.stringValue)
                                     trace.record(.voipPushReceived)
                                     trace.record(.voipPushDecoded)
                                     let call = Call(client: client, with: sender.bareJid, sid: payload.sid, direction: .incoming, media: media, trace: trace);
-                                    self.reportIncomingCall(call, completionHandler: { result in
+                                    let session = JingleManager.instance.open(for: client, with: sender,
+                                        sid: payload.sid, role: .responder, initiationType: .message, reuseExisting: true)
+                                    self.reportIncomingCall(call, source: .pushKit, completionHandler: { result in
                                         switch result {
                                         case .success(_):
                                             trace.record(.voipPushCallReported, code: 1)

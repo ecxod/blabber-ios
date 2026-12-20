@@ -76,6 +76,10 @@ jobs:
                   for line in file.read_text(errors='replace').splitlines()[-24:]:
                       print('::error::' + line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
           PYLOG
+      - name: Check socket and PushKit duplicate call delivery
+        run: |
+          swiftc -swift-version 5 SiskinIM/voip/IncomingCallDelivery.swift Tests/IncomingCallDeliveryTests.swift -o "$RUNNER_TEMP/incoming-call-delivery-tests"
+          "$RUNNER_TEMP/incoming-call-delivery-tests"
       - name: Test call history synchronization, offline deletion and account isolation
         run: |
           swiftc -swift-version 5 SiskinIM/voip/CallHistoryStore.swift Tests/CallHistoryTests.swift -o "$RUNNER_TEMP/call-history-tests"

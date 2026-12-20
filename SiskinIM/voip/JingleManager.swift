@@ -54,8 +54,12 @@ class JingleManager: JingleSessionManager {
         }
     }
         
-    func open(for context: Context, with jid: JID, sid: String, role: Jingle.Content.Creator, initiationType: JingleSessionInitiationType) -> Session {
+    func open(for context: Context, with jid: JID, sid: String, role: Jingle.Content.Creator,
+              initiationType: JingleSessionInitiationType, reuseExisting: Bool = false) -> Session {
         return dispatcher.sync {
+            if reuseExisting, let existing = self.connections.first(where: {
+                $0.account == context.userBareJid && $0.sid == sid && $0.jid.bareJid == jid.bareJid
+            }) { return existing }
             let session = Session(context: context, jid: jid, sid: sid, role: role, initiationType: initiationType);
             self.connections.append(session);
             session.$state.removeDuplicates().sink(receiveValue: { [weak self, weak session] state in
@@ -138,19 +142,13 @@ class JingleManager: JingleSessionManager {
     func messageInitiation(for context: Context, from jid: JID, action: Jingle.MessageInitiationAction) throws {
         switch action {
         case .propose(let id, let descriptions):
-            if case .connected(_) = context.state {
-                let pushModule = context.module(.push) as! SiskinPushNotificationsModule;
-                // Prefer the PushKit path only while Jingle push is actually
-                // enabled. Without it, handle the live proposal directly.
-                if context.module(.disco).accountDiscoResult.features.contains("tigase:push:jingle:0") && pushModule.isEnabled {
-                    return
-                }
-            }
-            
+            // A live request is already delivered. Do not wait for a separate
+            // push that may be delayed or unavailable, including in the foreground.
+            // CallManager merges duplicate socket/PushKit delivery by call identity.
             guard self.session(for: context.userBareJid, with: jid, sid: id) == nil else {
                 return;
             }
-            let session = self.open(for: context, with: jid, sid: id, role: .responder, initiationType: .message);
+            let session = self.open(for: context, with: jid, sid: id, role: .responder, initiationType: .message, reuseExisting: true);
             let media = descriptions.map({ Call.Media.from(string: $0.media) }).filter({ $0 != nil }).map({ $0! });
 
             let call = Call(client: context as! XMPPClient, with: jid.bareJid, sid: id, direction: .incoming, media: media);
