@@ -32,6 +32,19 @@ import TigaseLogging
 /// therefore cannot be created as a separate bare-JID Chat by MessageModule.
 private final class MucAwareMessageModule: MessageModule {
     override func process(stanza: Stanza) {
+        // Normal chat receipts are emitted after history insertion. Call
+        // proposals have no body, so acknowledge their actual stanza ID here.
+        if let message = stanza as? Message, let context = context,
+           case .connected(_) = context.state,
+           let from = message.from, from.bareJid != context.userBareJid,
+           message.to?.bareJid == context.userBareJid, message.type == .chat,
+           message.delay == nil, case .request? = message.messageDelivery,
+           case .propose(let sid, let descriptions)? = message.jingleMessageInitiationAction,
+           descriptions.allSatisfy({ $0.xmlns == "urn:xmpp:jingle:apps:rtp:1" }),
+           let id = IncomingCallDelivery.receiptID(stanzaID: message.id, proposalID: sid,
+               media: descriptions.map({ $0.media }), requested: true, liveIncoming: true) {
+            context.module(.messageDeliveryReceipts).sendReceived(to: from, forStanzaId: id, type: .chat)
+        }
         if let message = stanza as? Message, let account = context?.userBareJid,
            let from = message.from,
            let room = DBChatStore.instance.conversation(for: account, with: from.bareJid) as? Room,

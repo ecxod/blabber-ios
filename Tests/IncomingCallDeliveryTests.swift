@@ -3,6 +3,24 @@ import Foundation
 @main
 struct IncomingCallDeliveryTests {
     static func main() {
+        // Android prefixes the wire ID; replying with the SID cannot discover
+        // the receiving device. Audio and video must retain the exact wire ID.
+        for media in [["audio"], ["audio", "video"]] {
+            precondition(IncomingCallDelivery.receiptID(stanzaID: "jm-propose-call-123",
+                proposalID: "call-123", media: media, requested: true, liveIncoming: true) == "jm-propose-call-123")
+        }
+        for media in [[], ["screen"], ["audio", "unknown"]] as [[String]] {
+            precondition(IncomingCallDelivery.receiptID(stanzaID: "wire", proposalID: "sid",
+                media: media, requested: true, liveIncoming: true) == nil)
+        }
+        for (requested, live) in [(false, true), (true, false)] {
+            precondition(IncomingCallDelivery.receiptID(stanzaID: "wire", proposalID: "sid",
+                media: ["audio"], requested: requested, liveIncoming: live) == nil)
+        }
+        for id in [nil, "", String(repeating: "x", count: 1025)] as [String?] {
+            precondition(IncomingCallDelivery.receiptID(stanzaID: id, proposalID: "sid",
+                media: ["audio"], requested: true, liveIncoming: true) == nil)
+        }
         // A new call must reach normal registration for either delivery source.
         for source in [IncomingCallDelivery.Source.liveConnection, .pushKit] {
             var completed = false
