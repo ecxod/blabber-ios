@@ -14,7 +14,7 @@ import httpx
 import jwt
 
 from gateway import (APNs, COMPONENT, COMMANDS, DISCO, ENCRYPT, FORMS, PRIORITY, PROVIDER,
-                     PUBSUB, PUSH, PUSH_JID, TOPIC, BLABBER_PUSH_JID, BLABBER_TOPIC, Protocol, Store, deployment, http_app)
+                     PUBSUB, PUSH, PUSH_JID, TOPIC, BLABBER_PUSH_JID, BLABBER_TOPIC, Protocol, Store, deployment, http_app, apns_reason, deliver)
 
 
 def command(action="register-device", account="alice@xmpp.de/phone", token="ab" * 32, **extras):
@@ -248,6 +248,32 @@ class NetworkBoundaryTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNotNone(new_store.get(node))
             self.assertEqual((await client.post("/unregister-device/" + BLABBER_PUSH_JID, json=data)).status, 200)
             self.assertIsNone(new_store.get(node))
+
+
+class DeliveryDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
+    def test_only_documented_reason_identifiers_are_exposed(self):
+        self.assertEqual(apns_reason(httpx.Response(400, json={"reason": "BadDeviceToken", "token": "private"})), "BadDeviceToken")
+        for body in [{"reason": "private-device-token"}, {"reason": ["BadDeviceToken"]}, [], None]:
+            self.assertEqual(apns_reason(httpx.Response(400, json=body)), "UnknownReason")
+        self.assertEqual(apns_reason(httpx.Response(400, content=b"not-json-private")), "UnknownReason")
+
+    async def test_delivery_loop_logs_reason_and_acceptance_without_payload(self):
+        for status in (200, 400, 403):
+            stopping = asyncio.Event()
+            class Queue:
+                def next_job(self, now):
+                    return {"kind": "voip", "payload": "private-payload", "voip_token": "private-token"}
+                def delivered(self, job): stopping.set()
+                def retry(self, job, now, delay=None): stopping.set()
+            class Transport:
+                async def send(self, job):
+                    return httpx.Response(status, json={"reason": "BadDeviceToken", "token": "private-token"})
+            with self.assertLogs("xmpp-push", level="INFO") as logs:
+                await deliver(Queue(), Transport(), stopping)
+            text = " ".join(logs.output)
+            self.assertIn("HTTP " + str(status), text)
+            self.assertNotIn("private", text)
+            if status != 200: self.assertIn("BadDeviceToken", text)
 
 
 if __name__ == "__main__":

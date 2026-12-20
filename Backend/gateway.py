@@ -287,6 +287,25 @@ class APNs:
             "apns-expiration": str(int(job["expires"])), "content-type": "application/json"})
 
 
+APNS_REASONS = frozenset("""BadCollapseId BadDeviceToken BadExpirationDate BadMessageId
+BadPriority BadTopic DeviceTokenNotForTopic DuplicateHeaders IdleTimeout InvalidPushType
+MissingDeviceToken MissingTopic PayloadEmpty TopicDisallowed BadCertificate
+BadCertificateEnvironment ExpiredProviderToken Forbidden InvalidProviderToken MissingProviderToken
+UnrelatedKeyIdInToken BadEnvironmentKeyIdInToken BadPath MethodNotAllowed ExpiredToken
+Unregistered PayloadTooLarge TooManyProviderTokenUpdates TooManyRequests InternalServerError
+ServiceUnavailable Shutdown""".split())
+
+
+def apns_reason(response):
+    """Expose only documented error identifiers, never response bodies or tokens."""
+    try:
+        body = response.json()
+        reason = body.get("reason") if isinstance(body, dict) else None
+        return reason if isinstance(reason, str) and reason in APNS_REASONS else "UnknownReason"
+    except (ValueError, UnicodeError):
+        return "UnknownReason"
+
+
 async def deliver(store, apns, stopping):
     while not stopping.is_set():
         job = store.next_job(time.time())
@@ -300,13 +319,15 @@ async def deliver(store, apns, stopping):
             response = await apns.send(job)
             status = response.status_code
             if status == 200:
+                if job["kind"] == "voip":
+                    LOG.info("APNs accepted a voip notification (HTTP 200)")
                 store.delivered(job)
             elif status in (400, 410):
                 # Do not log account IDs, device tokens, notification content or provider tokens.
-                LOG.warning("APNs rejected a %s notification (HTTP %s)", job["kind"], status)
+                LOG.warning("APNs rejected a %s notification (HTTP %s, reason %s)", job["kind"], status, apns_reason(response))
                 store.delivered(job)
             else:
-                LOG.warning("APNs unavailable or credentials rejected (HTTP %s); queued for retry", status)
+                LOG.warning("APNs unavailable or credentials rejected (HTTP %s, reason %s); queued for retry", status, apns_reason(response))
                 store.retry(job, time.time(), delay=60 if status == 403 else None)
         except httpx.HTTPError:
             LOG.warning("APNs connection failed; queued for retry")

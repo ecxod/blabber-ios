@@ -41,7 +41,11 @@ Pending notifications survive restarts in a SQLite outbox. Updates coalesce per
 device and notification kind, without overwriting a pending important alert with
 an unimportant one. Transient APNs failures retry with bounded backoff; expired
 jobs and notifications rejected for invalid devices are discarded. Logs contain
-operational status, not device/provider tokens or notification content.
+operational status, not device/provider tokens or notification content. APNs
+rejections include only a documented error identifier (for example
+``BadDeviceToken``); unexpected response bodies remain private. Accepted VoIP
+notifications are logged separately so transport acceptance can be distinguished
+from an APNs rejection. Acceptance does not confirm that the phone rang.
 
 Deployment on obsi
 ------------------
