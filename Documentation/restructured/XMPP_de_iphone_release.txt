@@ -7,8 +7,9 @@ A regression check uses the actual Martin 3.2.4 parser for audio/video and
 retransmission source identities.
 
 Includes the incoming-call and background-delivery fixes from build 148.
-Real-device call validation is required before replacing the pending App Store
-submission with this build.
+The real-device video call, background picture-in-picture and return through
+the Android call notification passed. Apple has accepted build 149 for review;
+version 7.7.1 will be published automatically after approval.
 
 Also includes the existing emoji reactions, large emoji messages and group management.
 
