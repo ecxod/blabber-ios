@@ -209,3 +209,36 @@ beidseitiges Audio ohne Entsperren prüfen; danach sperren/entsperren, App optio
 Apple-Referenzen:
 - https://developer.apple.com/documentation/callkit/making-and-receiving-voip-calls
 - https://developer.apple.com/documentation/avfaudio/avaudiosession/category-swift.struct/playandrecord
+
+## Videoanruf iPhone → Android: abgeschnittene Wiederholungsspur (21. Dezember 2026)
+
+Mit iPhone 7.7.1 (148) und Android 3.1.14 (359) kamen Einladung und Annahme
+an; Kamera und PeerConnection starteten. Android lehnte anschließend das
+Remote-Angebot ab: `Media section has more than one track specified with
+a=ssrc lines which is not supported with Unified Plan.`
+
+Eine zeitlich begrenzte Beobachtung nur der RTP-Quellen und ihrer Gruppierung
+bestätigte: Primär- und Wiederholungsquelle waren durch FID verbunden, aber bei
+der `msid`-Spurkennung der Wiederholungsquelle fehlte das letzte Zeichen.
+Nachrichten, ICE-Zugangsdaten und Transport-Fingerprints wurden dabei nicht
+erfasst. Der Beobachter wurde nach dem Versuch entfernt.
+
+Der verwendete Martin-SDK-Stand 3.2.4 ruft beim letzten Medienabschnitt
+`dropLast(2)` auf. Swift zählt CRLF als ein `Character`; damit wird zusätzlich
+das letzte Zeichen der letzten SDP-Zeile entfernt. `JingleSDPParserInput`
+übergibt deshalb zwei abschließende CRLF-Zeichen an diesen Parser und erhält
+alle Attribute. Das native WebRTC-Angebot selbst bleibt unverändert.
+
+Der neue macOS-Test verwendet den echten, auf 3.2.4 festgelegten Martin-Parser:
+Er reproduziert den alten Zeichenverlust und prüft mit dem Produktionsadapter
+acht Audio-/Video-Fälle mit unterschiedlichen Zeilenabschlüssen. Android
+normalisiert zusätzlich die Spurkennung ausdrücklich gruppierter FID-Quellen
+für die Verträglichkeit mit bereits ausgelieferten iPhone-Versionen. Andere
+Spuren und Gruppierungen bleiben erhalten.
+
+Die Korrektur ist für den nächsten 7.7.1-Build vorbereitet. Xcode-Prüfung,
+TestFlight-Upload und erneuter Gerätetest stehen zu diesem Stand noch aus;
+Build 148 wird dadurch nicht nachträglich geändert.
+
+SDK-Quellstand:
+https://github.com/tigase/Martin/blob/3.2.4/Sources/Martin/modules/jingle/SDP.swift

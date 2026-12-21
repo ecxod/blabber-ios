@@ -11,6 +11,7 @@
 		9698A6D056769C4B8CD9EDC2 /* TLSRequiredAuthModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762E84BE5F17F0318BEE7B44; };
 		B89E2BD97FF842A37D5565AE /* CallHistorySync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB6125781352FB8A8C8DB7C; };
 		EBB301E78EFAAE80B1A40CAF /* ICEServerURI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B9BA4DEC2DB9FD2A84362F; };
+		A61221359DDF443DA7D65201 /* JingleSDPParserInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61221359DDF443DA7D65200; };
 		942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBD340974B8392FDEC13CFA7; };
 		CE85E0611479065C7FDED268 /* CallsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA31E1C6978DC3A4BE39088; };
 		F3200E43052CD632CDA2A302 /* CallHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223E790005C834504A0F135E; };
@@ -423,6 +424,7 @@
 		762E84BE5F17F0318BEE7B44 /* TLSRequiredAuthModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSRequiredAuthModule.swift; sourceTree = "<group>"; };
 		3DB6125781352FB8A8C8DB7C /* CallHistorySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallHistorySync.swift; sourceTree = "<group>"; };
 		69B9BA4DEC2DB9FD2A84362F /* ICEServerURI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICEServerURI.swift; sourceTree = "<group>"; };
+		A61221359DDF443DA7D65200 /* JingleSDPParserInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JingleSDPParserInput.swift; sourceTree = "<group>"; };
 		BBD340974B8392FDEC13CFA7 /* ContactsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViewController.swift; sourceTree = "<group>"; };
 		CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallsViewController.swift; sourceTree = "<group>"; };
 		223E790005C834504A0F135E /* CallHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallHistoryStore.swift; sourceTree = "<group>"; };
@@ -1006,6 +1008,7 @@
 			isa = PBXGroup;
 			children = (
 				69B9BA4DEC2DB9FD2A84362F /* ICEServerURI.swift */,
+				A61221359DDF443DA7D65200 /* JingleSDPParserInput.swift */,
 				CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */,
 				223E790005C834504A0F135E /* CallHistoryStore.swift */,
 				3DB6125781352FB8A8C8DB7C /* CallHistorySync.swift */,
@@ -1874,6 +1877,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				EBB301E78EFAAE80B1A40CAF /* ICEServerURI.swift in Sources */,
+				A61221359DDF443DA7D65201 /* JingleSDPParserInput.swift in Sources */,
 				942F4F6663F2668EA175DB0B /* ContactsViewController.swift in Sources */,
 				CE85E0611479065C7FDED268 /* CallsViewController.swift in Sources */,
 				F3200E43052CD632CDA2A302 /* CallHistoryStore.swift in Sources */,

@@ -1,4 +1,16 @@
-Blabber 7.7.0 — full emoji reactions, large emoji messages and group management.
+Blabber 7.7.1 — call delivery and video interoperability.
+
+Preserves the complete final video track ID during WebRTC-to-Jingle conversion.
+The pinned XMPP SDK previously removed one character too many from the final
+SDP attribute, causing Android receivers to reject video calls after answering.
+A regression check uses the actual Martin 3.2.4 parser for audio/video and
+retransmission source identities.
+
+Includes the incoming-call and background-delivery fixes from build 148.
+Real-device call validation is required before replacing the pending App Store
+submission with this build.
+
+Also includes the existing emoji reactions, large emoji messages and group management.
 
 Long-press a message for six quick reactions and a plus button above the bubble,
 with reply, forward/share, copy and local deletion below it. Plus opens a bottom

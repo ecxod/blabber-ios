@@ -330,6 +330,12 @@ jobs:
           set -o pipefail
           xcodebuild -resolvePackageDependencies -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/siskin-packages" 2>&1 | tee "$RUNNER_TEMP/call-diagnostics.log"
+      - name: Verify SDP conversion with the pinned production Martin parser
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdp-parser-checks/Sources"
+          cp Tests/JingleSDPParser/Package.swift "$RUNNER_TEMP/sdp-parser-checks/"
+          cp Tests/JingleSDPParser/Sources/main.swift SiskinIM/voip/JingleSDPParserInput.swift "$RUNNER_TEMP/sdp-parser-checks/Sources/"
+          swift run --package-path "$RUNNER_TEMP/sdp-parser-checks" SDPParserChecks
       - uses: actions/setup-go@v6
         with:
           go-version: '1.27.5'

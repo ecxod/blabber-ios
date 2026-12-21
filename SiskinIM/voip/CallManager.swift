@@ -1146,7 +1146,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
         peerConnection.setLocalDescription(localSDP, completionHandler: { err in
             guard let error = err else {
                 // session may be unavailable, and we need it to get content creator from it.. or we may have many sessions for a single RTCPeerConnection (initiating outgoing call using plain Jingle)
-                guard let (sdp, _) = SDP.parse(sdpString: localSDP.sdp, creatorProvider: creatorProvider, localRole: localRole) else {
+                guard let (sdp, _) = SDP.parse(sdpString: JingleSDPParserInput.prepare(localSDP.sdp), creatorProvider: creatorProvider, localRole: localRole) else {
                     self.diagnostics.record(.localSDPInvalid)
                     CallDiagnostics.report(.localSDPInvalid, trace: self.diagnostics)
                     completionHandler(.failure(ErrorCondition.not_acceptable));
