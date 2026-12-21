@@ -238,7 +238,11 @@ Spuren und Gruppierungen bleiben erhalten.
 
 Die Korrektur ist in 7.7.1 (149) enthalten. Der Test mit dem echten SDK-Parser
 und sämtliche nativen App-Prüfungen auf GitHub Actions bestanden. Apple bestätigt
-Build 149 als VALID und IN_BETA_TESTING. Der erneute Gerätetest steht noch aus.
+Build 149 als VALID und IN_BETA_TESTING. Der erneute Videoanruf zu Android 360,
+Bildfenster und Rückkehr über die Anrufbenachrichtigung waren erfolgreich. Die
+Beobachtung ausschließlich der RTP-Quellangaben bestätigte übereinstimmende
+FID-Spurkennungen auf dem Übertragungsweg; der Beobachter wurde danach entfernt.
+Die neue App-Store-Einreichung wartet mit Build 149 auf Apples Prüfung.
 Die öffentliche Einreichung von Build 148 wurde zuvor zurückgenommen; Build 148
 wird durch diese Quelländerung nicht nachträglich verändert.
 

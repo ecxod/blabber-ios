@@ -4,13 +4,16 @@ Blabber 7.7.1: korrigierter Build 149
 Build 149 wurde am 21. Dezember 2026 mit GitHub Actions erfolgreich gebaut,
 signiert und zu Apple hochgeladen. Apple bestätigt ``VALID`` und nach Aufnahme
 in dieselbe interne TestFlight-Gruppe wie Build 148 ``IN_BETA_TESTING``.
-Der Gerätetest mit Build 149 und die neue öffentliche Einreichung stehen noch aus.
+Der Gerätetest mit Build 149 ist bestanden. Die neue öffentliche Einreichung
+erfolgte am 2026-12-21 um 13:20:46 UTC. Apple bestätigt für
+Version und Einreichung ``WAITING_FOR_REVIEW``. Nach Freigabe wird die Version
+automatisch veröffentlicht (``AFTER_APPROVAL``).
 
 Die vorherige App-Store-Einreichung von Build 148 wurde wegen des bestätigten
 Zeichenverlusts bei Videoanrufen zurückgenommen. Apple bestätigt die abgeschlossene
 Rücknahme und den Versionsstatus ``DEVELOPER_REJECTED``. Dies betrifft die neue
-Version 7.7.1; die bisherige öffentliche Version bleibt bestehen. Nach bestandenem
-Gerätetest soll Build 149 dieselbe Version 7.7.1 für die erneute Prüfung ersetzen.
+Version 7.7.1; die bisherige öffentliche Version bleibt bestehen. Build 149 ersetzt nun
+Build 148 in derselben Version 7.7.1 für die erneute Prüfung.
 
 Korrektur
 ---------
@@ -42,11 +45,15 @@ Validierung und Artefakt
 Ein realer Videoanruf vom bisherigen iPhone-Build 148 zu Android 3.1.15 (360)
 war nach dessen zusätzlicher FID-Korrektur erfolgreich; der Nutzer bestätigte
 Bild und Ton. Damit ist die Verträglichkeit mit ausgelieferten iPhones geprüft.
-Der direkte Test des neuen iPhone-Builds 149 folgt separat.
+Auch der direkte Videoanruf von Build 149 zu Android 360 war erfolgreich.
+Beim Minimieren lief der Anruf im Bildfenster weiter; über die Android-
+Anrufbenachrichtigung wurde derselbe Anruf wieder geöffnet und beendet. Eine
+begrenzte Beobachtung nur der RTP-Quellangaben bestätigte übereinstimmende
+FID-Spurkennungen im neuen iPhone-Angebot. Der temporäre Beobachter wurde entfernt.
 
-Für die erneute App-Store-Einreichung werden die bestehenden deutschen und
+Für die erneute App-Store-Einreichung wurden die bestehenden deutschen und
 englischen Beschreibungen, Kontaktdaten, der Demo-Zugang und die zwölf vollständigen
-Screenshots weiterverwendet. Zugangsdaten werden nicht im Repository dokumentiert.
+Screenshots weiterverwendet. Die Änderungsnotizen enthalten zusätzlich den Video-Fix. Zugangsdaten werden nicht im Repository dokumentiert.
 Die Veröffentlichung nach Apples Freigabe ist weiterhin automatisch vorgesehen.
 
 Build und Tests:
