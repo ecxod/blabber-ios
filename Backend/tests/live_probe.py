@@ -17,6 +17,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gateway import COMMANDS, DISCO, ENCRYPT, FORMS, PRIORITY, PROVIDER, PUSH, PUSH_JID
 
 
+def invalid_token_rejections_observed(log):
+    # A generic HTTP 400 also covers TopicDisallowed and cannot pass this probe.
+    return all("rejected a " + kind + " notification (HTTP 400, reason BadDeviceToken)" in log
+               for kind in ("alert", "voip"))
+
+
 async def connect(jid, password):
     client = ClientXMPP(jid, password)
     client.enable_starttls = False
@@ -87,12 +93,13 @@ async def run():
             with log.open() as stream:
                 stream.seek(offset)
                 recent = stream.read()
-            if "rejected a alert notification (HTTP 400)" in recent and "rejected a voip notification (HTTP 400)" in recent:
+            if invalid_token_rejections_observed(recent):
                 print("Live integration passed: account discovery, device registration, encrypted message and VoIP forwarding to APNs")
-                print("Apple rejected the deliberately invalid device tokens as expected; no real recipient was notified")
+                print("Apple reported BadDeviceToken for both deliberately invalid tokens; no real recipient was notified")
+                print("Topic authorization and CallKit delivery still require a real-device test")
                 break
         else:
-            raise RuntimeError("Did not observe both encrypted relay paths; check component/module logs")
+            raise RuntimeError("Did not observe BadDeviceToken for both relay paths; check APNs reasons and gateway version")
     finally:
         for client in clients:
             await client.disconnect()

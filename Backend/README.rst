@@ -6,8 +6,10 @@ The new ``de.xmpp.blabber`` identity has a separate, prepared configuration at
 deployment below continues to serve the old app during the transition. See
 ``Documentation/restructured/App_identity_switch.rst`` for the coordinated
 TestFlight/App Store switch and deployment prerequisites. The isolated new
-instance is now deployed separately on obsi; final delivery verification still
-requires a signed ``de.xmpp.blabber`` build and a real device token.
+instance is deployed separately on obsi. On 21 December 2026, APNs accepted
+real-device VoIP pushes after the new app topic was added to the existing key.
+Android-to-iPhone calls with the iPhone app in the background were confirmed on
+physical devices; see the APNs incident section in the identity-switch document.
 
 The gateway implements Siskin's XEP-0050 device registration and XEP-0357 push
 component interface. It runs on obsi as ``push.xmpp.de`` and sends notifications
@@ -115,7 +117,11 @@ tag and rejection of tampering using synthetic data. ``tests/live_probe.py`` is
 an explicit root-only integration probe for obsi: it creates two temporary XMPP
 accounts, enables encrypted push, sends a synthetic message and Jingle proposal,
 and checks both relay paths. It uses deliberately invalid all-zero device tokens,
-so APNs must reject them with HTTP 400; no real recipient is notified. It then
+so APNs must reject them with HTTP 400 and the explicit ``BadDeviceToken``
+reason on both paths; no real recipient is notified. The probe requires the
+current gateway reason logging. Generic HTTP 400 or ``TopicDisallowed`` results
+are not a successful probe. Invalid-token checks do not replace a real-device
+test of topic authorization and CallKit delivery. It then
 unregisters the test device and deletes both accounts.
 
 These probes passed on obsi. Actual notification delivery and CallKit behavior on

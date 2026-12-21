@@ -115,9 +115,40 @@ Registrierung und unterdrückt leere Pings. Der neue Code akzeptiert nur die
 fest zugeordneten Paare aus Komponenten-JID und APNs-Topic.
 
 Der neue HTTP-Host hat einen passenden DNS-Eintrag und verwendet das vorhandene
-Wildcard-Zertifikat für ``*.xmpp.de``. Ein Team-APNs-Schlüssel wurde für die
-Instanz hinterlegt; die tatsächliche Zustellung wird erst mit dem neuen
-signierten Build geprüft. Benachrichtigungsinhalte bleiben verschlüsselt.
+Wildcard-Zertifikat für ``*.xmpp.de``. Ein APNs-Schlüssel wurde für die Instanz hinterlegt. Die Zustellung auf
+echten Geräten wurde am 21. Dezember 2026 nach Ergänzung der Topic-Freigabe
+bestätigt (siehe nachfolgender Abschnitt). Benachrichtigungsinhalte bleiben verschlüsselt.
+
+APNs-Topic-Freigabe und Gerätetest vom 21. Dezember 2026
+------------------------------------------------------
+
+Die Serverdiagnose zeigte für normale und VoIP-Benachrichtigungen den Fehler
+``HTTP 400, TopicDisallowed``. Beim vorhandenen APNs-Schlüssel war zunächst nur
+``de.xmpp.siskin`` freigegeben. Die neue App-Kennung ``de.xmpp.blabber`` fehlte.
+
+Im Apple-Developer-Portal wurde ``de.xmpp.blabber`` zusätzlich freigegeben;
+``de.xmpp.siskin`` blieb für den bisherigen Dienst erhalten. Die Share- und
+NotificationService-Erweiterungen sind keine eigenen Push-Ziele dieser Gateways.
+Die Gateway-Konfiguration verwendet weiterhin Production sowie
+``de.xmpp.blabber`` und für VoIP ``de.xmpp.blabber.voip``.
+
+Nach Neustart ausschließlich des Blabber-Push-Dienstes wurden Verbindung und
+Provider-Token neu aufgebaut. Der Healthcheck war erfolgreich. APNs bestätigte
+VoIP-Anfragen am 21. Dezember um 09:18:02, 09:18:17 und 09:18:38 UTC mit HTTP 200.
+Der Gerätetest bestätigte anschließend Android-zu-iPhone-Anrufe, während die
+Blabber-App auf dem iPhone im Hintergrund war. Diese Freigabekorrektur benötigte
+keinen neuen iPhone-Build.
+
+Die Gegenrichtung wird mit Android 3.1.11 (356) gesondert geprüft: Die Version
+verbessert die Anrufanzeige im sichtbaren Chat, nutzt native Android-
+Anrufbenachrichtigungen und bietet einen Einstellungslink zur Vollbild-Freigabe.
+Eine erfolgreiche APNs-Annahme bestätigt den Transport; Klingeln und Gespräch
+müssen zusätzlich auf den Geräten geprüft werden.
+
+Die Transportprobe mit absichtlich ungültigen Gerätetokens prüft jetzt den
+konkreten Fehlergrund ``BadDeviceToken``. Ein pauschaler HTTP-400-Status konnte
+auch eine fehlende Topic-Freigabe verdecken und genügt nicht als Prüfergebnis.
+Auch ein ``BadDeviceToken``-Ergebnis ersetzt keinen positiven Gerätetest.
 
 Nutzer, TestFlight und Veröffentlichung
 -------------------------------------
