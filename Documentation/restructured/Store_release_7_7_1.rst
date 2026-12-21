@@ -1,52 +1,53 @@
-Blabber 7.7.1: Einreichung für den App Store
-=========================================
+Blabber 7.7.1: korrigierter Build 149
+==================================
 
-Am 21. Dezember 2026 um 09:57 UTC wurde die bereits intern getestete
-iPhone-Version 7.7.1, Build 148, für den öffentlichen App Store eingereicht.
-Apple bestätigte für Version und Einreichung den Status ``WAITING_FOR_REVIEW``.
-Die Version wird nach Apples Freigabe automatisch veröffentlicht
-(``AFTER_APPROVAL``). Eine Einreichung ist noch keine öffentliche Freigabe.
+Build 149 wurde am 21. Dezember 2026 mit GitHub Actions erfolgreich gebaut,
+signiert und zu Apple hochgeladen. Apple bestätigt ``VALID`` und nach Aufnahme
+in dieselbe interne TestFlight-Gruppe wie Build 148 ``IN_BETA_TESTING``.
+Der Gerätetest mit Build 149 und die neue öffentliche Einreichung stehen noch aus.
 
-Es wurde derselbe gültige Build verwendet, der bereits über TestFlight
-getestet wurde; ein erneuter Build oder Upload war nicht erforderlich.
+Die vorherige App-Store-Einreichung von Build 148 wurde wegen des bestätigten
+Zeichenverlusts bei Videoanrufen zurückgenommen. Apple bestätigt die abgeschlossene
+Rücknahme und den Versionsstatus ``DEVELOPER_REJECTED``. Dies betrifft die neue
+Version 7.7.1; die bisherige öffentliche Version bleibt bestehen. Nach bestandenem
+Gerätetest soll Build 149 dieselbe Version 7.7.1 für die erneute Prüfung ersetzen.
 
-* Bundle-ID: ``de.xmpp.blabber``
-* App-Store-App-ID: ``6844179039``
-* Binär-Quellstand: ``c48a3623479cc92bf26a9414e93e8e07dd0c80f6``
-* IPA-SHA-256: ``ac616e7088cfc40a53f326b9aa8ef046f62bb2da8683563509c71b3e8bbf67cc``
+Korrektur
+---------
 
-Übernommene und geprüfte Angaben
-------------------------------
+Die verwendete XMPP-Bibliothek Martin 3.2.4 entfernt am Ende der letzten
+Medienbeschreibung zwei Swift-``Character``. CRLF zählt als ein Zeichen; dadurch
+geht zusätzlich das letzte Zeichen der letzten SDP-Zeile verloren. Bei einem
+Videoanruf betrifft dies die Kennung der Wiederholungsquelle. Android interpretiert
+sie dann als eigene Videospur und lehnt das Angebot nach der Annahme ab.
 
-Die bestehenden deutschen und englischen Beschreibungen, Kontaktangaben
-für App Review und der bestehende Demo-Zugang wurden übernommen. Zugangsdaten
-werden nicht im Repository dokumentiert. Die Zuordnung zu Build 148 mit
-Verarbeitungsstatus ``VALID`` wurde über die Apple-API kontrolliert.
+``JingleSDPParserInput`` übergibt zwei abschließende CRLF-Zeichen an den Parser und
+erhält sämtliche Attribute. Das native WebRTC-Angebot bleibt unverändert. Der
+neue Test verwendet den echten Martin-3.2.4-Parser, reproduziert den alten Fehler
+und prüft acht Audio-/Video-Fälle mit unterschiedlichen Zeilenabschlüssen.
 
-Für beide Sprachen wurden die übernommenen iPhone- und iPad-Bildsätze geprüft:
-jeweils drei Bilder für ``APP_IPHONE_65`` und drei für
-``APP_IPAD_PRO_3GEN_129``, alle mit Auslieferungsstatus ``COMPLETE``.
-Die Freigabe betrifft den regulären App Store; die TestFlight-Gruppenzuordnung
-wurde dabei nicht verändert.
+Validierung und Artefakt
+-----------------------
 
-Änderungsnotizen
----------------
+* Sämtliche GitHub-Actions-Jobs erfolgreich, einschließlich nativer App-Prüfungen,
+  Archivierung, Signierung und Export von App und beiden Erweiterungen.
+* IPA-Prüfung für SDK, Datenschutzdeklarationen und SDK-Ursprungssignaturen bestanden.
+* Apple-Verarbeitung ``VALID``; interne TestFlight-Freigabe ``IN_BETA_TESTING``.
+* SDK: ``iphoneos26.2``.
+* Bundle-ID: ``de.xmpp.blabber``.
+* App-Store-App-ID: ``6844179039``.
+* Binär-Quellstand: ``bc6a1a62ceda45acd0ad36cb0ea78e20a14991d2``.
+* IPA-SHA-256: ``bdc055fcb386a2c5065722e2e965631d1da51aca5825bf6dd3683cd6b4c5abcc``.
 
-Deutsch:
+Ein realer Videoanruf vom bisherigen iPhone-Build 148 zu Android 3.1.15 (360)
+war nach dessen zusätzlicher FID-Korrektur erfolgreich; der Nutzer bestätigte
+Bild und Ton. Damit ist die Verträglichkeit mit ausgelieferten iPhones geprüft.
+Der direkte Test des neuen iPhone-Builds 149 folgt separat.
 
-* Zuverlässigere eingehende Anrufe bei geöffneter App und im Hintergrund.
-* Verbesserte Anruferkennung zwischen Blabber auf iPhone und Android.
-* Stabilere Verarbeitung mehrfach zugestellter Anrufanfragen.
+Für die erneute App-Store-Einreichung werden die bestehenden deutschen und
+englischen Beschreibungen, Kontaktdaten, der Demo-Zugang und die zwölf vollständigen
+Screenshots weiterverwendet. Zugangsdaten werden nicht im Repository dokumentiert.
+Die Veröffentlichung nach Apples Freigabe ist weiterhin automatisch vorgesehen.
 
-Englisch:
-
-* More reliable incoming calls while the app is open and in the background.
-* Improved call discovery between Blabber on iPhone and Android.
-* More robust handling of duplicate call invitations.
-
-Der zugehörige Gerätetest bestätigte Audioanrufe in beiden Richtungen.
-Android wurde dabei mit sichtbarem Chat, minimierter App und gesperrtem
-Tablet getestet; das iPhone empfing Anrufe auch im Hintergrund.
-Der zuvor gesperrte APNs-Topic-Zugriff und der stumm geschaltete individuelle
-Android-Anrufkanal wurden separat korrigiert und sind in den jeweiligen
-Diagnoseaufzeichnungen beschrieben.
+Build und Tests:
+https://github.com/ecxod/blabber-ios/actions/runs/50803179187

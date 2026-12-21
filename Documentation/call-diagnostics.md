@@ -236,9 +236,11 @@ normalisiert zusätzlich die Spurkennung ausdrücklich gruppierter FID-Quellen
 für die Verträglichkeit mit bereits ausgelieferten iPhone-Versionen. Andere
 Spuren und Gruppierungen bleiben erhalten.
 
-Die Korrektur ist für den nächsten 7.7.1-Build vorbereitet. Xcode-Prüfung,
-TestFlight-Upload und erneuter Gerätetest stehen zu diesem Stand noch aus;
-Build 148 wird dadurch nicht nachträglich geändert.
+Die Korrektur ist in 7.7.1 (149) enthalten. Der Test mit dem echten SDK-Parser
+und sämtliche nativen App-Prüfungen auf GitHub Actions bestanden. Apple bestätigt
+Build 149 als VALID und IN_BETA_TESTING. Der erneute Gerätetest steht noch aus.
+Die öffentliche Einreichung von Build 148 wurde zuvor zurückgenommen; Build 148
+wird durch diese Quelländerung nicht nachträglich verändert.
 
 SDK-Quellstand:
 https://github.com/tigase/Martin/blob/3.2.4/Sources/Martin/modules/jingle/SDP.swift
