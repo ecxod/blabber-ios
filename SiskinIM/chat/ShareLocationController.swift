@@ -104,7 +104,7 @@ class ShareLocationController: UIViewController, MKMapViewDelegate, CLLocationMa
         setCurrentLocation(CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude), zoomIn: false);
     }
     
-    @available(iOS, obsoleted: 15, message: "We are using CLLocationButton now!")
+    @available(iOS, deprecated: 15, message: "We are using CLLocationButton now!")
     @objc func requestCurrentLocationPreiOS15(_ sender: UIButton) {
         if CLLocationManager.authorizationStatus() == .authorizedWhenInUse || CLLocationManager.authorizationStatus() == .authorizedAlways {
             requestCurrentLocation();
