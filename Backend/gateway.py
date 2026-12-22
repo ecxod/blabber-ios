@@ -32,6 +32,8 @@ PUSH = "urn:xmpp:push:0"
 ENCRYPT = "tigase:push:encrypt:0"
 PRIORITY = "tigase:push:priority:0"
 PROVIDER = "tigase:messenger:apns:1"
+# Historical instance for the separate, previously published app. New Blabber
+# deployments must use the BLABBER_* pair and config.blabber.example.json.
 PUSH_JID = "push.xmpp.de"
 ACCOUNT_DOMAIN = "xmpp.de"
 TOPIC = "de.xmpp.siskin"

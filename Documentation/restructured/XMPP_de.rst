@@ -12,7 +12,7 @@ Connections
 * Account validation, registration, normal sessions and the share extension use
   direct TLS to ``xmpp.de:5223``. Custom endpoints, cached reconnection endpoints
   and XMPP ``see-other-host`` redirects cannot change that destination.
-* The push component is always ``push.xmpp.de``. Discovery does not select other
+* The push component is always ``push-blabber.xmpp.de``. Discovery does not select other
   components. Foreign stored push settings are ignored, including during account
   removal; the fork does not contact the old service to unregister.
 * File uploads, downloads, remote vCard images and registration form images use
@@ -39,14 +39,14 @@ Apple registration
 
 The project is configured for team ``B7N29972VM`` and these identifiers:
 
-* Main app: ``de.xmpp.siskin`` (Push Notifications, App Groups and Communication
+* Main app: ``de.xmpp.blabber`` (Push Notifications, App Groups and Communication
   Notifications).
-* Share extension: ``de.xmpp.siskin.Share`` (App Groups).
-* Notification service extension: ``de.xmpp.siskin.NotificationService`` (App Groups).
-* App Group shared by all three: ``group.de.xmpp.siskin.shared``.
+* Share extension: ``de.xmpp.blabber.Share`` (App Groups).
+* Notification service extension: ``de.xmpp.blabber.NotificationService`` (App Groups).
+* App Group shared by all three: ``group.de.xmpp.blabber.shared``.
 
 The app and share extension also share the keychain group
-``$(AppIdentifierPrefix)de.xmpp.siskin``. These identifiers form a separate app;
+``$(AppIdentifierPrefix)de.xmpp.blabber``. These identifiers form a separate app;
 data from the upstream app's groups is not migrated automatically.
 
 Register the identifiers and App Group in the owner's Apple Developer account,
@@ -54,7 +54,7 @@ then create an APNs key or certificate authorized for this app. Private keys,
 signing certificates and provisioning credentials must never be committed.
 The private push gateway and its HTTPS endpoint are deployed on obsi; see
 ``Backend/README.rst`` for service paths, safeguards and integration probes.
-The first signed iPhone build completed successfully on 4 December 2026:
+Historical note: the first signed build, before the app identity switch, completed on 4 December 2026:
 https://github.com/ecxod/blabber-ios/actions/runs/47425714444
 It verified signatures and exported the IPA for the main app and both extensions.
 Apple rejected that first IPA with code 90725 because the runner default selected
@@ -117,7 +117,7 @@ main profile; Apple's public provisioning API cannot enable that capability.
 
 Paste the complete generated bundle into the repository Actions secret with the
 same name. The signed workflow can then run without an Apple account password.
-An App Store Connect app record for ``de.xmpp.siskin`` and a separate authorized
+An App Store Connect app record for ``de.xmpp.blabber`` and a separate authorized
 upload are needed before TestFlight testing. The workflow run number is used as
 the build number; rerunning the same run does not allocate a new build number.
 
@@ -130,11 +130,11 @@ the first signed build did not invalidate its code signatures or exported IPA.
 Local TestFlight upload
 ----------------------
 
-The App Store Connect record for this fork is ``6843147928`` (XMPP.de Messenger,
-``de.xmpp.siskin``). After a signed GitHub build, download its Actions artifact
+The App Store Connect record for this fork is ``6844179039`` (Blabber XMPP Client,
+``de.xmpp.blabber``). After a signed GitHub build, download its Actions artifact
 using the authenticated GitHub browser session, or download a tag build's IPA
 and SHA256SUMS from its GitHub release. Verify the artifact ZIP against
-its SHA-256 digest from GitHub before extracting the IPA. Build 1's ZIP digest is
+its SHA-256 digest from GitHub before extracting the IPA. The following Build 1 digest is historical; that old binary is not a current Blabber release:
 ``2bc5ba605ffeb83d8715e2716fb9dd4a0a9ba3ff8431f4bd1b66a7faa4580a0b``.
 
 ``Tools/upload_testflight.py`` uploads the IPA directly using Apple's documented
@@ -289,7 +289,7 @@ Blabber display name
 
 The app now displays ``Blabber`` on the home screen and within the app, share
 action, Siri messaging intents and CallKit. The localized push settings text
-identifies ``push.xmpp.de`` and Apple's delivery service. Upstream authorship and
+identifies ``push-blabber.xmpp.de`` and Apple's delivery service. Upstream authorship and
 license notices are retained in the About screen.
 
 Bundle identifiers, App Group, keychain access, database filenames and Swift
@@ -433,7 +433,7 @@ Group mentions carry XEP-0372 metadata, including when OMEMO encrypts the body.
 The missing MUC offline-delivery support and room/roster filter compatibility
 were installed on obsi. See ``Backend/README.rst`` for protocol, restrictions,
 source attribution, opt-out behavior and passing unit/live probes. Only the
-private push.xmpp.de gateway delivers to APNs.
+private push-blabber.xmpp.de gateway delivers to APNs.
 
 The first UI archive (build 13) was already complete when the global setting was
 requested. The next signed build includes that additional client setting and

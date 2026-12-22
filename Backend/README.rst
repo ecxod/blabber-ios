@@ -11,10 +11,13 @@ real-device VoIP pushes after the new app topic was added to the existing key.
 Android-to-iPhone calls with the iPhone app in the background were confirmed on
 physical devices; see the APNs incident section in the identity-switch document.
 
-The gateway implements Siskin's XEP-0050 device registration and XEP-0357 push
-component interface. It runs on obsi as ``push.xmpp.de`` and sends notifications
-directly to Apple's production HTTP/2 APNs API for ``de.xmpp.siskin``. No Tigase
-server or Tigase server binary participates in delivery.
+The gateway implements the compatible XEP-0050 device registration and XEP-0357
+push component interface. Current Blabber uses ``push-blabber.xmpp.de`` and
+Apple's production APNs topic ``de.xmpp.blabber`` (plus ``.voip`` for calls).
+Use ``deploy/config.blabber.example.json`` for this app. The generic historical
+``deploy/config.example.json`` and ``push.xmpp.de`` instance belong exclusively
+to the separate old app, whose device tokens cannot be reassigned to Blabber.
+No Tigase server or Tigase server binary participates in delivery.
 
 Only accounts on ``xmpp.de`` can register. Publish requests are accepted only
 from the local account server, and only for an existing unpredictable node.

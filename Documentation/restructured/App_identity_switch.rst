@@ -1,6 +1,25 @@
 Vollständiger Wechsel zur Kennung de.xmpp.blabber
 ================================================
 
+Aktueller Abgleich vom 22. Dezember 2026
+---------------------------------------
+
+Die eingereichte IPA 7.7.1 (149) enthält ausschließlich die Hauptkennung
+``de.xmpp.blabber`` sowie ``.Share`` und ``.NotificationService``. Xcode-Ziele,
+App-Gruppen und Schlüsselbundgruppen verwenden die unten aufgeführten neuen
+Kennungen. Der aktive Blabber-Dienst auf obsi verwendet
+``push-blabber.xmpp.de``, APNs-Topic ``de.xmpp.blabber`` und Production.
+
+``Tools/check_app_identity.py`` prüft Projekt, Entitlements, Push-Ziel und die
+Blabber-Konfigurationsvorlage vor weiteren Builds. Sechs Regressionstests
+verhindern versehentliche Rückwechsel. Die IPA-Prüfung beim Apple-Upload weist
+zusätzlich Binärdateien mit der alten Kennung zurück. Beispiele und Archive des
+getrennten Altdienstes sowie negative Testfälle bleiben ausdrücklich als solche
+gekennzeichnet; sie sind keine Konfigurationsvorlage für die aktuelle App.
+
+Historischer Ablauf des Wechsels
+-------------------------------
+
 Christian hat am 7. Dezember 2026 ausdrücklich eine neue App für TestFlight
 und App Store gewählt. Am 10. Dezember wurde Version 7.5.0, Build 88, erfolgreich
 gebaut und in den neuen App-Eintrag hochgeladen. Apple meldet ``VALID`` und

@@ -1,3 +1,9 @@
+ARCHIV – Vorbereitung der bisherigen App vom 6. Dezember 2026.
+Aktuell: App-ID 6844179039, Bundle de.xmpp.blabber.
+7.7.1 (149) wurde am 21. Dezember zur App-Store-Prüfung eingereicht.
+Aktuelle Kennungen: restructured/App_identity_switch.rst.
+Die nachfolgenden historischen Angaben nicht für neue Uploads verwenden.
+
 Blabber 7.5.0 – regulärer App Store (6. Dezember 2026)
 
 Auftrag: kostenlos veröffentlichen, Sentry und Verbose-Diagnose ausschalten.

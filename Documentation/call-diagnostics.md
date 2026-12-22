@@ -105,7 +105,7 @@ Quellen:
 
 Eingehende Jingle-Anrufe werden von Prosody verschlüsselt als Typ `voip` an den
 eigenen Gateway übergeben. Er verwendet den separaten PushKit-Token,
-`apns-push-type: voip`, Topic `de.xmpp.siskin.voip` und Priorität 10. Die App
+`apns-push-type: voip`, Topic `de.xmpp.blabber.voip` und Priorität 10. Die App
 registriert `PKPushRegistry` und meldet den Anruf umgehend an CallKit.
 
 Lesende Betriebsprüfung am 6. Dezember 2026: Gateway `/healthz` antwortete 200,
