@@ -138,7 +138,7 @@ class ShareLocationController: UIViewController, MKMapViewDelegate, CLLocationMa
         locationManager.requestLocation();
     }
     
-    @available(iOS, obsoleted: 15, message: "We are using CLLocationButton now!")
+    @available(iOS 14.0, *)
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         if CLLocationManager.authorizationStatus() == .authorizedWhenInUse || CLLocationManager.authorizationStatus() == .authorizedAlways {
             requestCurrentLocation();

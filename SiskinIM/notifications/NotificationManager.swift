@@ -37,7 +37,7 @@ public class NotificationManager {
     
     private let dispatcher = QueueDispatcher(label: "NotificationManager");
     private var cancellables: Set<AnyCancellable> = [];
-    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "NotificationManager");
+    private let logger = TigaseLogging.Logger(subsystem: Bundle.main.bundleIdentifier!, category: "NotificationManager");
     
     private init() {
         self.provider = MainNotificationManagerProvider();

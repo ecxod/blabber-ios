@@ -93,16 +93,32 @@ sending. A retryable failed message is kept while membership is unavailable.
 
 ## Development
 
-On macOS with Xcode installed:
+On macOS with Xcode and Go 1.27.5 installed:
 
 ```sh
 bash update-frameworks.sh
+python3 Tools/install_sdk_privacy.py
+bash Tools/build_openpgp.sh
 swiftc -swift-version 5 Shared/DeploymentPolicy.swift Tests/DeploymentPolicyTests.swift -o /tmp/deployment-policy-tests
 /tmp/deployment-policy-tests
 xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
   -configuration Debug -destination 'generic/platform=iOS Simulator' \
   CODE_SIGNING_ALLOWED=NO build
 ```
+
+For a local ARM64 compilation with Xcode 27.3, which rejects the project's iOS 13
+deployment target, supply iOS 15 only on the command line:
+
+```sh
+xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
+  -configuration Debug -destination 'generic/platform=iOS' \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+```
+
+This compiles the app and both extensions without an installed simulator runtime.
+It does not change the checked-in iOS 13 deployment target or the signed release
+workflow. The resulting unsigned app is a compilation check, not an App Store IPA.
 
 ## Attribution and license
 
