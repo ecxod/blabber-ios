@@ -1,48 +1,9 @@
-Blabber 7.7.1 — call delivery and video interoperability.
+Blabber 7.7.2 — Call & Chat Preview
 
-Preserves the complete final video track ID during WebRTC-to-Jingle conversion.
-The pinned XMPP SDK previously removed one character too many from the final
-SDP attribute, causing Android receivers to reject video calls after answering.
-A regression check uses the actual Martin 3.2.4 parser for audio/video and
-retransmission source identities.
+Im laufenden Anruf öffnet der Chat-Knopf oben rechts wieder die App. Das Gespräch läuft weiter. Du kannst andere Chats öffnen, Nachrichten schreiben und Medien auswählen.
 
-Includes the incoming-call and background-delivery fixes from build 148.
-The real-device video call, background picture-in-picture and return through
-the Android call notification passed. Apple has accepted build 149 for review;
-version 7.7.1 will be published automatically after approval.
+Die grüne Leiste „Zurück zum Anruf“ führt zurück in dasselbe Gespräch. Im Chatmenü steht währenddessen ebenfalls „Zurück zum Anruf“. Stummschaltung und Anrufansicht bleiben erhalten; beim Zurückkehren wird kein neuer Anruf aufgebaut.
 
-Also includes the existing emoji reactions, large emoji messages and group management.
+Ein absichtlich minimierter Anruf bleibt auch nach dem Wechsel in eine andere App minimiert. Wenn das Gespräch endet, verschwindet die Rückkehrleiste, ohne eine geöffnete Medienauswahl zu schließen.
 
-Long-press a message for six quick reactions and a plus button above the bubble,
-with reply, forward/share, copy and local deletion below it. Plus opens a bottom
-sheet with the full supported emoji list, categories, German/English search,
-skin tone variants and selected reactions. The list works offline.
-
-Messages containing exactly one emoji appear large and centered. Families,
-flags and skin tone sequences count as one emoji. Mixed text and multiple emoji
-keep their usual size.
-
-Group owners can change the server-side name, avatar and subject, appoint
-administrators/owners and manage persistent memberships and bans. Moderators can
-kick participants and control voice within their rights; banning requires
-administrator/owner rights. Owners can enable room moderation for muting.
-The membership list also includes offline users and supports removing bans.
-
-Owners can prepare an existing group for OMEMO or OpenPGP, retaining current
-participants as members and verifying the room's privacy and member list. The
-selected encryption applies to new outgoing messages from this device. Other
-devices retain their own choice; older history is unchanged. Membership changes
-refresh encryption recipients, retaining offline members and rejecting stale
-recipient lists. Failed sends remain available for retry.
-
-Fixes received PGP files such as photo.jpg.pgp: decrypt with the receiving
-account's keys, restore filename/media information and display the normal photo
-preview. The decryption is independent of the image format and also accepts
-.gpg files. Tap a previously cached encrypted file to decrypt it locally.
-
-Please test reaction selection/removal, emoji search, single-emoji sizing,
-owner settings and moderation with several accounts, encrypted groups with
-offline members, and received PGP images between different clients. Real device
-checks remain useful for camera/library access, background notifications and calls.
-
-TestFlight distribution remains subject to Apple's processing and beta review.
+Geprüft: vollständiger unsignierter ARM64-App-Build auf dem M1 und UIKit-Simulatortests für iPhone/iPad mit fortlaufender lokaler Audioausgabe. Ein echter Anruf zwischen iPhone und Android einschließlich Medienversand muss mit diesem signierten Build noch geprüft werden. Dies ist eine Vorschau für TestFlight, keine App-Store-Freigabe.

@@ -1260,3 +1260,8 @@
 "The group was created, but its image could not be saved: %@" = "The group was created, but its image could not be saved: %@";
 "Continue without image" = "Continue without image";
 "Could not create group" = "Could not create group";
+
+/* Active call navigation */
+"Continue in chats" = "Continuar en los chats";
+"Return to call · %@" = "Volver a la llamada · %@";
+"Return to call" = "Volver a la llamada";

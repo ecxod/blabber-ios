@@ -127,6 +127,7 @@
                         <outlet property="avatarWidthConstraint" destination="c1l-ue-4CS" id="qDR-jr-ABZ"/>
                         <outlet property="localVideoView" destination="TkT-yH-yAj" id="Ug2-5f-GnG"/>
                         <outlet property="remoteVideoView" destination="Y9t-qn-5HE" id="WGG-c0-XYz"/>
+                        <outlet property="muteButton" destination="nxo-vV-t7I" id="Act-Mu-Nav"/>
                         <outlet property="titleLabel" destination="i9e-aU-c5F" id="6aw-dN-eRw"/>
                     </connections>
                 </viewController>

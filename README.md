@@ -136,3 +136,9 @@ replace the inherited GPL with a server-restricted custom license.
 Bundled artwork and dependencies retain their respective licenses; see
 [Blabber artwork](Artwork/Blabber/LICENSE),
 [OpenPGP notices](SiskinIM/openpgp/OpenPGP-Licenses.txt), and the dependency sources.
+
+## Call & Chat Preview 7.7.2
+
+Use the chat button in an ongoing call to keep talking while using Blabber.
+Return through the green call bar or “Return to call” in the chat menu.
+Behavior and M1 validation: [call navigation](Documentation/call-navigation.md).

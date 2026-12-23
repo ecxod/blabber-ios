@@ -1979,3 +1979,8 @@
 "Group membership is being refreshed. The message has not been sent. Please retry." = "Die Mitgliederliste wird aktualisiert. Die Nachricht wurde nicht gesendet. Bitte versuche es erneut.";
 
 "Group membership changed during encryption. The message has not been sent. Please retry." = "Die Mitgliederliste hat sich während der Verschlüsselung geändert. Die Nachricht wurde nicht gesendet. Bitte versuche es erneut.";
+
+/* Active call navigation */
+"Continue in chats" = "Im Chat weitermachen";
+"Return to call · %@" = "Zurück zum Anruf · %@";
+"Return to call" = "Zurück zum Anruf";

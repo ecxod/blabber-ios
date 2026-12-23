@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E424EBCF4FE7B1E4F729EE02 /* ActiveCallNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E424EBCF4FE7B1E4F729EE01 /* ActiveCallNavigation.swift */; };
 		A62B482E991A4D9A950EC011 /* IncomingCallDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62B482E991A4D9A950EC010 /* IncomingCallDelivery.swift */; };
 		9698A6D056769C4B8CD9EDC2 /* TLSRequiredAuthModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762E84BE5F17F0318BEE7B44; };
 		B89E2BD97FF842A37D5565AE /* CallHistorySync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB6125781352FB8A8C8DB7C; };
@@ -420,6 +421,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E424EBCF4FE7B1E4F729EE01 /* ActiveCallNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveCallNavigation.swift; sourceTree = "<group>"; };
 		A62B482E991A4D9A950EC010 /* IncomingCallDelivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingCallDelivery.swift; sourceTree = "<group>"; };
 		762E84BE5F17F0318BEE7B44 /* TLSRequiredAuthModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSRequiredAuthModule.swift; sourceTree = "<group>"; };
 		3DB6125781352FB8A8C8DB7C /* CallHistorySync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallHistorySync.swift; sourceTree = "<group>"; };
@@ -1012,6 +1014,7 @@
 				CCA31E1C6978DC3A4BE39088 /* CallsViewController.swift */,
 				223E790005C834504A0F135E /* CallHistoryStore.swift */,
 				3DB6125781352FB8A8C8DB7C /* CallHistorySync.swift */,
+				E424EBCF4FE7B1E4F729EE01 /* ActiveCallNavigation.swift */,
 				FE4071E321E2605900F09B58 /* VideoCallController.swift */,
 				FEA7BF5A21E50C5800D9E36C /* JingleManager.swift */,
 				FEA7BF5C21E50CAB00D9E36C /* JingleManager_Session.swift */,
@@ -2027,6 +2030,7 @@
 				FE2D481C24518C2800C13CE5 /* RTCCameraVideoCapturer_Format.swift in Sources */,
 				FE4A94AA26679D65000A96E5 /* EnumTableViewCell.swift in Sources */,
 				FE11D2E526616B7300CC883F /* DatabaseMigrator.swift in Sources */,
+				E424EBCF4FE7B1E4F729EE02 /* ActiveCallNavigation.swift in Sources */,
 				FE4071E421E2605900F09B58 /* VideoCallController.swift in Sources */,
 				FE9E13731F260B33005C0EE5 /* StepperTableViewCell.swift in Sources */,
 				FE6545601E9E7B85006A14AC /* RegisterAccountController.swift in Sources */,
@@ -2333,7 +2337,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.7.1;
+				MARKETING_VERSION = 7.7.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.blabber.Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2366,7 +2370,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.7.1;
+				MARKETING_VERSION = 7.7.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "de.xmpp.blabber.Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2401,7 +2405,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.7.1;
+				MARKETING_VERSION = 7.7.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber.NotificationService;
@@ -2440,7 +2444,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 7.7.1;
+				MARKETING_VERSION = 7.7.2;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber.NotificationService;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2693,7 +2697,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 7.7.1;
+				MARKETING_VERSION = 7.7.2;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber;
 				PRODUCT_NAME = Siskin;
@@ -2733,7 +2737,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 7.7.1;
+				MARKETING_VERSION = 7.7.2;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = de.xmpp.blabber;
 				PRODUCT_NAME = Siskin;

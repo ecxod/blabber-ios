@@ -78,14 +78,19 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
         let failed = sender.diagnostics.shouldReportEarlyEnd
         let declined = sender.diagnostics.remotelyDeclined && !sender.diagnostics.hasConnected && !sender.diagnostics.userEnded
         let host = presentingViewController
-        self.dismiss(animated: true) {
-            guard failed || declined, let host = host else { return }
+        let showResult: () -> Void = {
+            guard failed || declined, let host = host, host.presentedViewController == nil else { return }
             let text = declined
                 ? NSLocalizedString("The contact declined your call.", comment: "normal remote rejection")
                 : NSLocalizedString("The call ended before a connection was established.", comment: "early call failure")
             let alert = UIAlertController(title: NSLocalizedString(declined ? "Call declined" : "Call failed", comment: "call result"), message: text, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default))
             host.present(alert, animated: true)
+        }
+        if let navigation = CallManager.instance?.callNavigation {
+            navigation.end(id: sender.uuid, completion: showResult)
+        } else if host != nil {
+            self.dismiss(animated: true, completion: showResult)
         }
     }
     
@@ -163,6 +168,8 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     }
     
     static func call(jid: BareJID, from account: BareJID, media: [Call.Media], sender: UIViewController) {
+        // Every chat/roster/history call action returns to the current session first.
+        if CallManager.instance?.returnToActiveCall() == true { return }
         call(jid: jid, from: account, media: media, completionHandler: { result in
             switch result {
             case .success(_):
@@ -220,6 +227,7 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     }
 
     @IBOutlet var titleLabel: UILabel?;
+    @IBOutlet private var muteButton: UIButton?
     
     @IBOutlet var remoteVideoView: RTCMTLVideoView!;
     @IBOutlet var localVideoView: RTCMTLVideoView!;
@@ -239,6 +247,22 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
         
         let mtkview = self.view.subviews.last!;
         self.view.sendSubviewToBack(mtkview);
+        let chats = UIButton(type: .system)
+        chats.setImage(UIImage(systemName: "text.bubble.fill"), for: .normal)
+        chats.tintColor = .white
+        chats.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        chats.layer.cornerRadius = 22
+        chats.accessibilityLabel = NSLocalizedString("Continue in chats", comment: "minimize active call")
+        chats.accessibilityIdentifier = "call-continue-in-chats"
+        chats.addTarget(self, action: #selector(continueInChats), for: .touchUpInside)
+        chats.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(chats)
+        NSLayoutConstraint.activate([
+            chats.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            chats.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12),
+            chats.widthAnchor.constraint(equalToConstant: 44),
+            chats.heightAnchor.constraint(equalToConstant: 44)
+        ])
 //        remoteVideoView.delegate = self;
         NotificationCenter.default.addObserver(self, selector: #selector(orientationChanged), name: UIDevice.orientationDidChangeNotification, object: nil)
     }
@@ -249,6 +273,7 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
         self.updateAvatarView();
         super.viewWillAppear(animated);
         self.orientationChanged();
+        updateMuteButton()
     }
 
     public override func viewWillDisappear(_ animated: Bool) {
@@ -305,7 +330,7 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
     fileprivate var muted: Bool = false;
     
     @IBAction func mute(_ sender: UIButton) {
-        self.muted = !self.muted;
+        self.muted = !(call?.isMuted ?? self.muted);
         if let instance = CallManager.instance, let call = self.call {
             instance.muteCall(call, value: self.muted);
         }
@@ -313,19 +338,19 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
         sender.tintColor = self.muted ? UIColor.white : UIColor.black;
     }
     
+    @objc private func continueInChats() {
+        guard let call = call else { return }
+        CallManager.instance?.callNavigation.minimize(id: call.uuid)
+    }
+
     @IBAction func disconnectClicked(_ sender: UIButton) {
         if let instance = CallManager.instance, let call = self.call {
+            sender.isEnabled = false
             call.diagnostics.record(.userHangup)
             instance.endCall(call);
         }
-        dismiss();
     }
     
-    func dismiss() {
-        DispatchQueue.main.async {
-            self.dismiss(animated: true, completion: nil);
-        }
-    }
         
     
     private func updateAvatarVisibility() {
@@ -342,9 +367,16 @@ public class VideoCallController: UIViewController, RTCVideoViewDelegate, CallDe
         }
     }
     
+    private func updateMuteButton() {
+        muted = call?.isMuted ?? false
+        muteButton?.backgroundColor = muted ? .red : .white
+        muteButton?.tintColor = muted ? .white : .black
+    }
+
     fileprivate func updateStateLabel() {
         DispatchQueue.main.async {
             self.updateAvatarVisibility();
+            self.updateMuteButton()
             switch self.call?.state ?? .new {
             case .new:
                 self.titleLabel?.text = NSLocalizedString("New call", comment: "call state label");

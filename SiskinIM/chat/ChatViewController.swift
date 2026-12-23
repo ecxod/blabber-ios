@@ -190,7 +190,11 @@ class ChatViewController : BaseChatViewControllerWithDataSourceAndContextMenuAnd
     }
     
     override func additionalChatMenuActions() -> [ChatMenuAction] {
-        guard CallManager.isAvailable && !chat.isSelfChat else { return [] }
+        guard CallManager.isAvailable else { return [] }
+        if CallManager.instance?.hasActiveCall == true {
+            return [ChatMenuAction(title: NSLocalizedString("Return to call", comment: "resume active call"), symbol: "phone.fill") { [weak self] in self?.audioCall() }]
+        }
+        guard !chat.isSelfChat else { return [] }
         return [
             ChatMenuAction(title: NSLocalizedString("Audio call", comment: ""), symbol: "phone.fill") { [weak self] in self?.audioCall() },
             ChatMenuAction(title: NSLocalizedString("Video call", comment: ""), symbol: "video.fill") { [weak self] in self?.videoCall() }

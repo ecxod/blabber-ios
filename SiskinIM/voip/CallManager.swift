@@ -57,6 +57,21 @@ class CallManager: NSObject, CXProviderDelegate {
     
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "CallManager")
     
+    let callNavigation = ActiveCallNavigation()
+
+    private var navigableCall: Call? {
+        activeCalls.compactMap { $0 as? Call }.first { $0.canPresentScreen }
+    }
+
+    var hasActiveCall: Bool { navigableCall != nil }
+
+    @discardableResult
+    func returnToActiveCall() -> Bool {
+        guard let call = navigableCall else { return false }
+        call.presentCallIfActive(userInitiated: true)
+        return true
+    }
+
     private let pushRegistry: PKPushRegistry;
     
     private let provider: CXProvider;
@@ -186,7 +201,7 @@ class CallManager: NSObject, CXProviderDelegate {
 
     func reportOutgoingCall(_ call: CallBase, completionHandler: @escaping(Result<Void,Error>)->Void) {
         DispatchQueue.main.async {
-            guard self.activeCalls.allSatisfy({ !call.isEqual($0) }) else {
+            guard self.activeCalls.isEmpty else {
                 completionHandler(.failure(XMPPError.conflict("Call already registered!")));
                 return;
             }
@@ -362,19 +377,17 @@ class CallManager: NSObject, CXProviderDelegate {
         }
     }
     
-    static func showCallController(completionHandler: (VideoCallController)->Void) {
-        var topController = UIApplication.shared.windows.first(where: { $0.isKeyWindow })?.rootViewController;
-        while (topController?.presentedViewController != nil) {
-            topController = topController?.presentedViewController;
+    fileprivate func showCallController(for call: Call, userInitiated: Bool) {
+        guard activeCallsByUuid[call.uuid] != nil else { return }
+        callNavigation.show(id: call.uuid, title: call.name, automatically: !userInitiated) {
+            let controller = UIStoryboard(name: "VoIP", bundle: nil)
+                .instantiateViewController(withIdentifier: "VideoCallController") as! VideoCallController
+            controller.loadViewIfNeeded()
+            call.delegate = controller
+            return controller
         }
-
-        let controller = UIStoryboard(name: "VoIP", bundle: nil).instantiateViewController(withIdentifier: "VideoCallController") as! VideoCallController;
-        controller.modalPresentationStyle = .fullScreen;
-        topController?.present(controller, animated: true);
-//        topController?.show(controller, sender: self);
-        completionHandler(controller);
     }
-        
+
     func muteCall(_ call: Call, value: Bool) {
         let muteCallAction = CXSetMutedCallAction(call: call.uuid, muted: value);
         callController.request(CXTransaction(action: muteCallAction), completion: { error in
@@ -460,6 +473,7 @@ class CallManager: NSObject, CXProviderDelegate {
         // Keep the call's connection demand until reset has sent termination
         // and released media. reset -> finished -> callEnded removes it once.
         if let call = call as? Call, call.state != .ended { call.reset(); return }
+        callNavigation.end(id: call.uuid)
         self.activeCallsByUuid.removeValue(forKey: call.uuid);
         if let idx = self.activeCalls.firstIndex(where: { $0 === call }) {
             self.activeCalls.remove(at: idx);
@@ -621,15 +635,14 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
         completionHandler(.success(Void()));
     }
 
-    func presentCallIfActive() {
+    fileprivate var canPresentScreen: Bool {
+        state != .ended && (direction == .outgoing || answerRequested)
+    }
+
+    func presentCallIfActive(userInitiated: Bool = false) {
         DispatchQueue.main.async {
-            guard self.state != .ended, self.delegate == nil,
-                  self.direction == .outgoing || self.answerRequested,
-                  UIApplication.shared.applicationState == .active,
-                  UIApplication.shared.isProtectedDataAvailable else { return }
-            CallManager.showCallController(completionHandler: { controller in
-                self.delegate = controller;
-            });
+            guard self.canPresentScreen else { return }
+            CallManager.instance?.showCallController(for: self, userInitiated: userInitiated)
         }
     }
 
@@ -653,7 +666,11 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
         }
     }
     
+    private(set) var isMuted = false
+
     func mute(value: Bool) {
+        isMuted = value
+        delegate?.callStateChanged(self)
         self.localAudioTrack?.isEnabled = !value;
         self.localVideoTrack?.isEnabled = !value;
         let infos: [Jingle.SessionInfo] = self.localSessionDescription?.contents.filter({ $0.description?.media == "audio" || $0.description?.media == "video" }).map({ $0.name }).map({ value ? .mute(contentName: $0) : .unmute(contentName: $0) }) ?? [];
@@ -917,6 +934,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
             if media.contains(.audio) {
                 self.localAudioTrack = VideoCallController.peerConnectionFactory.audioTrack(withTrackId: "audio-" + UUID().uuidString);
                 if let localAudioTrack = self.localAudioTrack {
+                    localAudioTrack.isEnabled = !isMuted
                     self.currentConnection?.add(localAudioTrack, streamIds: ["RTCmS"]);
                 }
             }
@@ -930,6 +948,7 @@ class Call: NSObject, CallBase, JingleSessionActionDelegate {
                 let videoSource = VideoCallController.peerConnectionFactory.videoSource();
                 self.localVideoSource = videoSource;
                 let localVideoTrack = VideoCallController.peerConnectionFactory.videoTrack(with: videoSource, trackId: "video-" + UUID().uuidString);
+                localVideoTrack.isEnabled = !isMuted
                 self.localVideoTrack = localVideoTrack;
                 #if targetEnvironment(simulator)
                 let localVideoCapturer = RTCFileVideoCapturer(delegate: videoSource)
