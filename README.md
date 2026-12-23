@@ -142,3 +142,8 @@ Bundled artwork and dependencies retain their respective licenses; see
 Use the chat button in an ongoing call to keep talking while using Blabber.
 Return through the green call bar or “Return to call” in the chat menu.
 Behavior and M1 validation: [call navigation](Documentation/call-navigation.md).
+
+The current iPhone minimum is **iOS 15** (approved 23 December 2026). iPhone and
+Simulator builds run exclusively on the M1; GitHub hosts source, tags and release
+artifacts. See `Tools/build_m1_iphone.py` and the call-navigation document for the
+local signing/archive/export workflow.

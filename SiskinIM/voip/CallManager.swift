@@ -63,6 +63,10 @@ class CallManager: NSObject, CXProviderDelegate {
         activeCalls.compactMap { $0 as? Call }.first { $0.canPresentScreen }
     }
 
+    func refreshActiveCallPresentation() {
+        for call in activeCalls.compactMap({ $0 as? Call }) { call.presentCallIfActive() }
+    }
+
     var hasActiveCall: Bool { navigableCall != nil }
 
     @discardableResult

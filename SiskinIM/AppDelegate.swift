@@ -99,14 +99,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }).store(in: &cancellables);
 
-        (self.window?.rootViewController as? UISplitViewController)?.preferredDisplayMode = .allVisible;
-        if AccountManager.getAccounts().isEmpty {
-            self.window?.rootViewController = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "SetupViewController");
-        }
                 
         return true
     }
     
+    func configureInitialRootView() {
+        (window?.rootViewController as? UISplitViewController)?.preferredDisplayMode = .allVisible
+        if AccountManager.getAccounts().isEmpty {
+            window?.rootViewController = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "SetupViewController")
+        }
+    }
+
     func showSetup(value: Bool) {
         DispatchQueue.main.async {
             if let rootView = self.window?.rootViewController {

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E424EBCF4FE7B1E4F729EE04 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E424EBCF4FE7B1E4F729EE03 /* SceneDelegate.swift */; };
 		E424EBCF4FE7B1E4F729EE02 /* ActiveCallNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E424EBCF4FE7B1E4F729EE01 /* ActiveCallNavigation.swift */; };
 		A62B482E991A4D9A950EC011 /* IncomingCallDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62B482E991A4D9A950EC010 /* IncomingCallDelivery.swift */; };
 		9698A6D056769C4B8CD9EDC2 /* TLSRequiredAuthModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762E84BE5F17F0318BEE7B44; };
@@ -421,6 +422,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E424EBCF4FE7B1E4F729EE03 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		E424EBCF4FE7B1E4F729EE01 /* ActiveCallNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveCallNavigation.swift; sourceTree = "<group>"; };
 		A62B482E991A4D9A950EC010 /* IncomingCallDelivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingCallDelivery.swift; sourceTree = "<group>"; };
 		762E84BE5F17F0318BEE7B44 /* TLSRequiredAuthModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TLSRequiredAuthModule.swift; sourceTree = "<group>"; };
@@ -1367,6 +1369,7 @@
 				5EA2C4000000000000000005 /* PublicRoomDirectory.swift */,
 				5EA2C4000000000000000007 /* PublicRoomSearchController.swift */,
 				5EA2C4000000000000000009 /* message-search-index.sql */,
+				E424EBCF4FE7B1E4F729EE03 /* SceneDelegate.swift */,
 				FE94E5241CCBA74F00FAE755 /* AppDelegate.swift */,
 				FE94E52D1CCBA74F00FAE755 /* Assets.xcassets */,
 				FE94E5321CCBA74F00FAE755 /* Info.plist */,
@@ -2063,6 +2066,7 @@
 				5EA2C4000000000000000004 /* MessageSearchResultsController.swift in Sources */,
 				5EA2C4000000000000000006 /* PublicRoomDirectory.swift in Sources */,
 				5EA2C4000000000000000008 /* PublicRoomSearchController.swift in Sources */,
+				E424EBCF4FE7B1E4F729EE04 /* SceneDelegate.swift in Sources */,
 				FE94E5251CCBA74F00FAE755 /* AppDelegate.swift in Sources */,
 				FEF80DB21CDBBBFE005645A7 /* AccountSettingsViewController.swift in Sources */,
 				FEDE00A8266BE4740019CC1C /* NotificationManager.swift in Sources */,
@@ -2331,7 +2335,7 @@
 					"$(SDK_DIR)/usr/include/libxml2",
 				);
 				INFOPLIST_FILE = "SiskinIM - Share/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2364,7 +2368,7 @@
 					"$(SDK_DIR)/usr/include/libxml2",
 				);
 				INFOPLIST_FILE = "SiskinIM - Share/Info.plist";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2399,7 +2403,7 @@
 					"$(SDK_DIR)/usr/include/libxml2/**",
 				);
 				INFOPLIST_FILE = NotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2438,7 +2442,7 @@
 					"$(SDK_DIR)/usr/include/libxml2/**",
 				);
 				INFOPLIST_FILE = NotificationService/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2481,7 +2485,7 @@
 				);
 				INFOPLIST_FILE = Shared/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2530,7 +2534,7 @@
 				);
 				INFOPLIST_FILE = Shared/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2599,7 +2603,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -2654,7 +2658,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				ONLY_ACTIVE_ARCH = NO;
 				SDKROOT = iphoneos;
@@ -2692,7 +2696,7 @@
 					"$(SDK_DIR)/usr/include/libxml2/**",
 				);
 				INFOPLIST_FILE = SiskinIM/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -2732,7 +2736,7 @@
 					"$(SDK_DIR)/usr/include/libxml2/**",
 				);
 				INFOPLIST_FILE = SiskinIM/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

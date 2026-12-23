@@ -18,9 +18,9 @@ cd "$root_dir/Native/OpenPGP"
 go mod verify
 for target in device simulator-arm64 simulator-amd64; do
   case "$target" in
-    device) sdk=iphoneos; arch=arm64; triple=arm64-apple-ios13.0 ;;
-    simulator-arm64) sdk=iphonesimulator; arch=arm64; triple=arm64-apple-ios13.0-simulator ;;
-    simulator-amd64) sdk=iphonesimulator; arch=amd64; triple=x86_64-apple-ios13.0-simulator ;;
+    device) sdk=iphoneos; arch=arm64; triple=arm64-apple-ios15.0 ;;
+    simulator-arm64) sdk=iphonesimulator; arch=arm64; triple=arm64-apple-ios15.0-simulator ;;
+    simulator-amd64) sdk=iphonesimulator; arch=amd64; triple=x86_64-apple-ios15.0-simulator ;;
   esac
   sdk_path=$(xcrun --sdk "$sdk" --show-sdk-path)
   compiler=$(xcrun --sdk "$sdk" --find clang)

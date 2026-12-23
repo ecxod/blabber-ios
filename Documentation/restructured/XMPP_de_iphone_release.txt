@@ -6,4 +6,6 @@ Die grüne Leiste „Zurück zum Anruf“ führt zurück in dasselbe Gespräch. 
 
 Ein absichtlich minimierter Anruf bleibt auch nach dem Wechsel in eine andere App minimiert. Wenn das Gespräch endet, verschwindet die Rückkehrleiste, ohne eine geöffnete Medienauswahl zu schließen.
 
-Geprüft: vollständiger unsignierter ARM64-App-Build auf dem M1 und UIKit-Simulatortests für iPhone/iPad mit fortlaufender lokaler Audioausgabe. Ein echter Anruf zwischen iPhone und Android einschließlich Medienversand muss mit diesem signierten Build noch geprüft werden. Dies ist eine Vorschau für TestFlight, keine App-Store-Freigabe.
+Diese Version setzt mindestens iOS 15 voraus.
+
+Geprüft: vollständiger ARM64-App-Build auf dem M1 und UIKit-Simulatortests für iPhone/iPad mit fortlaufender lokaler Audioausgabe. Ein echter Anruf zwischen iPhone und Android einschließlich Medienversand muss mit diesem signierten Build noch geprüft werden. Dies ist eine Vorschau für TestFlight, keine App-Store-Freigabe.

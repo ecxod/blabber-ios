@@ -24,18 +24,43 @@ Run `python3 Tools/check_call_navigation.py` on the ARM64 M1 with an installed i
 Simulator runtime. It builds an isolated UIKit fixture around the unchanged
 production navigation coordinator. Dedicated temporary iPhone/iPad devices are
 created and deleted; existing Simulator devices and account data are not used.
-The fixture uses the scene lifecycle required by SDK 27; the shipping app still
-uses the existing iOS 13 deployment model and established Xcode 26.3 release path.
+The fixture uses the scene lifecycle required by SDK 27.
 
 The iPhone and iPad checks passed: the same call screen and control state survive
 navigation, local test audio continues, text in another chat is retained, the
 return button works, app activation preserves minimization, rapid resume does not
 duplicate screens, an ended call does not dismiss a replacement call or an
 unrelated attachment sheet, and safe-area space is restored after ending.
-This fixture does not establish a real XMPP/WebRTC call or send a message/photo.
+The fixture does not establish a real XMPP/WebRTC call or send a message/photo.
 
-The complete app and both extensions compile unsigned on the M1 with Xcode 27.3
-and a command-line iOS 15 test override. The project still declares iOS 13. The
-M1 has no Apple signing identity; its successful build is not an installable
-TestFlight/App Store binary. Live iPhone/Android audio/video calls, media sharing
-and background/foreground transitions require confirmation with the signed build.
+## M1 release workflow
+
+Christian approved iOS 15 as the new minimum on 23 December 2026. The app and both
+extensions now use that target without a command-line override. The single-scene
+lifecycle forwards foreground/background handling, XMPP URLs and user activities
+to the existing app delegate. The App Store Connect API key remains on WSL.
+
+All iPhone and Simulator builds run on the M1 over SSH. The former GitHub Actions
+build and screenshot-build workflows were disabled at Christian's request.
+`Tools/build_m1_iphone.py` creates a private source snapshot from a clean commit,
+installs the approved local distribution identity into a separate build keychain,
+verifies/packs the pinned SDKs, builds the native library from source, archives
+and exports the signed IPA with both extensions. Signing adjustments stay in the
+snapshot. The signing-bundle environment is not forwarded to Xcode build phases.
+
+Example on the M1:
+
+```sh
+/opt/homebrew/bin/python3.13 Tools/build_m1_iphone.py --build-number 152 \
+  --output "$HOME/Library/Caches/BlabberBuild/call-chat-152"
+```
+
+The default signing bundle lives outside Git at
+`~/.config/blabber-build/signing.bundle` (mode 0600, private parent). The private
+output directory contains build logs, the archive/export and `Blabber.ipa`,
+`IPA-info.json`, `SHA256SUMS`. Upload only the explicit IPA/public metadata;
+never publish the private staging directory or signing material.
+
+Live iPhone/Android audio/video calls, media sharing and background/foreground
+transitions still need confirmation with the signed build. Simulator navigation
+and unsigned compilation alone do not prove a successful real-device call.
