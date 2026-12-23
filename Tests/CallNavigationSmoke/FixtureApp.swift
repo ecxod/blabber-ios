@@ -1,5 +1,6 @@
 import UIKit
 import AVFoundation
+import PhotosUI
 
 final class FixtureCallScreen: UIViewController {
     var savedMute = false
@@ -13,7 +14,7 @@ final class FixtureCallScreen: UIViewController {
 }
 
 @UIApplicationMain
-class AppDelegate: UIResponder, UIApplicationDelegate {
+class AppDelegate: UIResponder, UIApplicationDelegate, PHPickerViewControllerDelegate {
     var window: UIWindow?
     var navigation: ActiveCallNavigation!
     var player: AVAudioPlayer!
@@ -56,6 +57,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }
     }
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) { }
     func result(_ text: String) { try? text.write(to: documents.appendingPathComponent("result.txt"), atomically: true, encoding: .utf8) }
     func require(_ value: Bool, _ message: String) throws { if !value { throw NSError(domain: message, code: 1) } }
     func pause(_ seconds: Double = 0.7) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
@@ -102,10 +104,24 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         try require(navigation.activeID == second, "stale end must not clear current call")
         navigation.minimize(id: second); await pause()
         progress("attachment")
-        let attachment = UIViewController(); attachment.view.backgroundColor = .systemBlue
-        root.present(attachment, animated: true); await pause()
+        var config = PHPickerConfiguration()
+        config.selectionLimit = 1
+        config.filter = .any(of: [.videos, .images])
+        config.preferredAssetRepresentationMode = .current
+        let attachment = PHPickerViewController(configuration: config)
+        attachment.delegate = self
+        root.present(attachment, animated: true)
+        // PhotosUI prepares an out-of-process view service on a cold Simulator.
+        for _ in 0..<100 {
+            if root.presentedViewController === attachment { break }
+            await pause(0.15)
+        }
+        await pause(0.5)
+        screenshot("photo-picker-before-end.png")
+        try require(root.presentedViewController === attachment, "photo picker not presented before ending call: " + String(describing: root.presentedViewController))
         navigation.end(id: second); await pause(0.2)
-        try require(root.presentedViewController === attachment, "hidden call ending closed unrelated attachment sheet")
+        screenshot("photo-picker-after-end.png")
+        try require(root.presentedViewController === attachment, "hidden call ending closed photo picker: " + String(describing: root.presentedViewController))
         try require(banner() == nil && root.additionalSafeAreaInsets.top == baseline, "ended call must clear banner and restore insets")
         try require(composer.text == "A message in another chat" && player.isPlaying, "navigation lost chat text or stopped audio")
         attachment.dismiss(animated: false); player.stop()

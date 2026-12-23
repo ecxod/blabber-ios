@@ -54,7 +54,10 @@ for family in ['iPhone','iPad']:
         message=result.read_text();(out/(family+'-result.txt')).write_text(message)
         for png in data.glob('*.png'):shutil.copy2(png,out/(family+'-'+png.name))
         print(family,message,flush=True)
-        if not message.startswith('PASS:'):raise RuntimeError(message)
+        if not message.startswith('PASS:'):
+            logs=subprocess.run(['xcrun','simctl','spawn',device,'log','show','--last','2m','--predicate','process == "AttachmentPlaybackSmoke"','--style','compact'],capture_output=True,text=True,timeout=40)
+            (out/(family+'-failure.log')).write_text(logs.stdout+logs.stderr)
+            raise RuntimeError(message)
     finally:
         subprocess.run(['xcrun','simctl','shutdown',device],capture_output=True,timeout=45)
         subprocess.run(['xcrun','simctl','delete',device],capture_output=True,timeout=45)
