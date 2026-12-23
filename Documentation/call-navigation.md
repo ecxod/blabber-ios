@@ -64,3 +64,18 @@ never publish the private staging directory or signing material.
 Live iPhone/Android audio/video calls, media sharing and background/foreground
 transitions still need confirmation with the signed build. Simulator navigation
 and unsigned compilation alone do not prove a successful real-device call.
+
+### Verified local release checkpoint
+
+On 23 December 2026 the M1 exported version 7.7.2 build 152 from source
+`afc4e4dda6137ad41062c93643a67b01451a1e52` with Xcode 27.3. The archive and
+IPA passed signing, SDK-origin and privacy preflight for the app and both
+extensions; the exported minimum OS is 15.0. The official Apple WWDR G3
+intermediate certificate was installed for the distribution certificate chain.
+The App Store Connect API key was not transferred to the M1.
+
+The complete app also built for the Simulator and passed an account-free start,
+background/foreground return in the same process, and an XMPP URL open without
+an exception. Existing simulator devices and personal accounts were not used.
+The isolated iPhone/iPad navigation checks and call-end/duplicate-delivery tests
+also passed. Real-device call/media checks remain pending.

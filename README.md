@@ -28,11 +28,11 @@ connections to Tigase. Upstream libraries are fetched from GitHub during builds.
 
 ## Builds and releases
 
-[GitHub Actions](https://github.com/ecxod/blabber-ios/actions) runs checks and creates
-signed iPhone archives only for `ios-build-*` tags (or an explicit manual run).
-Pushing to master does not start a second build. Pull requests also compile the
-iOS Simulator app. Signed [releases](https://github.com/ecxod/blabber-ios/releases)
-include the IPA and its SHA-256 checksum; `source-release-*` tags run source checks.
+iPhone and Simulator builds run exclusively on the M1 over SSH from WSL.
+GitHub hosts sources, tags and [releases](https://github.com/ecxod/blabber-ios/releases).
+The former Actions build workflows are disabled. `Tools/build_m1_iphone.py`
+creates a signed iPhone archive and IPA using the approved local build keychain.
+App Store Connect upload credentials stay on WSL.
 
 The [private push gateway](Backend/README.rst) is deployed on obsi using our own
 APNs credentials. Device/TestFlight distribution still requires signing with our
@@ -106,19 +106,10 @@ xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
   CODE_SIGNING_ALLOWED=NO build
 ```
 
-For a local ARM64 compilation with Xcode 27.3, which rejects the project's iOS 13
-deployment target, supply iOS 15 only on the command line:
-
-```sh
-xcodebuild -project SiskinIM.xcodeproj -scheme 'Siskin IM' \
-  -configuration Debug -destination 'generic/platform=iOS' \
-  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES IPHONEOS_DEPLOYMENT_TARGET=15.0 \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
-```
-
-This compiles the app and both extensions without an installed simulator runtime.
-It does not change the checked-in iOS 13 deployment target or the signed release
-workflow. The resulting unsigned app is a compilation check, not an App Store IPA.
+The app and both extensions require iOS 15 or newer. Xcode 27.3 compiles the
+checked-in deployment target directly. For a signed archive/export, run
+`Tools/build_m1_iphone.py` on the M1; detailed steps and validation are in
+[call navigation](Documentation/call-navigation.md).
 
 ## Attribution and license
 
