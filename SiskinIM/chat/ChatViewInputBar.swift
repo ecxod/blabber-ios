@@ -257,6 +257,9 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     }
     
     func textViewDidChange(_ textView: UITextView) {
+        textView.textStorage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: textView.textStorage.length)) { value, _, _ in
+            (value as? QuoteTextAttachment)?.bind(to: quoteConversation)
+        }
         placeholderLabel.isHidden = textView.hasText;
         textView.invalidateIntrinsicContentSize()
         (textView as? ConversationKeyboardTextView)?.revealSelectionAfterLayout()

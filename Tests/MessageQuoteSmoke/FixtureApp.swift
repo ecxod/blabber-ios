@@ -16,13 +16,15 @@ final class FixtureController: UIViewController {
     let composer = ChatViewInputBar()
     let previews = QuotedMessagePreviewList()
     let conversation = FixtureConversation()
+    var composerWidth: NSLayoutConstraint!
     let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     override func viewDidLoad() {
         super.viewDidLoad(); view.backgroundColor = .systemBackground
         view.addSubview(composer); view.addSubview(previews)
         composer.quoteConversation = conversation
+        composerWidth = composer.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor)
         NSLayoutConstraint.activate([
-            composer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), composer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            composer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), composerWidth,
             composer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
             previews.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16), previews.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
             previews.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16)
@@ -67,8 +69,9 @@ final class FixtureController: UIViewController {
         selector.textView.selectedRange = range
         selector.textViewDidChangeSelection(selector.textView)
         try require(selector.navigationItem.rightBarButtonItem?.isEnabled == true, "quote selection action disabled")
-        selector.quote(); await pause(0.6)
-        try require(selected == "Nur diesen Abschnitt" && composer.text == "Meine Antwort:\n> Nur diesen Abschnitt\n", "selection reply lost draft or quoted the whole message")
+        selector.quote()
+        for _ in 0..<40 { if selected != nil { break }; await pause(0.15) }
+        try require(selected == "Nur diesen Abschnitt" && composer.text == "Meine Antwort:\n> Nur diesen Abschnitt\n", "selection reply lost draft or quoted the whole message: selection=\(String(describing: selected)), draft=\(String(describing: composer.text))")
         write("media compose", "progress.txt")
         let imageRef = MessageQuote.MediaReference(peer: "bob@example.test", id: "photo/ä;=?", sender: "jid:bob@example.test", kind: "image")
         try require(MessageQuote.MediaReference(uri: imageRef.uri) == imageRef, "reference URL round-trip failed")
@@ -86,7 +89,9 @@ final class FixtureController: UIViewController {
         var imageAppendix = ChatAttachmentAppendix(); imageAppendix.filename = "Ausflug.png"; imageAppendix.mimetype = "image/png"
         var audioAppendix = ChatAttachmentAppendix(); audioAppendix.filename = "Nachricht.m4a"; audioAppendix.mimetype = "audio/mp4"
         DBChatHistoryStore.instance.rows = [imageRef.id: ConversationEntry(id: 1, payload: .attachment("unused", imageAppendix)), audioRef.id: ConversationEntry(id: 2, payload: .attachment("unused", audioAppendix))]
-        DownloadStore.instance.files = ["1": imageURL, "2": Bundle.main.url(forResource: "audio", withExtension: "m4a")!]
+        let audioURL = documents.appendingPathComponent("Nachricht.m4a")
+        try FileManager.default.copyItem(at: Bundle.main.url(forResource: "audio", withExtension: "m4a")!, to: audioURL)
+        DownloadStore.instance.files = ["1": imageURL, "2": audioURL]
         composer.text = wire
         await pause()
         try require(composer.text == wire, "inline media changed the wire fallback")
@@ -100,20 +105,43 @@ final class FixtureController: UIViewController {
         let archive = try NSKeyedArchiver.archivedData(withRootObject: first, requiringSecureCoding: true)
         let restored = try NSKeyedUnarchiver.unarchivedObject(ofClass: QuoteTextAttachment.self, from: archive)
         try require(restored?.fallback == first.fallback, "copy/paste archive lost quote metadata")
+        let adjacent = NSMutableAttributedString(attachment: first)
+        adjacent.append(NSAttributedString(attachment: first))
+        try require(MessageQuoteComposer.serialize(adjacent) == first.fallback + "\n" + first.fallback, "adjacent copied quotes were merged")
+        let inherited = NSMutableAttributedString(string: "\u{fffc}Typed", attributes: [.attachment: first])
+        try require(MessageQuoteComposer.serialize(inherited) == first.fallback + "\nTyped", "typing next to a quote was discarded")
         let display = MessageQuote.displayText(wire)
         try require(display.contains("Entwurf 👋") && display.contains("Meine Antwort") && !display.contains("xmpp:"), "media quote swallowed reply text")
         previews.set(text: wire, conversation: conversation)
-        for _ in 0..<40 {
+        for _ in 0..<80 {
             let wave = descendants(previews).compactMap { $0 as? QuoteWaveformView }.first { !$0.isHidden }
-            if wave?.samples.count == 48 { break }
+            let hasImage = descendants(previews).compactMap { $0 as? UIImageView }.contains { ($0.image?.size.width ?? 0) >= 200 }
+            if wave?.samples.count == 48 && hasImage { break }
             await pause(0.15)
         }
         let images = descendants(previews).compactMap { $0 as? UIImageView }
-        try require(images.contains { ($0.image?.size.width ?? 0) >= 200 }, "quoted image thumbnail was not decoded")
+        screenshot("quoted-media.png")
+        try require(images.contains { ($0.image?.size.width ?? 0) >= 200 }, "quoted image thumbnail was not decoded: sizes=\(images.map { $0.image?.size.width ?? 0 })")
         let wave = descendants(previews).compactMap { $0 as? QuoteWaveformView }.first { !$0.isHidden }
         screenshot("quoted-media.png")
-        try require(wave?.samples.count == 48 && ((wave?.samples.max() ?? 0) - (wave?.samples.min() ?? 0)) > 0.3, "quoted audio has no real waveform: count=\(wave?.samples.count ?? -1), min=\(wave?.samples.min() ?? -1), max=\(wave?.samples.max() ?? -1)")
+        let directAudio = wave?.samples.count == 48 ? nil : AttachmentPreviewLoader.generate(url: audioURL, kind: .audio)
+        write("directAudio=\(directAudio?.waveform.count ?? -1), decodedImageWidths=\(images.map { $0.image?.size.width ?? 0 })", "preview-diagnostics.txt")
+        try require(wave?.samples.count == 48 && ((wave?.samples.max() ?? 0) - (wave?.samples.min() ?? 0)) > 0.3, "quoted audio has no real waveform: count=\(wave?.samples.count ?? -1), min=\(wave?.samples.min() ?? -1), max=\(wave?.samples.max() ?? -1), direct=\(directAudio?.waveform.count ?? -1)")
         screenshot("quoted-media.png")
+        for width in [CGFloat(320), CGFloat(280)] {
+            composerWidth.constant = width - view.safeAreaLayoutGuide.layoutFrame.width
+            await pause()
+            try require(abs(composer.inputTextView.bounds.width - (width - 128)) < 2, "rich quotes reduced the text input width")
+            composer.inputTextView.attributedText.enumerateAttribute(.attachment, in: NSRange(location: 0, length: composer.inputTextView.attributedText.length)) { value, _, _ in
+                if let attachment = value as? QuoteTextAttachment {
+                    assert(attachment.bounds.width <= composer.inputTextView.bounds.width - 25)
+                }
+            }
+            try require(composer.text == wire, "narrow viewport changed the quoted draft")
+        }
+        screenshot("quoted-media-narrow.png")
+        composerWidth.constant = 0
+        await pause()
         write("edit, missing file and reuse", "progress.txt")
         let mutable = NSMutableAttributedString(attributedString: composer.inputTextView.attributedText)
         var deletion: NSRange?

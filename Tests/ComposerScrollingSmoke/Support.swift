@@ -48,4 +48,5 @@ enum MessageQuoteComposer {
 
 final class QuoteTextAttachment: NSTextAttachment {
     func updateAppearance(_ traits: UITraitCollection) { }
+    func bind(to conversation: ConversationKey?) { }
 }

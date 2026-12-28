@@ -18,6 +18,8 @@ final class AttachmentPreviewLoader {
         var cost: Int { (image.map { $0.bytesPerRow * $0.height } ?? 0) + waveform.count * 4 }
     }
     private let cache = NSCache<NSString, Preview>();
+    private let pendingLock = NSLock()
+    private var pending: [String: [(Operation, (Preview?) -> Void)]] = [:]
     private let queue: OperationQueue = {
         let queue = OperationQueue();
         queue.name = "Blabber local media previews";
@@ -32,25 +34,42 @@ final class AttachmentPreviewLoader {
 
     @discardableResult
     func load(url: URL, kind: AttachmentMediaKind, completion: @escaping (Preview?) -> Void) -> Operation {
-        let operation = BlockOperation();
-        operation.addExecutionBlock { [weak operation] in
-            guard let operation = operation, !operation.isCancelled else { return };
-            guard url.isFileURL else {
-                DispatchQueue.main.async { if !operation.isCancelled { completion(nil) } };
-                return;
-            };
-            let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]);
-            let key = "\(url.path)|\(values?.fileSize ?? -1)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(kind)" as NSString;
-            let preview = self.cache.object(forKey: key) ?? Self.generate(url: url, kind: kind, isCancelled: { operation.isCancelled });
-            guard !operation.isCancelled else { return };
-            if let preview = preview { self.cache.setObject(preview, forKey: key, cost: preview.cost) };
+        let request = BlockOperation()
+        guard url.isFileURL else {
+            DispatchQueue.main.async { if !request.isCancelled { completion(nil) } }
+            return request
+        }
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let key = "\(url.path)|\(values?.fileSize ?? -1)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(kind)"
+        pendingLock.lock()
+        if let preview = cache.object(forKey: key as NSString) {
+            pendingLock.unlock()
+            DispatchQueue.main.async { if !request.isCancelled { completion(preview) } }
+            return request
+        }
+        if pending[key] != nil {
+            pending[key]!.append((request, completion))
+            pendingLock.unlock()
+            return request
+        }
+        pending[key] = [(request, completion)]
+        pendingLock.unlock()
+        // Composer, original attachment and reply bubble may all request the
+        // same file at once. Decode it once and cancel each subscriber separately.
+        queue.addOperation {
+            let preview = Self.generate(url: url, kind: kind, isCancelled: {
+                self.pendingLock.lock(); defer { self.pendingLock.unlock() }
+                return self.pending[key]?.allSatisfy { $0.0.isCancelled } ?? true
+            })
+            self.pendingLock.lock()
+            if let preview = preview { self.cache.setObject(preview, forKey: key as NSString, cost: preview.cost) }
+            let subscribers = self.pending.removeValue(forKey: key) ?? []
+            self.pendingLock.unlock()
             DispatchQueue.main.async {
-                guard !operation.isCancelled else { return };
-                completion(preview);
-            };
-        };
-        queue.addOperation(operation);
-        return operation;
+                for (request, completion) in subscribers where !request.isCancelled { completion(preview) }
+            }
+        }
+        return request
     }
 
     static func generate(url: URL, kind: AttachmentMediaKind, isCancelled: () -> Bool = { false }) -> Preview? {
@@ -103,7 +122,11 @@ final class AttachmentPreviewLoader {
         output.alwaysCopiesSampleData = false;
         guard reader.canAdd(output) else { return nil };
         reader.add(output);
-        guard reader.startReading() else { return nil };
+        // Cold media-service startup can stall a background reader on current
+        // Simulator runtimes. Only startup uses the main queue; PCM decoding
+        // and waveform analysis remain on the bounded worker queue.
+        let started = Thread.isMainThread ? reader.startReading() : DispatchQueue.main.sync { reader.startReading() }
+        guard started else { return nil };
         let bins = 48;
         var squares = [Double](repeating: 0, count: bins);
         var counts = [Int](repeating: 0, count: bins);

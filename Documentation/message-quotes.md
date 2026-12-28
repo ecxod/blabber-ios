@@ -34,3 +34,25 @@ remain readable. The editor retains all quoted cards.
   typing, scrolling, selection and viewport behavior.
 
 A physical iPhone and iPhone/Android reply exchange still need confirmation.
+
+## Verified checkpoint, 28 December 2026
+
+The iPhone and iPad quote checks passed, including German/emoji text selections,
+draft and inline-card round-trips, secure clipboard archive restoration, adjacent
+cards, deletion, real image thumbnails and audio waveforms, missing/foreign-chat
+originals and cancelled/reused views. Narrow composer widths of 280 and 320
+points preserve the existing text-field width; cards fit the available text area.
+The existing long-message scrolling checks also passed on both device families.
+The account/conversation-scoped reference lookup SQL checks passed.
+
+The preview loader coalesces concurrent requests for the same local file and
+cancels subscribers independently. Reader startup uses the main queue to avoid a
+cold Simulator media-service startup stall; PCM reading and waveform analysis
+remain on the bounded background queue. It does not activate audio playback.
+
+`python3 Tools/check_message_utf8.py` passed 24 round-trips through the unchanged,
+pinned Martin XML serializer/parser. German umlauts, ß, emoji, combining marks
+and XML escapes survived byte-for-byte, including one-byte network chunks.
+The inspected socket and OMEMO send/receive paths use UTF-8. Reproducing the
+reported Gajim-specific problem still requires an original/corrupted text pair,
+the message direction and the encryption mode.

@@ -60,6 +60,11 @@ final class QuotedAttachmentPreviewView: UIView {
 }
 
 final class QuoteWaveformView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear; isOpaque = false
+    }
+    required init?(coder: NSCoder) { return nil }
     var samples: [Float] = [] { didSet { setNeedsDisplay() } }
     override func draw(_ rect: CGRect) {
         let values = samples.isEmpty ? [Float](repeating: 0.06, count: 32) : samples
