@@ -56,3 +56,12 @@ and XML escapes survived byte-for-byte, including one-byte network chunks.
 The inspected socket and OMEMO send/receive paths use UTF-8. Reproducing the
 reported Gajim-specific problem still requires an original/corrupted text pair,
 the message direction and the encryption mode.
+
+The complete iPhone app and both extensions were archived, signed and exported
+on the M1 with Xcode 27.3 as 7.7.2 build 155, minimum iOS 15. App/IPA signing,
+SDK and privacy checks passed. Binary source:
+`83e099af4ef66f16568d5f634268b5e8b08cad4d` (clean tracked files).
+IPA SHA-256: `eed8ba8a47e189c3cced0f12caf1f3c5dc47910dae9a4008b37559bec1bf917c`.
+The final archive and logs are in
+`~/Library/Caches/BlabberBuild/rich-quotes-155-r2` on the M1; the earlier
+`rich-quotes-155` checkpoint is superseded and is not the distribution artifact.
