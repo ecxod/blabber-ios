@@ -24,3 +24,21 @@ The checks cover multiline growth, loading and correcting a long message,
 typing/pasting beyond the height limit, caret visibility, scrolling to both ends
 without snapping back, narrow and landscape-sized chat areas, larger fonts,
 send-button visibility changes and clearing the draft. No message is sent.
+
+### Verified on 28 December 2026
+
+Both the isolated iPhone and iPad checks passed on the M1 with iOS Simulator
+27.3. The same fixture using the original composer sources from `a605853`
+failed with `long composer cannot be scrolled`, reproducing the reported bug.
+
+The full app and both extensions were archived, signed and exported on the M1
+with Xcode 27.3 as version 7.7.2 build 153, minimum iOS 15. The app and exported
+IPA passed the signing, SDK and privacy checks. Binary source:
+`94b1b28f581a3ffb52048fe6151b8939a1a3dea9` (clean tracked files).
+IPA SHA-256: `730db513d6d306614882add0eea92712cd7ff041c130864e4c6b4394b8324af0`.
+The private archive and logs remain under
+`~/Library/Caches/BlabberBuild/composer-scroll-153` on the M1.
+
+This is an App Store Connect IPA, not an ad-hoc install package. This task did
+not upload build 153 to TestFlight or change App Store distribution. A physical
+iPhone check of typing, scrolling and message correction remains pending.
