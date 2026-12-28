@@ -353,6 +353,10 @@
 		2322431F20D7447C33A00952 /* MucMemberActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1138E7133D8949C6CF116E54; };
 		ECA694A046D8ADAAC6A5F496 /* MucMemberManagementController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2ED500FEF0F03F93237BD337; };
 		F44F5F0672219FDC0BE7DBEC /* MucGroupConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C739BEDB79E2134F6E3347B; };
+		9B2903292F6543359B2B6D95 /* MessageQuote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B01F1479EEFD3EE6C0D090 /* MessageQuote.swift */; };
+		8B2B14D601F47EC6FE6C6F3C /* MessageTextSelectionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BED3CD43EDDBD30C6A264CF /* MessageTextSelectionController.swift */; };
+		067E7314FC66DF6D327C532E /* QuotedAttachmentPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97D4ABBA5ADB42C679034E41 /* QuotedAttachmentPreviewView.swift */; };
+		D550BDEA6AEF767869D59E6C /* MessageQuoteComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59EB1444239442B5204D1098 /* MessageQuoteComposer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -815,6 +819,10 @@
 		1138E7133D8949C6CF116E54 /* MucMemberActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucMemberActions.swift; sourceTree = "<group>"; };
 		2ED500FEF0F03F93237BD337 /* MucMemberManagementController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucMemberManagementController.swift; sourceTree = "<group>"; };
 		3C739BEDB79E2134F6E3347B /* MucGroupConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MucGroupConfiguration.swift; sourceTree = "<group>"; };
+		20B01F1479EEFD3EE6C0D090 /* MessageQuote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageQuote.swift; sourceTree = "<group>"; };
+		7BED3CD43EDDBD30C6A264CF /* MessageTextSelectionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageTextSelectionController.swift; sourceTree = "<group>"; };
+		97D4ABBA5ADB42C679034E41 /* QuotedAttachmentPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotedAttachmentPreviewView.swift; sourceTree = "<group>"; };
+		59EB1444239442B5204D1098 /* MessageQuoteComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageQuoteComposer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -968,6 +976,10 @@
 				BA12C0DE2026120500000022 /* AttachmentTapInteraction.swift */,
 				BA12C0DE2026120500000014 /* AttachmentContentView.swift */,
 				BA12C0DE2026120500000012 /* AttachmentPreviewLoader.swift */,
+				20B01F1479EEFD3EE6C0D090 /* MessageQuote.swift */,
+				7BED3CD43EDDBD30C6A264CF /* MessageTextSelectionController.swift */,
+				97D4ABBA5ADB42C679034E41 /* QuotedAttachmentPreviewView.swift */,
+				59EB1444239442B5204D1098 /* MessageQuoteComposer.swift */,
 				BA12C0DE2026120500000010 /* AttachmentMediaKind.swift */,
 				FE2332E0242CCDB400008ED4 /* InvitationChatTableViewCell.swift */,
 				FEDE00C8266CEF270019CC1C /* ChatTableViewMarkerCell.swift */,
@@ -1991,6 +2003,10 @@
 				BA12C0DE2026120500000023 /* AttachmentTapInteraction.swift in Sources */,
 				BA12C0DE2026120500000015 /* AttachmentContentView.swift in Sources */,
 				BA12C0DE2026120500000013 /* AttachmentPreviewLoader.swift in Sources */,
+				9B2903292F6543359B2B6D95 /* MessageQuote.swift in Sources */,
+				8B2B14D601F47EC6FE6C6F3C /* MessageTextSelectionController.swift in Sources */,
+				067E7314FC66DF6D327C532E /* QuotedAttachmentPreviewView.swift in Sources */,
+				D550BDEA6AEF767869D59E6C /* MessageQuoteComposer.swift in Sources */,
 				BA12C0DE2026120500000011 /* AttachmentMediaKind.swift in Sources */,
 				FED353892270C1D000B69C53 /* DBOMEMOStore.swift in Sources */,
 				FE8DD9C5221B153A0090F5AA /* InviteViewController.swift in Sources */,

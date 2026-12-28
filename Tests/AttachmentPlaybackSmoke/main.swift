@@ -194,3 +194,16 @@ final class SmokeApp: NSObject, UIApplicationDelegate {
     }
 }
 UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(SmokeApp.self));
+
+enum MessageQuoteComposer {
+    static func serialize(_ text: NSAttributedString) -> String { text.string }
+    static func attributedText(_ text: String, in input: UITextView, conversation: ConversationKey?) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [.font: input.font ?? UIFont.preferredFont(forTextStyle: .body)])
+    }
+}
+
+protocol ConversationKey { }
+
+final class QuoteTextAttachment: NSTextAttachment {
+    func updateAppearance(_ traits: UITraitCollection) { }
+}

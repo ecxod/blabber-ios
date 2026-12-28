@@ -43,6 +43,7 @@ class BaseChatViewController: UIViewController, UITextViewDelegate, ChatViewInpu
     var conversation: Conversation! {
         didSet {
             conversationLogController?.conversation = conversation;
+            chatViewInputBar.quoteConversation = conversation
             if let conversation = conversation {
                 (chatViewInputBar.inputTextView as? ConversationKeyboardTextView)?.setConversation(account: conversation.account.stringValue, peer: conversation.jid.stringValue)
             }

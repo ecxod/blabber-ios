@@ -37,3 +37,15 @@ class BaseChatViewController: UIViewController {
     func sendAttachment(originalUrl: URL?, uploadedUrl: String, appendix: ChatAttachmentAppendix, completionHandler: () -> Void) { fatalError("No uploads in composer checks") }
     func showAlert(shareError: Error) { fatalError("No uploads in composer checks") }
 }
+
+protocol ConversationKey { }
+enum MessageQuoteComposer {
+    static func serialize(_ text: NSAttributedString) -> String { text.string }
+    static func attributedText(_ text: String, in input: UITextView, conversation: ConversationKey?) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [.font: input.font ?? UIFont.preferredFont(forTextStyle: .body)])
+    }
+}
+
+final class QuoteTextAttachment: NSTextAttachment {
+    func updateAppearance(_ traits: UITraitCollection) { }
+}

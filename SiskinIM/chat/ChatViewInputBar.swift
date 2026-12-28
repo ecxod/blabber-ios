@@ -124,14 +124,18 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     
     var text: String? {
         get {
-            return inputTextView.text;
+            return MessageQuoteComposer.serialize(inputTextView.attributedText);
         }
         set {
-            inputTextView.text = newValue ?? "";
+            inputTextView.attributedText = MessageQuoteComposer.attributedText(newValue ?? "", in: inputTextView, conversation: quoteConversation)
+            inputTextView.invalidateIntrinsicContentSize()
+            (inputTextView as? ConversationKeyboardTextView)?.revealSelectionAfterLayout()
             placeholderLabel.isHidden = !inputTextView.text.isEmpty;
         }
     }
     
+    var quoteConversation: ConversationKey?
+
     weak var delegate: ChatViewInputBarDelegate?;
     private weak var installedSendButton: UIButton?
     private var inputTrailing: NSLayoutConstraint?
@@ -227,6 +231,9 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         updateInputBorder()
+        inputTextView.textStorage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: inputTextView.textStorage.length)) { value, _, _ in
+            (value as? QuoteTextAttachment)?.updateAppearance(traitCollection)
+        }
     }
 
     override func layoutSubviews() {

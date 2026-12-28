@@ -1984,3 +1984,9 @@
 "Continue in chats" = "Continue in chats";
 "Return to call · %@" = "Return to call · %@";
 "Return to call" = "Return to call";
+
+// Message quotations
+"Select text…" = "Select text…";
+"Select text" = "Select text";
+"Quote selection" = "Quote selection";
+"Quoted attachment" = "Quoted attachment";

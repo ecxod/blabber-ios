@@ -1,6 +1,10 @@
 import UIKit
 import CryptoKit
 
+protocol ComposerResizableAttachment {
+    func resize(width: CGFloat)
+}
+
 /// UIKit remembers the user's keyboard language/layout for this stable context.
 /// Do not force textInputMode: that would override the user's globe-key choice.
 final class ConversationKeyboardTextView: UITextView {
@@ -45,6 +49,9 @@ final class ConversationKeyboardTextView: UITextView {
     override func layoutSubviews() {
         if abs(bounds.width - measuredWidth) > 0.5 {
             measuredWidth = bounds.width
+            textStorage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: textStorage.length)) { value, _, _ in
+                (value as? ComposerResizableAttachment)?.resize(width: bounds.width)
+            }
             invalidateIntrinsicContentSize()
             revealSelectionAfterLayout()
         }

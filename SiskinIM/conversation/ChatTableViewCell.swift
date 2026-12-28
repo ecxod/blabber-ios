@@ -31,17 +31,20 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
     private var keyBlocks: [OpenPGPChatKey.Block] = []
     private var keyAccount: BareJID?
     private var keyOwner: BareJID?
+    private let quotePreviews = QuotedMessagePreviewList()
     private var messageTopInset: NSLayoutConstraint?
     private var messageBottomInset: NSLayoutConstraint?
 
     override func prepareForReuse() {
         super.prepareForReuse()
         keyBlocks = []; keyAccount = nil; keyOwner = nil
+        quotePreviews.set(text: "", conversation: nil)
     }
 
     override func layoutMessageContent(in bubble: UIView, views: [UIView], constraints: [NSLayoutConstraint]) {
         let footer = makeMetadataFooter()
         var content: [UIView] = [];
+        content.append(quotePreviews);
         content.append(messageTextView);
         content.append(footer);
         let stack = UIStackView(arrangedSubviews: content);
@@ -78,7 +81,8 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
         let timestampWidth = timestampView?.intrinsicContentSize.width ?? 0;
         let stateWidth = stateView?.intrinsicContentSize.width ?? 0;
         let nicknameWidth = nicknameView?.isHidden == false ? (nicknameView?.intrinsicContentSize.width ?? 0) : 0;
-        let contentWidth = max(max(80, ceil(bounds.width) + 24), timestampWidth + stateWidth + nicknameWidth + 40);
+        let quoteWidth: CGFloat = quotePreviews.isHidden ? 0 : 240
+        let contentWidth = max(quoteWidth, max(max(80, ceil(bounds.width) + 24), timestampWidth + stateWidth + nicknameWidth + 40));
         return min(maximum, contentWidth);
     }
     
@@ -102,6 +106,8 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
         messageTextView.backgroundColor = .clear;
         messageTextView.textView.backgroundColor = .clear;
         id = item.id;
+        quotePreviews.set(text: "", conversation: nil)
+        messageTextView.isHidden = false
         keyBlocks = []
         keyAccount = item.conversation.account
         let conversation = DBChatStore.instance.conversation(for: item.conversation.account, with: item.conversation.jid)
@@ -124,7 +130,11 @@ class ChatTableViewCell: BaseChatTableViewCell, UITextViewDelegate {
             self.stateView?.text = "✏️\(self.stateView!.text ?? "")";
         }
        
-        let message = messageBody(item: item, message: inMessage);
+        let body = messageBody(item: item, message: inMessage);
+        quotePreviews.set(text: body, conversation: item.conversation)
+        let message = MessageQuote.displayText(body)
+        messageTextView.isHidden = message.isEmpty
+
         let attrText = NSMutableAttributedString(string: message);
         
             

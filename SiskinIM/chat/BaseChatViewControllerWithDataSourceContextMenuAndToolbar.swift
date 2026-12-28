@@ -26,7 +26,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
 
     fileprivate weak var timestampsSwitch: UIBarButtonItem? = nil;
     
-    var contextActions: [ContextAction] = [.showMap, .reply, .share, .copy, .deleteLocal, .report, .correct, .retract, .moderate, .deleteFailed, .more];
+    var contextActions: [ContextAction] = [.showMap, .reply, .selectText, .share, .copy, .deleteLocal, .report, .correct, .retract, .moderate, .deleteFailed, .more];
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated);
@@ -103,9 +103,27 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         return (0..<dataSource.count).first(where: { dataSource.getItem(at: $0, loadMore: false)?.id == item.id }).map { IndexPath(row: $0, section: 0) }
     }
 
-    private func executeCurrentContext(_ action: ContextAction, item: ConversationEntry) {
+    private func executeCurrentContext(_ action: ContextAction, item: ConversationEntry, selectedText: String? = nil) {
         guard let path = currentPath(for: item), canExecuteContext(action: action, forItem: item, at: path) else { return }
-        executeContext(action: action, forItem: item, at: path)
+        if action == .reply, let selectedText = selectedText {
+            appendQuote(selectedText)
+        } else {
+            executeContext(action: action, forItem: item, at: path)
+        }
+    }
+
+    private func selectedQuote(for item: ConversationEntry, at indexPath: IndexPath) -> String? {
+        guard let cell = conversationLogController?.tableView.cellForRow(at: indexPath) as? ChatTableViewCell,
+              cell.id == item.id else { return nil }
+        let textView = cell.messageTextView.textView!
+        return MessageQuote.selectedText(in: textView.text, range: textView.selectedRange)
+    }
+
+    private func appendQuote(_ quote: String) {
+        messageText = MessageQuote.append(quote, to: messageText)
+        let input = chatViewInputBar.inputTextView
+        input.selectedRange = NSRange(location: (input.text as NSString).length, length: 0)
+        input.becomeFirstResponder()
     }
 
     func prepareContextMenu(for indexPath: IndexPath, includeReactions: Bool = true, perform: ((@escaping () -> Void) -> Void)? = nil) -> UIMenu? {
@@ -113,6 +131,8 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
             return nil;
         }
         
+        // Capture before the reaction popover dismisses the text selection.
+        let selection = selectedQuote(for: item, at: indexPath)
         let dispatch: (@escaping () -> Void) -> Void = perform ?? { $0() }
         let actions = self.contextActions.filter({ self.canExecuteContext(action: $0, forItem: item, at: indexPath) });
         let items: [UIMenuElement] = actions.map({ action -> UIMenuElement in
@@ -120,7 +140,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
                 return UIMenu(title: action.title, image: action.image, options: .destructive, children: [
                     UIAction(title: NSLocalizedString("No", comment: "context menu action"), handler: { _ in }),
                     UIAction(title: NSLocalizedString("Yes", comment: "context menu action"), attributes: .destructive, handler: { _ in
-                        dispatch { self.executeCurrentContext(action, item: item) }
+                        dispatch { self.executeCurrentContext(action, item: item, selectedText: selection) }
                     })
                 ]);
             } else {
@@ -151,7 +171,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
                     ])
                 default:
                     return UIAction(title: action.title, image: action.image, handler: { _ in
-                        dispatch { self.executeCurrentContext(action, item: item) }
+                        dispatch { self.executeCurrentContext(action, item: item, selectedText: selection) }
                     })
                 }
             }
@@ -174,22 +194,24 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
             if case .attachment(let url, _) = item.payload { UIPasteboard.general.string = url }
             else { self.conversationLogController?.copyMessageInt(paths: [indexPath]) }
         case .reply:
-            // something to do..
-            self.conversationLogController?.getTextOfSelectedRows(paths: [indexPath], withTimestamps: false, handler: { [weak self] texts in
-                let text: String = texts.flatMap { $0.split(separator: "\n")}.map {
-                    if $0.starts(with: ">") {
-                        return ">\($0)";
-                    } else {
-                        return "> \($0)"
-                    }
-                }.joined(separator: "\n");
-                
-                if let current = self?.messageText, !current.isEmpty {
-                    self?.messageText = "\(current)\n\(text)\n";
-                } else {
-                    self?.messageText = "\(text)\n";
+            if let selection = selectedQuote(for: item, at: indexPath) {
+                appendQuote(selection)
+            } else if let media = DBChatHistoryStore.instance.mediaQuote(for: item) {
+                appendQuote(media)
+            } else {
+                conversationLogController?.getTextOfSelectedRows(paths: [indexPath], withTimestamps: false) { [weak self] texts in
+                    self?.appendQuote(texts.joined(separator: "\n"))
                 }
-            })
+            }
+        case .selectText:
+            guard case .message(let text, _) = item.payload else { return }
+            let editor = MessageTextSelectionController(message: MessageQuote.displayText(text)) { [weak self] selection in
+                guard let self = self, self.currentPath(for: item) != nil else { return }
+                self.appendQuote(selection)
+            }
+            let navigation = UINavigationController(rootViewController: editor)
+            navigation.modalPresentationStyle = .formSheet
+            present(navigation, animated: true)
         case .share:
             self.conversationLogController?.shareMessageInt(paths: [indexPath]);
         case .correct:
@@ -233,7 +255,10 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
         case .copy:
             return true;
         case .reply:
-            return true;
+            switch item.payload { case .message, .attachment, .location: return true; default: return false }
+        case .selectText:
+            if case .message(let text, _) = item.payload { return !MessageQuote.displayText(text).isEmpty }
+            return false
         case .report:
             return false;
         case .share:
@@ -261,6 +286,7 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
     public enum ContextAction {
         case copy
         case reply
+        case selectText
         case share
         case report
         case correct
@@ -279,6 +305,8 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
                 return NSLocalizedString("Show map", comment: "context action label");
             case .copy:
                 return NSLocalizedString("Copy", comment: "context action label");
+            case .selectText:
+                return NSLocalizedString("Select text…", comment: "select part of a message to quote")
             case .reply:
                 return NSLocalizedString("Reply…", comment: "context action label");
             case .report:
@@ -304,6 +332,8 @@ class BaseChatViewControllerWithDataSourceAndContextMenuAndToolbar: BaseChatView
                 return BlabberIconStyle.image(systemName: "map")
             case .copy:
                 return BlabberIconStyle.image(systemName: "doc.on.doc");
+            case .selectText:
+                return BlabberIconStyle.image(systemName: "text.cursor")
             case .reply:
                 return BlabberIconStyle.image(systemName: "arrowshape.turn.up.left");
             case .report:

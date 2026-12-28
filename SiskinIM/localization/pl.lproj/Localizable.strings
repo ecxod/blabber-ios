@@ -1243,3 +1243,9 @@
 "Continue in chats" = "Przejdź do czatów";
 "Return to call · %@" = "Wróć do rozmowy · %@";
 "Return to call" = "Wróć do rozmowy";
+
+// Message quotations
+"Select text…" = "Zaznacz tekst…";
+"Select text" = "Zaznacz tekst";
+"Quote selection" = "Cytuj zaznaczenie";
+"Quoted attachment" = "Cytowany załącznik";

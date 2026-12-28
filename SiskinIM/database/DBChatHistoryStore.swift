@@ -1150,3 +1150,55 @@ class UnsentMessage {
         return UnsentMessage(jid: jid, type: type, data: data, stanzaId: stanzaId, encryption: encryption, correctionStanzaId: cursor.string(for: "correction_stanza_id"));
     }
 }
+
+
+extension DBChatHistoryStore {
+    static func quoteSender(for item: ConversationEntry) -> String? {
+        switch item.sender {
+        case .me: return "jid:" + item.conversation.account.stringValue
+        case .buddy: return "jid:" + item.conversation.jid.stringValue
+        case .occupant(let nickname, _): return "nick:" + nickname
+        case .participant(let id, _, _): return "participant:" + id
+        default: return nil
+        }
+    }
+
+    func mediaQuote(for item: ConversationEntry) -> String? {
+        guard case .attachment(let url, let appendix) = item.payload,
+              let sender = Self.quoteSender(for: item) else { return nil }
+        let kind = AttachmentMediaKind.detect(mimeType: appendix.mimetype, filename: appendix.filename ?? URL(string: url)?.lastPathComponent ?? "")
+        let media: String
+        let symbol: String
+        switch kind {
+        case .image: media = "image"; symbol = "📷"
+        case .audio: media = "audio"; symbol = "🎵"
+        case .video: media = "video"; symbol = "🎬"
+        case .file: return nil
+        }
+        let id: String? = try? Database.main.reader { database in
+            try database.select("SELECT stanza_id,server_msg_id,remote_msg_id FROM chat_history WHERE id=:id AND account=:account AND jid=:jid", params: ["id": item.id, "account": item.conversation.account, "jid": item.conversation.jid]).mapFirst { cursor in
+                cursor.string(for: "stanza_id") ?? cursor.string(for: "server_msg_id") ?? cursor.string(for: "remote_msg_id")
+            }
+        }
+        guard let id = id, !id.isEmpty else { return nil }
+        let reference = MessageQuote.MediaReference(peer: item.conversation.jid.stringValue, id: id, sender: sender, kind: media)
+        let name = (appendix.filename ?? NSLocalizedString("Attachment", comment: "quoted media fallback")).replacingOccurrences(of: "\n", with: " ").replacingOccurrences(of: "\r", with: " ")
+        return symbol + " " + name + "\n" + reference.uri
+    }
+
+    func resolveQuotedAttachment(_ reference: MessageQuote.MediaReference, in conversation: ConversationKey, completion: @escaping (ConversationEntry?) -> Void) {
+        // Both account and peer are bound in SQL. A forwarded reference must
+        // never reveal a cached attachment from a different conversation.
+        let key = ConversationKeyItem(account: conversation.account, jid: conversation.jid)
+        guard [key.account.stringValue, key.jid.stringValue].contains(reference.peer) else { completion(nil); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let matches: [ConversationEntry] = (try? Database.main.reader { database in
+                try database.select("SELECT * FROM chat_history WHERE account=:account AND jid=:jid AND item_type=:type AND (stanza_id=:ref OR server_msg_id=:ref OR remote_msg_id=:ref) ORDER BY timestamp DESC LIMIT 16", params: ["account": key.account, "jid": key.jid, "type": ItemType.attachment.rawValue, "ref": reference.id]).mapAll { cursor -> ConversationEntry? in
+                    self.itemFrom(cursor: cursor, for: key)
+                }
+            }) ?? []
+            let match = matches.first { Self.quoteSender(for: $0) == reference.sender }
+            DispatchQueue.main.async { completion(match) }
+        }
+    }
+}

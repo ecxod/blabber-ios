@@ -1265,3 +1265,9 @@
 "Continue in chats" = "Continuar en los chats";
 "Return to call · %@" = "Volver a la llamada · %@";
 "Return to call" = "Volver a la llamada";
+
+// Message quotations
+"Select text…" = "Seleccionar texto…";
+"Select text" = "Seleccionar texto";
+"Quote selection" = "Citar selección";
+"Quoted attachment" = "Adjunto citado";
