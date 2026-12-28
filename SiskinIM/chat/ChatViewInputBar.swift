@@ -78,6 +78,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         layoutManager.addTextContainer(textContainer);
         
         let view = ConversationKeyboardTextView(frame: .zero, textContainer: textContainer);
+        layoutManager.allowsNonContiguousLayout = false;
         view.isOpaque = false;
         view.backgroundColor = UIColor.secondarySystemBackground;
         view.translatesAutoresizingMaskIntoConstraints = false;
@@ -87,7 +88,7 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         view.accessibilityIdentifier = "chatMessageInput";
         view.textContainerInset = UIEdgeInsets(top: 16, left: 8, bottom: 16, right: 8);
 //        view.delegate = self;
-        view.isScrollEnabled = false;
+        view.isScrollEnabled = true;
         view.usesStandardTextScaling = false;
         view.font = Markdown.font(withTextStyle: .body, andTraits: []);
         view.returnKeyType = Settings.showSendButton ? .default : .send;
@@ -228,6 +229,16 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
         updateInputBorder()
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let input = inputTextView as? ConversationKeyboardTextView, let container = superview else { return }
+        // Leave room for chat history, including on a phone in landscape with
+        // the software keyboard visible. The bottom edge follows the keyboard.
+        let available = frame.maxY - safeAreaInsets.bottom - container.safeAreaLayoutGuide.layoutFrame.minY
+        let sixLines = ceil((input.font?.lineHeight ?? 20) * 6 + input.textContainerInset.top + input.textContainerInset.bottom)
+        input.maximumHeight = max(56, min(sixLines, available * 0.4))
+    }
+
     override func layoutIfNeeded() {
         super.layoutIfNeeded();
         inputTextView.layoutIfNeeded();
@@ -240,6 +251,12 @@ class ChatViewInputBar: UIView, UITextViewDelegate, NSTextStorageDelegate {
     
     func textViewDidChange(_ textView: UITextView) {
         placeholderLabel.isHidden = textView.hasText;
+        textView.invalidateIntrinsicContentSize()
+        (textView as? ConversationKeyboardTextView)?.revealSelectionAfterLayout()
+    }
+
+    func textViewDidChangeSelection(_ textView: UITextView) {
+        (textView as? ConversationKeyboardTextView)?.revealSelectionAfterLayout()
     }
         
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
